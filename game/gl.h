@@ -21,6 +21,8 @@ PFNGLGETSHADERIVPROC glGetShaderiv;
 PFNGLGETSHADERINFOLOGPROC glGetShaderInfoLog;
 PFNGLDELETESHADERPROC glDeleteShader;
 PFNGLCREATEPROGRAMPROC glCreateProgram;
+PFNGLDELETEPROGRAMPROC glDeleteProgram;
+PFNGLFRAMEBUFFERTEXTURELAYERPROC glFramebufferTextureLayer;
 PFNGLATTACHSHADERPROC glAttachShader;
 PFNGLLINKPROGRAMPROC glLinkProgram;
 PFNGLGETPROGRAMIVPROC glGetProgramiv;
@@ -73,6 +75,8 @@ void loadGL(){
  glGetShaderInfoLog=(decltype(glGetShaderInfoLog))get("glGetShaderInfoLog");
  glDeleteShader=(decltype(glDeleteShader))get("glDeleteShader");
  glCreateProgram=(decltype(glCreateProgram))get("glCreateProgram");
+ glDeleteProgram=(decltype(glDeleteProgram))get("glDeleteProgram");
+ glFramebufferTextureLayer=(decltype(glFramebufferTextureLayer))get("glFramebufferTextureLayer");
  glAttachShader=(decltype(glAttachShader))get("glAttachShader");
  glLinkProgram=(decltype(glLinkProgram))get("glLinkProgram");
  glGetProgramiv=(decltype(glGetProgramiv))get("glGetProgramiv");

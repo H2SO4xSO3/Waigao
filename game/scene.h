@@ -5,11 +5,14 @@
 #include "online.h"
 #include "daylight.h"
 #include "surfaces.h"
+#include "clouds.h"
+namespace hud {extern bool draggingTime;}
 struct Scene{
  Program stage,figure,sky,shadow,actorDepth,post,chart,glow;
  Target wide,close,actor,map,screen,forecourt,halo,scratch;
  LightGrid lamps;
  SurfaceArray surfaces;
+ CloudField clouds;
  Program foliage,leafShadow;
  Mat plazaLight;
  unsigned clockRevision=0,shadowPasses=0;
@@ -98,6 +101,7 @@ void main(){
   shadow.build(vs,"#version 430\nvoid main(){}");
   post.build(quad,shaders.at("post.frag"));chart.build(vs,shaders.at("map.frag"));
   glGenVertexArrays(1,&empty);
+  clouds.init(quad,empty);
   Reader r{bytes.data(),bytes.size()};
   if(r.get()!=0x57474331)fail("Unknown mesh version");
   u32 count=r.get();meshes.resize(count);
@@ -217,6 +221,7 @@ void main(){
   sun=day.key;
   // The distant tile can tolerate a wider angular step. A manual time jump
   // always reprojects both tiles on this frame, even when the player stands still.
+  clouds.update(empty,hud::draggingTime);
   bool jump=clockRevision!=campusTime.revision;
   clockRevision=campusTime.revision;
   if(jump||(sun-wideSun).len2()>sq(quality==Quality::Fast?.0044f:.0026f)){
@@ -258,7 +263,7 @@ void main(){
   bind(1,wide.z);bind(2,close.z);bind(3,noise);bind(4,actor.z);bind(5,lamps.data);bind(6,forecourt.z);
   glEnable(GL_DEPTH_TEST);
   auto surface=[&](Program& material){
-   material.use();day.set(material);
+   material.use();day.set(material);clouds.set(material);
    material.set("materials",7);material.set("campusLights",5);material.set("plazaDepth",6);material.set("plazaLight",plazaLight);
    material.set("noiseTex",3);material.set("avatarDepth",4);material.set("avatarLight",body);
    material.set("light",large);material.set("closer",detail);material.set("depth",1);material.set("detail",2);
@@ -297,7 +302,7 @@ void main(){
   }
   // Reject sky pixels hidden by architecture and foliage before computing clouds.
   glDepthFunc(reverse?GL_GEQUAL:GL_LEQUAL);glDepthMask(GL_FALSE);
-  sky.use();sky.set("depthAt",reverse?0.f:1.f);day.set(sky);sky.set("noiseTex",3);
+  sky.use();sky.set("depthAt",reverse?0.f:1.f);day.set(sky);clouds.set(sky);sky.set("noiseTex",3);sky.set("eye",cam.eye);
   V columns[]={cam.r/xs,cross(cam.r,cam.f)/ys,cam.f};
   columns[2]=cam.f-columns[0]*shiftX-columns[1]*shiftY;
   glUniformMatrix3fv(sky.loc("ray"),1,GL_FALSE,(float*)columns);

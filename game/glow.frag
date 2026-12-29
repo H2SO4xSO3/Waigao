@@ -10,12 +10,13 @@ uniform float evening;
 // RGB is energy above the display shoulder. Alpha carries a soft sky
 // visibility mask for the radial scattering pass, independent of wall colour.
 vec4 extractGlow(vec2 uv){
- vec3 c=texture(src,uv).rgb;
+ vec4 sampleColor=texture(src,uv);
+ vec3 c=sampleColor.rgb;
  float peak=max(c.r,max(c.g,c.b));
  float excess=smoothstep(mix(.92,.74,evening),1.46,peak);
  float d=texture(zbuf,uv).r;
  float sky=reverseZ!=0?step(d,1.e-7):step(.9999999,d);
- return vec4(min(c,vec3(4.))*excess,sky*clamp(dot(c,vec3(.25,.55,.2))*.94,0.,1.));
+ return vec4(min(c,vec3(4.))*excess,sky*sampleColor.a*clamp(dot(c,vec3(.25,.55,.2))*.94,0.,1.));
 }
 void main(){
  vec2 uv=screen*.5+.5;

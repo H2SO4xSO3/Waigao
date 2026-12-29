@@ -6,7 +6,7 @@ wd=root/'work/play'
 game=root/'game'
 dist=root/'outputs/外高'
 dist.mkdir(parents=True,exist_ok=True)
-files=['world.vert','world.frag','post.frag','glow.frag','map.frag','naiwa.mesh','family.mesh','lights.bin','surfaces.bin']
+files=['world.vert','world.frag','cloud_noise.frag','cloud.frag','post.frag','glow.frag','map.frag','naiwa.mesh','family.mesh','lights.bin','surfaces.bin']
 pack=lambda *items:struct.pack('<'+'I'*len(items),*items)
 data=bytearray(pack(len(files)))
 for name in files:

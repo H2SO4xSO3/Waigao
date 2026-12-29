@@ -170,7 +170,7 @@ Bytes getAssets(){
  wchar_t path[32768];GetModuleFileNameW(nullptr,path,32768);
  Bytes file=readfile(path,true);
  if(file.empty()){
-  for(string s:{"world.vert","world.frag","post.frag","glow.frag","map.frag","naiwa.mesh","family.mesh"}){
+  for(string s:{"world.vert","world.frag","cloud_noise.frag","cloud.frag","post.frag","glow.frag","map.frag","naiwa.mesh","family.mesh"}){
    auto b=readfile((L"game/"+wstring(s.begin(),s.end())).c_str());shaders[s]=string(b.begin(),b.end());
   }
   for(string s:{"lights.bin","surfaces.bin"}){

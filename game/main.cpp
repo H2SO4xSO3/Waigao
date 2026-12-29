@@ -58,6 +58,7 @@ void render(float dt,bool snap){
 #include "benchmark.h"
 #include "ui_verify.h"
 #include "daylight_verify.h"
+#include "cloud_verify.h"
 #include "street_verify.h"
 #include "family_verify.h"
 #include "online_verify.h"
@@ -86,7 +87,7 @@ void validation(bool stress){
 int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR cmd,int){
  testing=wcsstr(cmd,L"--test")!=nullptr;
  if(testing)report=_wfopen(L"work/play/test.txt",L"wb");
- if(testing&&wcsstr(cmd,L"--bench")){width=1920;height=1080;if(wcsstr(cmd,L"--1440")){width=2560;height=1440;}}
+ if(testing&&(wcsstr(cmd,L"--bench")||wcsstr(cmd,L"--sky-bench"))){width=1920;height=1080;if(wcsstr(cmd,L"--1440")){width=2560;height=1440;}}
  if(testing&&wcsstr(cmd,L"--reference")){width=1440;height=1080;}
  double t=now();initWindow(h);scene.init();player.warp(0);hud::preloadWalk();
  if(testing&&wcsstr(cmd,L"--high"))scene.setQuality(Quality::High);
@@ -96,6 +97,10 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR cmd,int){
   auto test=[&](const wchar_t* flag){return wcsstr(cmd,flag)!=nullptr;};
   if(test(L"--night"))campusTime.set(1260);
   if(test(L"--day-movie"))daylightMovie();
+  else if(test(L"--cloud-movie"))cloudMovie();
+  else if(test(L"--clouds"))cloudViews();
+  else if(test(L"--cloud-check"))cloudCheck();
+  else if(test(L"--sky-bench"))cloudBenchmark();
   else if(test(L"--reference"))referenceViews();
   else if(test(L"--lights"))daylightCheck();
   else if(test(L"--online"))nettest::onlineCheck(test(L"--public"));

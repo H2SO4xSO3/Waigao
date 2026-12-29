@@ -31,23 +31,63 @@ uniform float opacity;
 out vec4 FragColor;
 float noise(vec2 p){return textureLod(noiseTex,p/256.,0.).r;}
 float fbm(vec2 p) {return noise(p)*.52+noise(p*2.03+.2)*.24+noise(p*4.19)*.16+noise(p*8.24)*.08;}
-vec3 skyColor(vec3 dir){
+uniform sampler2D skyA,skyB,cloudShade;
+uniform vec3 cloudKeys;
+// The optical dome is centred on the grounds. Intersect a representative
+// altitude for the small parallax and wind shift between the two integrations.
+vec2 domeUV(vec3 dir,vec3 origin,float age){
+ vec3 eyeOffset=origin-vec3(0.,150.,0.)-vec3(8.533333,4.266667,0.)*age;
+ vec3 ray=dir+eyeOffset*(max(dir.z,0.)/1530.);
+ return .5+.5*ray.xy/max(.001,length(ray)+ray.z);
+}
+vec4 optical(sampler2D tex,vec2 uv){
+#ifdef SKY
+ // Sub-pixel optical-depth filtering for the stratified ray samples. Only
+ // cloud light is filtered, so stars, façades and the solar disc stay sharp.
+ float r=.623/float(textureSize(tex,0).x);
+ vec2 u=vec2(r,.46*r),v=vec2(u.y,-r);
+ return .25*(textureLod(tex,uv+u,0.)+textureLod(tex,uv-u,0.)+
+             textureLod(tex,uv+v,0.)+textureLod(tex,uv-v,0.));
+#else
+ return textureLod(tex,uv,0.);
+#endif
+}
+vec4 cloudLayer(vec3 dir,vec3 origin){
+ if(dir.z<.036)return vec4(0.,0.,0.,1.);
+ vec4 a=optical(skyA,domeUV(dir,origin,cloudKeys.x));
+ if(cloudKeys.z<.0001)return a;
+ vec4 b=optical(skyB,domeUV(dir,origin,cloudKeys.y));
+ return mix(a,b,cloudKeys.z);
+}
+float cloudSun(vec3 p){
+ vec2 xy=p.xy-sun.xy*(p.z/max(sun.z,.06));
+ vec2 uv=(xy-vec2(0.,150.))/680.;
+ float v=textureLod(cloudShade,.5+uv,0.).r;
+ float edge=max(abs(uv.x),abs(uv.y));
+ return mix(.358+.642*v,1.,smoothstep(.42,.50,edge));
+}
+vec3 clearSky(vec3 dir){
  float z=max(0.,dir.z);
  float alignment=dot(dir,solar);
  float day=phase.x, night=phase.y, dusk=phase.z;
  float towards=pow(max(.0,alignment),5.);
- vec3 sky=mix(horizon,zenith,1.-exp(-4.3*z));
+ vec3 upper=mix(zenith,vec3(.161,.367,.582),day*(1.-dusk));
+ vec3 sky=mix(horizon,upper,1.-exp(-3.48*z));
+ // A longer optical path near the horizon mutes the blue of the zenith.
+ float rayleigh=alignment*alignment;
+ sky+=vec3(.046,.041,.036)*rayleigh*day*(1.-dusk);
+ sky+=vec3(.024,.01,-.021)*day*(1.-dusk)*exp(-2.37*z);
  // A warmer band on the solar side, cooler violet in the opposing sky.
- sky+=dusk*vec3(.48,.193,.024)*towards*exp(-3.2*z);
- sky+=day*vec3(.17,.173,.158)*towards;
+ sky+=dusk*vec3(.444,.208,.049)*towards*exp(-3.2*z);
+ sky+=day*vec3(.182,.163,.134)*towards;
  // Soft skyglow towards the city. Lower the contrast of low-altitude stars.
  sky*=mix(vec3(1.),vec3(.86,.731,.595),night);
  sky+=night*vec3(.165,.107,.066)*exp(-3.34*z)*(.58+.42*dir.y);
  float solarDistance=length(dir-solar),lunarDistance=length(dir+solar);
  float nearSun=smoothstep(-.061,.056,solar.z);
  sky+=mix(vec3(1.,.365,.102),vec3(1.,.877,.604),day)*
-      (.47*exp(-solarDistance*9.7)+.51*exp(-solarDistance*32.))*nearSun;
- sky+=vec3(1.,.892,.649)*(1.-smoothstep(.012,.014,solarDistance))*2.72*nearSun;
+      (.371*exp(-solarDistance*5.91)+.89*exp(-solarDistance*34.))*nearSun;
+ sky+=vec3(1.,.892,.649)*(1.-smoothstep(.008,.0095,solarDistance))*2.72*nearSun;
  if(night>.01&&z>.013){
   vec2 st=dir.xy/(1.+z)*287.;
   float h=noise(floor(st)+.5);
@@ -56,32 +96,36 @@ vec3 skyColor(vec3 dir){
   float twinkle=smoothstep(.989,1.,h)*(1.-smoothstep(.038,.227,spark));
   sky+=vec3(.852,.925,1.)*twinkle*.491*smoothstep(.112,.518,z)*night;
   vec3 blue=vec3(.669,.806,1.);
-  sky+=blue*.28*exp(-lunarDistance*17.)*night;
-  if(lunarDistance<.019){
-   float maria=noise(dir.xy*178.+dir.z*154.);
-   sky+=blue*(1.-smoothstep(.015,.0177,lunarDistance))*(.88+.42*maria)*night;
+  sky+=blue*(.19*exp(-lunarDistance*17.)+.064*exp(-lunarDistance*63.))*night;
+  if(lunarDistance<.016){
+   // Anchor the lunar surface to the disc as it travels across the sky.
+   vec3 right=normalize(cross(vec3(0.,0.,1.),solar));
+   vec2 uv=vec2(dot(dir,right),dot(dir,cross(right,solar)))/.014;
+   float relief=sqrt(max(0.,1.-dot(uv,uv)));
+   float maria=smoothstep(.38,.63,fbm(uv*2.29+vec2(63.1,81.7)));
+   float rock=mix(.63,.92,maria)*(.82+.18*relief);
+   vec3 moon=mix(vec3(1.,.752,.593),vec3(.911,.961,1.),smoothstep(.02,.24,-solar.z));
+   sky+=moon*(1.-smoothstep(.0126,.0156,lunarDistance))*rock*night;
   }
  }
- // Continuous orbital offset keeps clouds seamless across midnight and frozen
- // on the same frame when the user pauses campus time.
- vec2 uv=dir.xy/(.083+z)*vec2(2.24,3.83)+vec2(8.1,18.7)+vec2(-solar.z,solar.x)*7.54;
- float body=fbm(uv);
- float clouds=body*.78+.22*fbm(uv*6.);
- float mask=smoothstep(.481,.706,clouds)*smoothstep(.012,.22,z);
- vec3 vapour=mix(vec3(.096,.124,.201),vec3(.962,.985,1.025),day);
- vapour=mix(vapour,vec3(1.,.578,.336),dusk*(.43+.49*towards));
- vapour*=.775+.315*smoothstep(.41,.72,body);
- vapour+=vec3(1.,.81,.627)*pow(max(.0,alignment),18.)*.53*nearSun;
- vec3 skyWithClouds=mix(sky,vapour,mask*mix(.62,.93,day));
- // A veil of illuminated air scatters the low sun into surrounding clouds.
- float haze=dusk*nearSun*exp(-2.1*z)*smoothstep(.24,1.,alignment);
- return mix(skyWithClouds,vec3(1.154,.937,.701),.54*haze);
+ float nearHorizon=exp(-4.85*z)*dusk;
+ sky=mix(sky,vec3(1.13,.918,.671),.35*towards*nearSun*nearHorizon);
+ return sky;
+}
+vec3 compositeSky(vec3 dir,vec4 layer){
+ vec3 bg=clearSky(dir);
+ return sqrt(max(vec3(0.),bg*bg*layer.a+layer.rgb));
 }
 #ifdef SKY
 uniform mat3 ray;
 in vec2 screen;
-void main(){FragColor=vec4(skyColor(normalize(ray*vec3(screen,1))),1.);}
+void main(){
+ vec3 dir=normalize(ray*vec3(screen,1));
+ vec4 layer=cloudLayer(dir,eye);
+ FragColor=vec4(compositeSky(dir,layer),layer.a);
+}
 #else
+vec3 skyColor(vec3 dir){return compositeSky(dir,cloudLayer(dir,vPos));}
 #if !defined(FIGURE) && !defined(CUTOUT)
 layout(early_fragment_tests) in;
 #endif
@@ -217,7 +261,7 @@ void main(){
  if(opacity<.999 && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>opacity)discard;
  float hemi=.5+.5*N.z;
  float difwrap=clamp((dot(sun,N)+.17)*.855,0.,1.);
- float lightness=(firstView!=0?1.:shadow(P,N))*smoothstep(.012,.158,abs(solar.z));
+ float lightness=(firstView!=0?1.:shadow(P,N))*cloudSun(P)*smoothstep(.012,.158,abs(solar.z));
  float fres=pow(max(0.,1.-dot(N,-dir)),3.);
  vec3 color=vColor.rgb;
  vec3 highlight=reflect(dir,N);
@@ -304,7 +348,8 @@ void main(){
  }
 #endif
  diff=max(0.,dot(sun,N));
- float lit=diff>0.?shadow(P,geomN):0.;
+ float visibility=cloudSun(P);
+ float lit=diff>0.?shadow(P,geomN)*visibility:0.;
  vec3 refl=reflect(dir,N);
  if(kind==15){
   float rim=pow(1.-clamp(dot(N,-dir),0.,1.),3.);
@@ -327,7 +372,7 @@ void main(){
   base*=.818+pane*.276;
   float dust=fbm(vec2(q.x*11.,q.y*1.8));
   base+=vec3(.071,.062,.053)*(dust-.5);
-  base+=.74*keyTint*pow(max(.00001,dot(sun,refl)),53.);
+  base+=.74*keyTint*visibility*pow(max(.00001,dot(sun,refl)),53.);
   if(kind==25){
    vec3 reflection=backdrop*vec3(.769,.909,.968);
    float canopy=smoothstep(.25,.491,refl.z);
@@ -345,7 +390,7 @@ void main(){
   float fleck=noise(uv*28.39);
   base*=.798+.345*fbm(uv*3.7)+fine*(.219*(fleck-.5)+.135*(noise(uv*55.)-.5));
   base+=fine*vec3(.038,.048,.018)*smoothstep(.53,.92,fleck);
-  base+=vec3(.041,.052,.006)*smoothstep(.87,1.,dot(-dir,sun))*phase.x;
+  base+=vec3(.041,.052,.006)*smoothstep(.87,1.,dot(-dir,sun))*phase.x*visibility;
  }else if(kind==13){
   vec2 stone=vec2(P.x+.79*P.y,P.z+.17*P.y);
   float detail=1.-smoothstep(8.,30.,dist);
@@ -399,7 +444,7 @@ void main(){
   base+=vec3(.063,.056,.044)*fbm(q*2.);
  }else if(kind==10){
   base=mix(vec3(.823,.85,.842),skyColor(refl),.21);
-  base+=.32*keyTint*pow(max(.001,dot(sun,refl)),16.);
+  base+=.32*keyTint*visibility*pow(max(.001,dot(sun,refl)),16.);
  }else if(kind==7){
   vec2 st=q/vec2(.385,.129);
   float bw=grid(st,.035);
@@ -442,7 +487,7 @@ void main(){
  }else if(kind==25){
   c=base*(vec3(.903,.916,.926)+key*.135+electric*.068+phase.y*vec3(.233,.112,.031));
  }
- if(kind==6)c=base*(ambient*1.14+keyTint*.48*abs(dot(N,sun))+electric);
+ if(kind==6)c=base*(ambient*1.14+keyTint*visibility*.48*abs(dot(N,sun))+electric);
  if(kind==2)c=mix(base*(ambient+.74*key),skyColor(refl),.33);
  if(kind==12){
   c+=base*(.053+.084*hemi)*ambientTint;
@@ -466,13 +511,13 @@ void main(){
  }
  if(kind==24){
   float stripe=smoothstep(.136,.286,refl.z)+.34*cos(P.z*27.+refl.x*5.);
-  c+=vec3(.229,.166,.061)+vec3(.268,.229,.157)*stripe+keyTint*pow(max(.0,dot(sun,refl)),8.);
+  c+=vec3(.229,.166,.061)+vec3(.268,.229,.157)*stripe+keyTint*visibility*pow(max(.0,dot(sun,refl)),8.);
  }
  if(kind==22)c+=vec3(.088,.12,.124)*(.3+.7*phase.x);
  float glow=phase.z*smoothstep(-.073,.062,solar.z)*smoothstep(.28,1.,dot(solar,dir));
- float fog=1.-exp(-(.00118+phase.z*.0021+phase.y*.000434)*dist*pow(dist/280.,.38)-glow*.00263*dist);
- vec3 haze=mix(horizon,zenith,.224)+vec3(.43,.216,.073)*phase.z*pow(max(0.,dot(solar,dir)),4.);
- haze=mix(haze,vec3(1.066,.885,.691),glow*.567);
+ float fog=1.-exp(-(.00118+phase.z*.00131+phase.y*.000434)*dist*pow(dist/280.,.38)-glow*.00142*dist);
+ vec3 haze=mix(horizon,zenith,.224)+vec3(.382,.212,.067)*phase.z*pow(max(0.,dot(solar,dir)),4.);
+ haze=mix(haze,vec3(1.066,.885,.691),glow*.437);
  c=mix(c,haze,min(.945,fog));
  FragColor=vec4(c,kind==10?.744:kind==22?.552:1.);
 #endif

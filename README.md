@@ -2,13 +2,19 @@
 
 三门峡市外国语高级中学商贸路校区的 Windows 3D 漫游游戏。可离线单人探索，也能邀请朋友一起逛校园。
 
-![商贸路校门夜景](outputs/外高/昼夜光影/校门夜景.png)
+![上午九点半的田径场](outputs/外高/体积云/操场积云.png)
 
-## v0.7.0 · 校园昼夜
+## v0.7.1 · 体积云
 
-[下载 Windows 版](https://github.com/H2SO4xSO3/Waigao/releases/tag/v0.7.0)　·　[操作说明](outputs/外高/操作说明.txt)　·　[时间面板](outputs/外高/界面截图/15%20校园时间.png)
+[下载 Windows 版](https://github.com/H2SO4xSO3/Waigao/releases/tag/v0.7.1)　·　[操作说明](outputs/外高/操作说明.txt)　·　[时间面板](outputs/外高/界面截图/15%20校园时间.png)
 
-按 **O → 校园时间**。拖动时间轴可直接看阴影移动，用 **− / ＋** 微调一分钟。点 **暂停时间** 再按 **O** 返回，就能在同一片晚霞下绕着校园走。点 **恢复时间** 继续。
+按 **7** 到田径场，朝西看台抬头。上午 **09:30** 左右能看到云影掠过草坪。下午 **15:45** 左右，太阳从积云边缘隐去。天黑后，朝东南方向还能看到月亮从云后升起。
+
+[逆光云边](outputs/外高/体积云/逆光云边.png)　·　[楼前晚霞](outputs/外高/体积云/楼前晚霞.png)　·　[月下操场](outputs/外高/体积云/月下操场.png)
+
+按 **O → 校园时间**。拖动时间轴，或用 **− / ＋** 微调一分钟。点 **暂停时间** 再按 **O** 返回，云、云影和日月会停在此刻，仍可走动和转头。选择 **恢复时间** 后继续走时。三档画质都能看到体积云，想看云层细节可以选「精细」。
+
+### 校园昼夜
 
 | 想看什么 | 试试这个时刻 | 漫游中按键 |
 | --- | --- | --- |
@@ -20,7 +26,7 @@
 
 默认 24 分钟过一天，另有 6 分钟和 60 分钟两档。漫游和时间面板会走时，打开其他菜单、拖动滑杆或切出游戏时暂时停表。联机时各自调节。重新启动后恢复默认值。
 
-建筑和绿化按外观估算。学校名称代替照片中被遮挡的临时标语。夜间灯位、窗内亮灯和日月运行是模拟效果。游戏将 [CC0 贴图](src/surfaces/README.md) 与几何、灯光数据和着色器一起打包，可离线运行。
+云和风按游戏时钟循环，不连接天气服务。建筑和绿化按外观估算。学校名称代替照片中被遮挡的临时标语。夜间灯位、窗内亮灯和日月运行是模拟效果。游戏将 [CC0 贴图](src/surfaces/README.md) 与几何、灯光数据和着色器一起打包，可离线运行。
 
 ![五个联机角色在卓越广场](outputs/外高/联机截图/五人同屏.png)
 
@@ -45,7 +51,7 @@
 
 ## 和朋友一起玩
 
-从 [Releases](https://github.com/H2SO4xSO3/Waigao/releases) 下载 Windows x64 程序。v0.7.0 客户端沿用 v0.6.0 服务器。单人或加入朋友的房间只需游戏客户端，房主另需独立服务器。启动后点击画面即可选择模式。
+从 [Releases](https://github.com/H2SO4xSO3/Waigao/releases) 下载 Windows x64 程序。v0.7.1 客户端沿用 v0.6.0 服务器。单人或加入朋友的房间只需游戏客户端，房主另需独立服务器。启动后点击画面即可选择模式。
 
 1. 房主打开服务器，开启公网房间。等状态就绪，点「复制邀请」，私发给朋友。房主电脑需要已有 cloudflared。
 2. 双方进入「多人游戏」，输入不同昵称，再从奶蛙、奶蛋、小奶蛙、奶鼠和奶豆中选择一个。房主点「本机房间」，朋友复制邀请后点「粘贴邀请加入」。
@@ -86,7 +92,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Model restore failed' }
 ```powershell
 python -X utf8 game/check_layout.py
 $exe = (Get-Item -LiteralPath 'outputs/外高/外高.exe').FullName
-foreach ($test in @('--lights --high','--reference --high','--street --high','--stress','--ui','--family --high')) {
+foreach ($test in @('--cloud-check --high','--cloud-check','--cloud-check --fast','--clouds --high','--lights --high','--reference --high','--street --high','--stress','--ui','--family --high')) {
     $p = Start-Process -FilePath $exe -WorkingDirectory (Get-Location).Path -ArgumentList "--test $test" -WindowStyle Hidden -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "Failed $test" }
     Get-Content -LiteralPath work/play/test.txt -Tail 2

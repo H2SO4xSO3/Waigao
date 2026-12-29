@@ -10,14 +10,14 @@ struct CampusClock {
  double minute=9*60+30;
  int rate=0;
  bool paused=false;
- unsigned revision=0;
+ unsigned revision=0,seeks=0;
  int value()const{return int(minute);}
  int period()const{return periods[rate];}
  void set(int at){
   double next=(at%day+day)%day;
   if(minute==next)return;
   minute=next;
-  ++revision;
+  ++revision;++seeks;
  }
  void slide(float fraction){set(int(lroundf(sat(fraction)*(day-1))));}
  float fraction()const{return sat(float(minute)/(day-1));}
@@ -40,7 +40,8 @@ struct CampusClock {
 } campusTime;
 
 struct Daylight {
- V solar=campusTime.solar();
+ V solar;
+ float flag;
  V key=solar.z>=0?solar:-solar;
  float daylight=ease((solar.z+.164f)/.378f);
  float evening=1.f-ease((solar.z+.123f)/.217f);
@@ -49,7 +50,7 @@ struct Daylight {
  V direct=mix(V{.643f,.551f,.411f},V{.98f,.464f,.19f},gold);
  V horizon=mix(V{.139f,.172f,.26f},V{.81f,.919f,.987f},daylight);
  V zenith=mix(V{.02f,.043f,.113f},V{.164f,.434f,.739f},daylight);
- Daylight(){
+ explicit Daylight(const CampusClock& clock=campusTime):solar(clock.solar()),flag(clock.hoist()){
   ambient=mix(ambient,V{.74f,.678f,.677f},gold*.676f);
   horizon=mix(horizon,V{1.06f,.633f,.382f},gold*.79f);
   zenith=mix(zenith,V{.166f,.26f,.535f},gold*.58f);
@@ -57,7 +58,7 @@ struct Daylight {
         V{.102f,.138f,.218f}*ease(-solar.z/.24f);
  }
  void set(Program& shader)const{
-  shader.set("hoist",campusTime.hoist());
+  shader.set("hoist",flag);
   shader.set("sun",key);
   shader.set("solar",solar);
   shader.set("ambientTint",ambient);

@@ -43,6 +43,13 @@ __pycache__/
 !/outputs/外高/昼夜光影/东连廊日照.png
 !/outputs/外高/昼夜光影/田径场日落.png
 
+!/outputs/外高/体积云/
+/outputs/外高/体积云/*
+!/outputs/外高/体积云/操场积云.png
+!/outputs/外高/体积云/逆光云边.png
+!/outputs/外高/体积云/楼前晚霞.png
+!/outputs/外高/体积云/月下操场.png
+
 # Machine-local room data must never be committed.
 room-v1.txt
 server.lock
