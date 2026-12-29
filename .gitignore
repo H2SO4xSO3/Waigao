@@ -11,3 +11,18 @@ __pycache__/
 !/outputs/外高/商贸路东段/
 /outputs/外高/商贸路东段/*
 !/outputs/外高/商贸路东段/*.png
+
+!/outputs/外高/联机截图/
+/outputs/外高/联机截图/*
+!/outputs/外高/联机截图/五人同屏.png
+!/outputs/外高/联机截图/选择形象.png
+!/outputs/外高/联机截图/聊天.png
+!/outputs/外高/联机截图/玩家地图.png
+!/outputs/外高/联机截图/四个新角色.png
+!/outputs/外高/联机截图/四个新角色侧面.png
+
+# Machine-local room data must never be committed.
+room-v1.txt
+server.lock
+**/stop-????????????????
+**/state-????????????????

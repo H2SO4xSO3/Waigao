@@ -1,18 +1,28 @@
 # 外高
 
-三门峡市外国语高级中学商贸路校区的 Windows 3D 漫游游戏。可自由探索校园，也可以从地图选择地点，切换到第三人称查看奶蛙。
+三门峡市外国语高级中学商贸路校区的 Windows 3D 漫游游戏。可离线单人探索，也能邀请朋友一起逛校园。
 
-![商贸路东段，从东往西](outputs/外高/商贸路东段/东向西.png)
+![五个联机角色在卓越广场](outputs/外高/联机截图/五人同屏.png)
 
-## 运行
+## v0.6.0 · 和朋友一起玩
 
-下载对应版本的单文件程序，在 Windows 上双击启动。单击开始，WASD 移动，鼠标转向，Shift 跑步，空格跳跃，M 打开地图，V 切换视角，Esc 暂停。详见[操作说明](outputs/外高/操作说明.txt)。
+从 [Releases](https://github.com/H2SO4xSO3/Waigao/releases) 下载同版本的 Windows x64 程序。单人或加入朋友的房间只需游戏客户端，房主另需独立服务器。启动后点击画面即可选择模式。
+
+1. 房主打开服务器，开启公网房间。等状态就绪，点「复制邀请」，私发给朋友。房主电脑需要已有 cloudflared。
+2. 双方进入「多人游戏」，输入不同昵称，再从奶蛙、奶蛋、小奶蛙、奶鼠和奶豆中选择一个。房主点「本机房间」，朋友复制邀请后点「粘贴邀请加入」。
+3. **T / 回车** 聊天，**M** 看地图和玩家位置，**V** 切换视角。按 **Esc** 可复制邀请或离开房间。管理窗口关闭后房间仍在运行，关服请点「关闭房间」。
+
+每个房间最多 12 人。公网连接经过 Cloudflare 临时隧道。请保持房主电脑开机联网，重开房间后需要更新邀请。
+
+[操作说明](outputs/外高/操作说明.txt) · [服务器](server/README.md) · [选角](outputs/外高/联机截图/选择形象.png) · [聊天](outputs/外高/联机截图/聊天.png) · [地图](outputs/外高/联机截图/玩家地图.png)
+
+单人游戏用 WASD 移动，鼠标转向，Shift 跑步，空格跳跃。**C** 看角色正面，**B** 是原奶蛙的亮掌动作。四个新角色保持自然站姿，移动时有各自的步态。
 
 ## v0.5.2 · 东教学楼外
 
 沿用原来的砖柱和铁栏杆，围栏随道路转折，草地留在校内。12 棵行道树移到人行道靠路缘的一侧，树池采用方形格栅。位置根据实拍和现有场景估算。
 
-[沿街展栏](outputs/外高/商贸路东段/沿街展栏.png) · [从校门向东](outputs/外高/商贸路东段/校门向东.png) · [俯视](outputs/外高/商贸路东段/俯视.png)
+[东向西](outputs/外高/商贸路东段/东向西.png) · [沿街展栏](outputs/外高/商贸路东段/沿街展栏.png) · [从校门向东](outputs/外高/商贸路东段/校门向东.png) · [俯视](outputs/外高/商贸路东段/俯视.png)
 
 ## 从源码构建
 
@@ -32,7 +42,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Campus generation failed' }
 ```powershell
 python -X utf8 game/check_layout.py
 $exe = (Get-Item -LiteralPath 'outputs/外高/外高.exe').FullName
-foreach ($test in @('--street --high','--stress','--ui')) {
+foreach ($test in @('--street --high','--stress','--ui','--family --high')) {
     $p = Start-Process -FilePath $exe -WorkingDirectory (Get-Location).Path -ArgumentList "--test $test" -WindowStyle Hidden -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "Failed $test" }
     Get-Content -LiteralPath work/play/test.txt -Tail 2

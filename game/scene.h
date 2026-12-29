@@ -2,11 +2,52 @@
 #include "motion.h"
 #include "gl.h"
 #include "avatar.h"
+#include "online.h"
 struct Scene{
  Program stage,figure,sky,shadow,actorDepth,post,chart;
  Target wide,close,actor,map,screen;
  GLuint noise=0,empty=0;
+ Target portraits[characterCount];
  Mat large,detail,body;
+ Player::View camera{};
+ struct Head{int id;float x,y,depth;};
+ vector<Head> heads;
+ float actorSpan=4.75f;
+ // When players use the same destination, the camera can be inside a friend's
+ // head even though their feet are over a metre away. Fade against the body axis.
+ float guestOpacity(V origin,int skin,V eye)const{
+  V axis=origin+up*std::clamp(eye.z-origin.z,0.f,bodyHeight[skin]);
+  return ease(((eye-axis).len()-.49f)/.47f);
+ }
+ void projectName(int id,int skin,V p,const Player::View& cam,float xs){
+  if(id!=online::room.me&&guestOpacity(p,skin,cam.eye)<.18f)return;
+  V tip=p+up*bodyHeight[skin];
+  V d=tip-cam.eye;
+  float depth=dot(d,cam.f);
+  if(depth<.42f||depth>56.f)return;
+  float x=.5f+.5f*dot(d,cam.r)*xs/depth;
+  float y=.5f-.5f*dot(d,cross(cam.r,cam.f))*cam.yscale/depth;
+  if(x<0||x>1||y<0||y>1||terrain.obstructed(cam.eye,tip-up*.11f))return;
+  heads.push_back({id,x,y,depth});
+ }
+ void drawGuests(Program& program,const Frustum& frustum,bool depthOnly){
+  if(!online::room.live())return;
+  for(const auto& m:online::room.people){
+   if(!m.visible||m.id==online::room.me)continue;
+   auto& p=m.pose;
+   Bounds b{p.p-V{1,1,.20f},p.p+V{1,1,2.1f}};
+   if(!frustum.hit(b))continue;
+   float ds=(p.p-camera.eye).len2();
+   if(!depthOnly){
+    float fade=guestOpacity(p.p,m.skin,camera.eye);
+    if(fade<=.001f)continue;
+    program.set("firstView",0);program.set("opacity",fade);
+    program.set("actorScale",bodyHeight[m.skin]/bodyHeight[0]);
+   }
+   avatar::pose(p,m.skin,false);
+   avatar::draw(program,depthOnly||ds>sq(52.f),m.skin);
+  }
+ }
  V sun=V{.51f,-.59f,.73f}.unit(),cell{-9999,-9999,-9999};
  vector<Mesh> meshes;
  int samples=4;
@@ -51,6 +92,7 @@ void main(){
   }
   if(r.n)fail("Data length mismatch");
   avatar::upload(shaders.at("naiwa.mesh"));shaders.erase("naiwa.mesh");
+  avatar::uploadFamily(shaders.at("family.mesh"));shaders.erase("family.mesh");
   logline("Game geometry: %u meshes, %zu triangles, %zu collision faces",count,total,terrain.tris.size());
   Bytes pixels(65536);u32 x=985;
   for(auto& v:pixels){x=x*1664525u+1013904223u;v=x>>24;}
@@ -76,7 +118,39 @@ void main(){
   glBindFramebuffer(GL_FRAMEBUFFER,0);
   bind(0,map.col);glGenerateMipmap(GL_TEXTURE_2D);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
   glBindVertexArray(0);glUseProgram(0);
+  makePortraits(actorVertex);
   logline("GL init status: %u",glGetError());
+ }
+ // The selection row and chat use the same meshes as the live scene.
+ void makePortraits(const string& vs){
+  Program mug;
+  mug.build(vs,R"(#version 430
+ in vec3 vNormal;
+ in vec4 vColor;
+ out vec4 FragColor;
+ void main(){
+  float k=.85+.23*max(0.,dot(normalize(vNormal),normalize(vec3(-.47,-.74,.68))));
+  FragColor=vec4(vColor.rgb*k,1.);
+ })");
+  Player dummy;dummy.facing=Pi;dummy.p.z=0;
+  glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LESS);glClearDepth(1);
+  glActiveTexture(GL_TEXTURE0);glDisable(GL_BLEND);
+  mug.use();
+  for(int i=0;i<characterCount;i++){
+   auto& target=portraits[i];
+   target.init(192,192,min(4,maxMS));target.use();
+   glClearColor(0,0,0,0);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+   float heights[]={.806f,.655f,.666f,.680f,.554f},span[]={.475f,.967f,.797f,.820f,1.10f};
+   float h=bodyHeight[i];
+   Mat m;m.row(0,{2/(h*span[i]),0,0},0);m.row(1,{0,0,2/(h*span[i])},-heights[i]*2/span[i]);
+   m.row(2,{0,.6f,0},0);m.a[3][3]=1;
+   mug.set("mvp",m);mug.set("firstView",0);mug.set("actorScale",h/bodyHeight[0]);
+   avatar::pose(dummy,i,false);avatar::draw(mug,false,i);
+   target.resolve();glBindFramebuffer(GL_FRAMEBUFFER,0);
+   bind(0,target.col);glGenerateMipmap(GL_TEXTURE_2D);
+   glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+  }
+  glBindVertexArray(0);glBindTexture(GL_TEXTURE_2D,0);glUseProgram(0);
  }
  Mat lightSpace(V center,float span,float extent){
   Mat ortho;ortho.a[0][0]=ortho.a[1][1]=2.f/span;ortho.a[2][2]=-1.f/extent;ortho.a[3][3]=1;
@@ -86,10 +160,14 @@ void main(){
   target.use();glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LESS);glClearDepth(1);glClear(GL_DEPTH_BUFFER_BIT);
   auto& program=actorPass?actorDepth:shadow;
   program.use();program.set("mvp",m);program.set("clockTime",player.clock);
-  if(actorPass)avatar::draw(program,firstPerson&&quality!=Quality::High);
+  if(actorPass){
+   avatar::draw(program,firstPerson&&quality!=Quality::High,localSkin);
+   drawGuests(program,Frustum(m),true);
+  }
   else{Frustum f(m);for(auto& ob:meshes)if(!(ob.flags&1))ob.draw(f);}
  }
- void draw(int w,int h,Player::View cam){
+ void draw(int w,int h,Player::View cam,float shiftX=0,float shiftY=0){
+  camera=cam;heads.clear();
   glActiveTexture(GL_TEXTURE0);
   int sw=w,sh=h;
   if(quality==Quality::Fast&&w>1280&&h>720){
@@ -107,8 +185,12 @@ void main(){
    cell=center;detail=lightSpace(cell,74,380);
    depthPass(close,detail,false);
   }
-  avatar::pose(player);
-  body=lightSpace(p+up*.83f,4.75f,6);
+  avatar::pose(player,localSkin);
+  bool party=online::room.live()&&online::room.count()>1;
+  actorSpan=party?32.f:4.75f;
+  int shadowSize=party&&!reduced?2048:1024;
+  if(actor.w!=shadowSize)actor.init(shadowSize,shadowSize,1,true);
+  body=lightSpace(p+up*.83f,actorSpan,party?56.f:6.f);
   depthPass(actor,body,true);
   screen.use();glDisable(GL_DEPTH_TEST);
   bool reverse=glClipControl!=nullptr;
@@ -119,14 +201,21 @@ void main(){
   proj.a[0][0]=xs;proj.a[1][1]=ys;proj.a[3][2]=-1;
   if(reverse)proj.a[2][3]=zNear;
   else{proj.a[2][2]=-(zFar+zNear)/(zFar-zNear);proj.a[2][3]=-2*zFar*zNear/(zFar-zNear);}
+  proj.a[0][2]=-shiftX;proj.a[1][2]=-shiftY;
   Mat m=proj*view(cam.eye,cam.f,cam.r);
+  if(online::room.live()){
+   if(!firstPerson&&cam.alpha>.3f)projectName(online::room.me,localSkin,p,cam,xs);
+   for(const auto& member:online::room.people)
+    if(member.visible&&member.id!=online::room.me)
+     projectName(member.id,member.skin,member.pose.p,cam,xs);
+  }
   bind(1,wide.z);bind(2,close.z);bind(3,noise);bind(4,actor.z);
   glEnable(GL_DEPTH_TEST);
   auto surface=[&](Program& material){
   material.use();material.set("sun",sun);material.set("noiseTex",3);material.set("avatarDepth",4);material.set("avatarLight",body);
   material.set("light",large);material.set("closer",detail);material.set("depth",1);material.set("detail",2);
   material.set("mvp",m);material.set("clockTime",player.clock);material.set("eye",cam.eye);material.set("feet",p);
-  material.set("opacity",cam.alpha);
+  material.set("opacity",cam.alpha);material.set("actorSpan",actorSpan);
    material.set("quality",int(quality));
   };
   surface(stage);
@@ -142,18 +231,25 @@ void main(){
   for(auto job:order){auto& ob=*job.item;glBindVertexArray(ob.vao);glDrawArraysInstanced(GL_TRIANGLES,0,ob.count,1);}
   float lod2=quality==Quality::High?0.f:sq(std::clamp(ys/1.408f,.67f,1.85f)*(quality==Quality::Fast?.72f:1.f));
   for(auto& ob:meshes)if(!(ob.flags&1)&&ob.bounds.size()>1)ob.draw(f,lod2,cam.eye);
+  if(online::room.live()){
+   surface(figure);
+   drawGuests(figure,f,false);
+   avatar::pose(player,localSkin);
+  }
   bool lookDown=firstPerson&&player.pitch>.19f;
   if(cam.alpha>.001f||lookDown){
    surface(figure);
    figure.set("firstView",int(firstPerson));
    figure.set("viewAxis",face(player.yaw));
    if(firstPerson)figure.set("opacity",1.f);
-   avatar::draw(figure,false);
+   figure.set("actorScale",bodyHeight[localSkin]/bodyHeight[0]);
+   avatar::draw(figure,false,localSkin);
   }
   // Reject sky pixels hidden by architecture and foliage before computing clouds.
   glDepthFunc(reverse?GL_GEQUAL:GL_LEQUAL);glDepthMask(GL_FALSE);
   sky.use();sky.set("depthAt",reverse?0.f:1.f);sky.set("sun",sun);sky.set("noiseTex",3);sky.set("clockTime",player.clock);
   V columns[]={cam.r/xs,cross(cam.r,cam.f)/ys,cam.f};
+  columns[2]=cam.f-columns[0]*shiftX-columns[1]*shiftY;
   glUniformMatrix3fv(sky.loc("ray"),1,GL_FALSE,(float*)columns);
   glBindVertexArray(empty);glDrawArrays(GL_TRIANGLES,0,3);
   glDepthMask(GL_TRUE);glDepthFunc(reverse?GL_GREATER:GL_LESS);stage.use();

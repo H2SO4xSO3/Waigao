@@ -48,6 +48,33 @@ void mini(){
  }
  float nx=x-r*sinf(player.yaw),ny=y-r*cosf(player.yaw);
  circle(nx,ny,compassR,deep);text(L"N",nx,ny,tiny,white,true,.5f);
+ if(online::room.live()){
+  // Keep close friends visible outside the self marker. Mark out-of-range
+  // players on the rim, pointing toward their true bearing.
+  vector<V> used{{nx,ny}};
+  for(const auto& p:online::room.people){
+   if(!p.visible||p.id==online::room.me)continue;
+   V d=(p.pose.p-player.p).xy()/miniZoom;
+   float dist=d.len(),angle=dist<.05f?Tau*p.id/online::capacity:atan2f(::dot(d,a),::dot(d,b));
+   bool offMap=dist>r-small;
+   float offset=std::clamp(dist,group+playerSpot+small,r-playerSpot-pen);
+   V point{};
+   for(int j=0;j<40;j++){
+    float t=angle+(j%2?-1:1)*((j+1)/2)*.145f;
+    point=V{x,y}+V{sinf(t),-cosf(t)}*offset;
+    bool clear=true;for(size_t k=0;k<used.size();k++)
+     if((used[k]-point).len()<playerSpot+(k?playerSpot:compassR)+pen)clear=false;
+    if(clear)break;
+   }
+   used.push_back(point);
+   circle(point.x,point.y,playerSpot+playerRim,deep);
+   if(offMap)arrow(point.x,point.y,angle,playerSpot,accent(p.id));
+   else{
+    circle(point.x,point.y,playerSpot,accent(p.id));
+    arrow(point.x,point.y,p.pose.facing-player.yaw,unit,deep);
+   }
+  }
+ }
  circle(x,y,group+pen,white);circle(x,y,group,sea);arrow(x,y,0,marker,white);
 }
 void meter(){
@@ -64,43 +91,23 @@ void meter(){
  digits(tailMs,1);text(L"ms",x+unit,y,tiny,white);
  text(profileName(),W-edge-group,y,label,mint,true,1);
 }
+#include "ui_chat.h"
+
+Box locationBox(){
+ float w=raster(location(),body,true).w+menuStep;
+ return {edge+2*hudMapR+miniLocGap,H-edge-miniLocH,w,miniLocH};
+}
 void walkOverlay(){
+ if(hideHud){chatLog();return;}
+ heads();
  mini();
- float y=edge+hudBar*.5f;
- auto area=location();
- float w=raster(area,item,true).w+cap;
- rounded({edge,edge,w,hudBar},rMid,deep,.90f);
- iconAt(Glyph::Pin,edge+pad,y,iconLarge,yellow);
- text(area,edge+hit,y,item,white,true);
+ auto loc=locationBox();
+ rounded(loc,rMid,deep,.9f);
+ iconAt(Glyph::Pin,loc.x+gap,loc.cy(),icon,yellow);
+ text(location(),loc.x+keyWidth,loc.cy(),body,white,true);
+ chatLog();
  if(showPerf)meter();
- float a=ease(helpLeft/fade);
- float right=W-edge,bottom=H-edge-hintH;
- // Keep menu and map hints visible after the initial movement guide fades.
- auto hint=[&](float x,const wchar_t* k,float size,const wchar_t* title,float alpha){
-  key(k,x+size*.5f,bottom+hintH*.5f,size,true,alpha);
-  return size+small+text(title,x+size+small,bottom+hintH*.5f,label,white,true,0,alpha);
- };
- float permanent=keyWidth+hit+small*2+group*3+gap+raster(L"地图",label,true).w+raster(L"菜单",label,true).w;
- float bx=right-permanent;
- rounded({bx,bottom,permanent,hintH},rMid,deep,.91f);
- float px=bx+group;
- px+=hint(px,L"M",keyWidth,L"地图",1)+pad+related;
- rect({px-gap,bottom+related,hair,hintH-pad},white,.32f);
- hint(px,L"Esc",hit,L"菜单",1);
- if(a>.01f){
-  const wchar_t* titles[]={L"移动",L"跑步",L"跳跃",L"视角",L"奶蛙"};
-  const wchar_t* keys[]={L"WASD",L"Shift",L"空格",L"V",L"C"};
-  float sizes[]={sectionGap,shortcut,air,keyWidth,keyWidth};
-  float total=group*2;int n=0;
-  for(;n<5;n++){
-   float add=sizes[n]+small+raster(titles[n],label,true).w+(n?gap:0);
-   if(total+add>bx-edge-hudMapR*2-air)break;
-   total+=add;
-  }
-  float x=bx-total-related;
-  rounded({x,bottom,total,hintH},rMid,deep,.91f*a);x+=group;
-  for(int i=0;i<n;i++)x+=hint(x,keys[i],sizes[i],titles[i],a)+gap;
- }
+ float y=edge+hudBar*.5f;
  if(noticeLeft>0){
   float nw=raster(notice,body,true).w+cap,alpha=ease(noticeLeft/fade);
   float yy=showPerf&&W<perfW*2+nw+edge*2+group?y+hudBar+related:y;
@@ -109,6 +116,6 @@ void walkOverlay(){
   iconAt(Glyph::Check,left+pad,yy,icon,mint,alpha);
   text(notice,left+hit,yy,body,white,true,0,alpha);
  }
- if(firstPerson){circle(W*.5f,H*.5f,dot+pen,deep,.6f);circle(W*.5f,H*.5f,dot,white,.96f);}
+ if(firstPerson&&!compose::typing){circle(W*.5f,H*.5f,dot+pen,deep,.6f);circle(W*.5f,H*.5f,dot,white,.96f);}
 }
 

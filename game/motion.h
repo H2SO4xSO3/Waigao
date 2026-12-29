@@ -134,6 +134,29 @@ struct Terrain{
   if(dot(move,request)<0)return {};
   return move;
  }
+ // Test sight to a nameplate against the same solid surfaces used for walking.
+ // Restrict each query to a short piece of the ray, never a campus-sized box.
+ bool obstructed(V a,V b){
+  V v=b-a;
+  int count=std::max(1,int(v.len()/3.f));
+  V d=v/float(count);
+  for(int i=0;i<count;i++){
+   V p=a+d*float(i),q=p+d;
+   bool blocked=false;
+   query(vmin(p,q),vmax(p,q),[&](const Triangle& t){
+    if(blocked)return;
+    float denom=dot(d,t.n);
+    if(fabsf(denom)<.00001f)return;
+    float f=dot(t.a-p,t.n)/denom;
+    if(f<0||f>1)return;
+    V x=p+d*f;
+    blocked=dot(cross(t.b-t.a,x-t.a),t.n)>=0&&dot(cross(t.c-t.b,x-t.b),t.n)>=0&&
+            dot(cross(t.a-t.c,x-t.c),t.n)>=0;
+   });
+   if(blocked)return true;
+  }
+  return false;
+ }
  // Sweep the camera from the shoulder to the desired position. The face test
  // handles broad walls, and closest-point edge tests catch poles and corners.
  float arm(V a,V dir,float len){
@@ -160,6 +183,10 @@ struct Terrain{
   return max(.032f,best-.018f);
  }
 } terrain;
+constexpr const wchar_t* characterNames[]={L"奶蛙",L"奶蛋",L"小奶蛙",L"奶鼠",L"奶豆"};
+constexpr int characterCount=int(std::size(characterNames));
+int localSkin=0;
+float bodyHeight[characterCount]={1.736f,1.28f,1.18f,1.38f,1.f};
 bool firstPerson=true;
 float fieldOfView=71.f;
 struct Input{
@@ -240,10 +267,11 @@ struct Player {
  struct View{V eye,f,r;float yscale,alpha;};
  View camera(float dt,bool snap=false){
   V f=face(yaw)*cosf(pitch)-up*sinf(pitch),r=right(yaw);
-  V origin=p.xy()+up*(renderZ+.910f+.325f*ease((dist-2.63f)/1.39f));
+  float relative=bodyHeight[localSkin]/bodyHeight[0];
+  V origin=p.xy()+up*(renderZ+(.910f+.325f*ease((dist-2.63f)/1.39f))*relative);
   if(firstPerson){
    float sway=.009f*gait*(1-.42f*running);
-   V eye=p.xy()+up*(renderZ+1.663f-sway*cosf(phase*2))+r*(sway*sinf(phase));
+   V eye=p.xy()+up*(renderZ+1.663f*relative-sway*cosf(phase*2))+r*(sway*sinf(phase));
    eye.z=std::min(eye.z,terrain.ceiling(p)-.108f);
    return {eye,f,r,1.f/tanf((fieldOfView+zoomRun*1.65f)*Pi/360),0};
   }

@@ -5,6 +5,14 @@
 #define _WIN32_WINNT 0x0A00
 #endif
 #include <windows.h>
+#include <winhttp.h>
+#include <memory>
+#include <deque>
+#include <atomic>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <chrono>
 #include <windowsx.h>
 #include <shellapi.h>
 #include <mmsystem.h>
@@ -162,7 +170,7 @@ Bytes getAssets(){
  wchar_t path[32768];GetModuleFileNameW(nullptr,path,32768);
  Bytes file=readfile(path,true);
  if(file.empty()){
-  for(string s:{"world.vert","world.frag","post.frag","map.frag","naiwa.mesh"}){
+  for(string s:{"world.vert","world.frag","post.frag","map.frag","naiwa.mesh","family.mesh"}){
    auto b=readfile((L"game/"+wstring(s.begin(),s.end())).c_str());shaders[s]=string(b.begin(),b.end());
   }
   return readfile(L"work/play/world.bin");

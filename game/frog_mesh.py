@@ -147,6 +147,9 @@ def make_field(d):
     # Make samples around the seam exactly symmetric.
     full=np.concatenate((f[-1:1:-1],f),axis=0)
     starts[0]-=d*(len(x)-2)
+    return resolve_faces(full),starts
+
+def resolve_faces(full):
     # Resolve ambiguous checkerboard faces in the sampling lattice. Close the
     # thinnest gap first, keeping the same decision for each pair of adjacent cells.
     for _ in range(12):
@@ -162,7 +165,7 @@ def make_field(d):
                 w[key]=(-1 if w[key]>0 else 1)*(1.+abs(w[key]))
                 changes+=1
         if not changes:break
-    return full,starts
+    return full
 def surface_nets(field,start,pitch):
     # One centre per sign-changing voxel, positioned at the mean of its edge crossings.
     pos=field[1:,1:,1:]>0

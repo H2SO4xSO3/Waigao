@@ -58,6 +58,9 @@ void render(float dt,bool snap){
 #include "benchmark.h"
 #include "ui_verify.h"
 #include "street_verify.h"
+#include "family_verify.h"
+#include "online_verify.h"
+#include "party_movie.h"
 void validation(bool stress){
  motionCheck(stress);
  controlCheck();checkFrog();
@@ -87,7 +90,25 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR cmd,int){
  if(testing&&wcsstr(cmd,L"--high"))scene.setQuality(Quality::High);
  if(testing&&wcsstr(cmd,L"--fast"))scene.setQuality(Quality::Fast);
  logline("Startup %.3f seconds",now()-t);
- if(testing){if(wcsstr(cmd,L"--street"))streetCheck();else if(wcsstr(cmd,L"--preview"))uiPreview();else if(wcsstr(cmd,L"--ui"))uiCheck();else if(wcsstr(cmd,L"--bench"))benchmark(wcsstr(cmd,L"--third")!=nullptr);else if(wcsstr(cmd,L"--gates"))gateFrames();else if(wcsstr(cmd,L"--frog"))frogFrames();else if(wcsstr(cmd,L"--rig"))exportRig();else if(wcsstr(cmd,L"--tour"))tour();else if(wcsstr(cmd,L"--photos"))photoFrames();else if(wcsstr(cmd,L"--review"))reviewFrames();else validation(wcsstr(cmd,L"--stress")!=nullptr);}else play();
+ if(testing){
+  auto test=[&](const wchar_t* flag){return wcsstr(cmd,flag)!=nullptr;};
+  if(test(L"--online"))nettest::onlineCheck(test(L"--public"));
+  else if(test(L"--duo"))nettest::duo(test(L"--visitor"));
+  else if(test(L"--party-movie"))nettest::movie();
+  else if(test(L"--group"))nettest::groupCheck();
+  else if(test(L"--family"))familyCheck();
+  else if(test(L"--street"))streetCheck();
+  else if(test(L"--preview"))uiPreview();
+  else if(test(L"--ui"))uiCheck();
+  else if(test(L"--bench"))benchmark(test(L"--third"));
+  else if(test(L"--gates"))gateFrames();
+  else if(test(L"--frog"))frogFrames();
+  else if(test(L"--rig"))exportRig();
+  else if(test(L"--tour"))tour();
+  else if(test(L"--photos"))photoFrames();
+  else if(test(L"--review"))reviewFrames();
+  else validation(test(L"--stress"));
+ }else play();
  wglMakeCurrent(nullptr,nullptr);wglDeleteContext(context);ReleaseDC(window,dc);DestroyWindow(window);
  if(testing)logline("total failures: %d",issues);
  if(report)fclose(report);

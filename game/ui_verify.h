@@ -33,15 +33,16 @@ void uiCheck(){
    SendMessageW(window,WM_LBUTTONUP,0,pos);
   };
   leftClick(W*.5f,H*startY);
-  check(mode==Mode::Walk&&player.last==0,"click start text");
+  check(mode==Mode::Choice,"click start text shows mode");press(SetupLayout{}.choice(0));
+  check(mode==Mode::Walk&&player.last==0,"click single player");
   changeMode(Mode::Entry);leftClick(W*.08f,H*.14f);
-  check(mode==Mode::Walk&&player.last==0,"click empty part of opening screen");
+  check(mode==Mode::Choice,"click empty part of opening screen");tap(VK_ESCAPE);check(mode==Mode::Entry,"back from mode choice");
   changeMode(Mode::Entry);tap(VK_RIGHT);
   check(cover==1&&mode==Mode::Entry,"keyboard selects courtyard");
   if(index==300)frame(310);
   tap(VK_RIGHT);check(cover==2,"keyboard cycles starting point");
   if(index==300)frame(311);
-  tap(VK_RETURN);check(mode==Mode::Walk&&player.last==6,"Enter at stadium");
+  tap(VK_RETURN);tap(VK_RETURN);check(mode==Mode::Walk&&player.last==6,"Enter at stadium");
   changeMode(Mode::Entry);tap(VK_RIGHT);
   tap('M');check(mode==Mode::Map&&parent==Mode::Entry,"title map shortcut");
   tap(VK_RIGHT);tap(VK_DOWN);tap(VK_DOWN);frame(index+1);
@@ -73,7 +74,7 @@ void uiCheck(){
   tap(VK_RIGHT);check(fabsf(sensitivity-initial)<1e-7f,"keyboard restores sensitivity");
   tap(VK_ESCAPE);check(mode==Mode::Entry,"settings return to start");
   tap('I');frame(index+3);check(mode==Mode::Guide,"open controls by keyboard");
-  tap(VK_ESCAPE);tap(VK_RETURN);
+  tap(VK_ESCAPE);tap(VK_RETURN);tap(VK_RETURN);
   check(mode==Mode::Walk&&player.last==0&&!hideHud&&!showPerf,"title enters plaza");
   frame(index+4);
   helpLeft=0;tap('G');for(int i=0;i<150;i++)frameSample(.0053f);
@@ -87,7 +88,7 @@ void uiCheck(){
   // was drawn even when hover was -1.
   auto highlightMask=[&](){
    int mask=0;glReadBuffer(GL_BACK);
-   for(int j=0;j<pauseItems;j++){
+   for(int j=0;j<pauseItems();j++){
     Box b=menu.buttonAt(j);
     u8 rgb[4]={};
     glReadPixels(int((b.x+gap)*scale),height-1-int(b.cy()*scale),1,1,GL_RGBA,GL_UNSIGNED_BYTE,rgb);
@@ -96,11 +97,11 @@ void uiCheck(){
    return mask;
   };
   check(highlightMask()==0&&hover==-1,"pause opens with no highlighted button");
-  for(int j=0;j<pauseItems;j++){
+  for(int j=0;j<pauseItems();j++){
    Box b=menu.buttonAt(j);move(b.cx(),b.cy());
    check(hover==j&&highlightMask()==(1<<j),"pointer highlights only the hovered button");
    if(j==3&&index==300)frame(313);
-   move(b.cx(),b.bottom()+(menuStep-row)*.5f);
+   move(b.cx(),b.bottom()+(partyStep-row)*.5f);
    check(hover==-1&&highlightMask()==0,"moving through row gap clears every highlight");
    if(j==3&&index==300)frame(314);
   }
@@ -142,7 +143,8 @@ void uiPreview(){
  constexpr float dt=1.f/60;
  for(int i=0;i<1080;i++){
   switch(i){
-   case 212:SendMessageW(window,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(width/2,height/2));key('W',true);break;
+   case 212:SendMessageW(window,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(width/2,height/2));break;
+   case 255:tap(VK_RETURN);key('W',true);break;
    case 288:tap('V');break;
    case 390:key('W',false);break;
    case 417:tap(VK_ESCAPE);break;
@@ -158,8 +160,8 @@ void uiPreview(){
   if(i>=439&&i<595){
    // Cross each option and the adjacent blank gap without moving the desktop pointer.
    int elapsed=i-439;
-   auto b=hud::MenuLayout{}.buttonAt(elapsed/26);
-   float y=elapsed%26<17?b.cy():b.bottom()+hud::ui::unit;
+   auto b=hud::MenuLayout{}.buttonAt(elapsed/23);
+   float y=elapsed%23<15?b.cy():b.bottom()+(hud::ui::partyStep-hud::ui::row)*.5f;
    SendMessageW(window,WM_MOUSEMOVE,0,MAKELPARAM(int(b.cx()*hud::scale),int(y*hud::scale)));
   }
   if(mode==Mode::Walk){

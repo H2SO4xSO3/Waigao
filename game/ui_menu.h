@@ -12,19 +12,27 @@ float side(){return min(W*.46f,max(sideW,W*.333f));}
 float sideTop(){return H-menuFoot;}
 void drawCover(int w,int h){
  viewport(w,h);
- Player saved=player;bool wasFirst=firstPerson;
+ Player saved=player;bool wasFirst=firstPerson;int savedSkin=localSkin;
+ bool onboarding=isSetup(mode);localSkin=onboarding&&mode!=Mode::Choice?compose::skin:0;
  const auto& s=shots[cover];
  player=Player{};firstPerson=false;player.p=s.feet;
  player.renderZ=player.groundZ=player.p.z=terrain.floorZ(player.p,s.feet.z+.25f);
  player.yaw=s.yaw;player.pitch=s.pitch;player.facing=s.yaw+Pi+s.turn;
  player.clock=clockUI;
- player.salute=ease(.5f+.64f*cosf(clockUI*.85f));
+ player.salute=onboarding?0:ease(.5f+.64f*cosf(clockUI*.85f));
  V r=right(s.yaw),f=face(s.yaw);
  V eye=player.p+up*s.height-f*s.distance;
  float lens=1.f/tanf(s.fov*Pi/360);
  if(w<h)lens*=min(1.f,1.30f*w/h);
- scene.draw(w,h,{eye,f*cosf(s.pitch)-up*sinf(s.pitch),r,lens,mode==Mode::Entry?1.f:0.f});
- firstPerson=wasFirst;player=saved;
+ if(onboarding){
+  float size=bodyHeight[localSkin];
+  player.facing=s.yaw+Pi+.14f+.12f*sinf(clockUI*.62f);
+  float fit=tall?max(.25f,sideTop()/H):1.f;
+  lens=2.f*fit;
+  eye=player.p+up*(size*.515f)-f*(size*1.93f);
+  scene.draw(w,h,{eye,f,r,lens,1.f},tall?0.f:side()/W,tall?1.f-fit:0.f);
+ }else scene.draw(w,h,{eye,f*cosf(s.pitch)-up*sinf(s.pitch),r,lens,mode==Mode::Entry?1.f:0.f});
+ localSkin=savedSkin;firstPerson=wasFirst;player=saved;
 }
 void building(float x,float y,float size){
  // Lide Hall's glass central bay, flag, two wings and raised roof.
@@ -66,7 +74,7 @@ void stationary(){
  line({a-related,0},{b-related,H},teal,hair,.36f);
 }
 void startPage(){
- // Only glyphs cover the real scene. All of the client area starts the walk.
+ // Preserve the text-only opening. The next click chooses a game mode.
  constexpr auto prompt=L"CLICK TO START";
  float x=W*.5f,y=H*startY;
  if(cover==1)text(prompt,x,y+pen,startSize,deep,true,.5f,.95f,true);
@@ -74,13 +82,13 @@ void startPage(){
 }
 struct MenuLayout{
  float left=tall?(W-menuW*2-gap)*.5f:(side()-menuW)*.5f-small;
- float start=tall?sideTop()+menuFoot*.50f:(H-(pauseItems-1)*menuStep-button)*.5f+menuStep;
+ float start=tall?sideTop()+menuFoot*.46f:(H-(pauseItems()-1)*partyStep-button)*.5f+menuStep;
  Box buttonAt(int i)const{
-  if(tall)return {left+(i%2)*(menuW+gap),start+(i/2)*menuStep,menuW,row};
-  return {left,start+i*menuStep,menuW,row};
+  if(tall)return {left+(i%2)*(menuW+gap),start+(i/2)*partyStep,menuW,row};
+  return {left,start+i*partyStep,menuW,row};
  }
  int hoveredRow()const{
-  for(int i=0;i<pauseItems;i++)if(buttonAt(i).contains(mouseX,mouseY))return i;
+  for(int i=0;i<pauseItems();i++)if(buttonAt(i).contains(mouseX,mouseY))return i;
   return -1;
  }
 };
@@ -89,20 +97,23 @@ void pausePage(){
  rect({0,0,W,H},shadow,.41f);
  stationary();
  float x=m.left,base=m.start-menuStep;
- text(L"已暂停",tall?W*.5f:x,base-cap,display,ink,true,tall?.5f:0);
+ bool multiplayer=online::room.live();
+ text(multiplayer?L"多人游戏":L"已暂停",tall?W*.5f:x,base-cap,multiplayer?partyTitle:display,ink,true,tall?.5f:0);
  const auto area=location();
  float pos=tall?(W-raster(area,item,true).w-emblem)*.5f:x;
  iconAt(Glyph::Pin,pos+related,base,iconLarge,sea);
  text(area,pos+inset,base,item,sea,true);
  if(!tall)plane(x+menuW-gap,base-cap,cap,-9);
- constexpr Glyph glyphs[]={Glyph::Play,Glyph::Map,Glyph::Tune,Glyph::Book,Glyph::Reset,Glyph::Exit};
- constexpr const wchar_t* names[]={L"继续游戏",L"校园地图",L"游戏设置",L"操作指南",L"返回出发点",L"退出游戏"};
- constexpr const wchar_t* hints[]={L"Esc",L"M",L"O",L"I",L"R",L"Q"};
+ Glyph glyphs[]={Glyph::Play,Glyph::Map,Glyph::Tune,Glyph::Book,Glyph::Reset,
+  multiplayer?Glyph::Copy:Glyph::Back,multiplayer?Glyph::Back:Glyph::Exit,Glyph::Exit};
+ const wchar_t* names[]={L"继续游戏",L"校园地图",L"游戏设置",L"操作指南",L"返回出发点",
+  multiplayer?L"复制邀请":L"返回标题",multiplayer?L"离开房间":L"退出游戏",L"退出游戏"};
+ const wchar_t* hints[]={L"Esc",L"M",L"O",L"I",L"R",multiplayer?L"Y":L"",multiplayer?L"":L"Q",L"Q"};
  hover=keyboard?-1:m.hoveredRow();
  int selected=keyboard?focus:hover;
- for(int i=0;i<pauseItems;i++){
+ for(int i=0;i<pauseItems();i++){
   Box b=m.buttonAt(i);
-  bool over=selected==i,quit=i==pauseItems-1;
+  bool over=selected==i,quit=i==pauseItems()-1;
   u32 fg=over?white:quit?mutedInk:ink;
   if(over){
    rounded({b.x,b.y+unit,b.w,b.h},rMid,shadow,.15f);
@@ -111,14 +122,20 @@ void pausePage(){
   }
   iconAt(glyphs[i],b.x+margin,b.cy(),iconLarge,over?white:quit?mutedInk:sea);
   text(names[i],b.x+cap,b.cy(),lead,fg,true);
-  key(hints[i],b.end()-air,b.cy(),i?keyWidth:shortcut+small,over);
+  if(*hints[i])key(hints[i],b.end()-air,b.cy(),i?keyWidth:shortcut+small,over);
  }
  float bottom=tall?H-inset:H-margin;
- if(!tall){
+ if(!tall&&!multiplayer&&m.buttonAt(pauseItems()-1).bottom()<bottom-menuStep){
   float end=side()-tilt*.5f;
   building(end-menuW*.79f,bottom+unit,menuW*.68f);
  }
- text(L"外高   /   v0.5.2",tall?W*.5f:x,bottom-small,tiny,mutedInk,true,tall?.5f:0);
+ wstring footer=L"外高   /   v0.6.0";
+ if(multiplayer){
+  footer=std::to_wstring(online::room.count())+L" / "+std::to_wstring(online::room.limit)+L" 人在线";
+  if(online::room.ping>=0)footer+=L"    "+std::to_wstring(online::room.ping)+L" ms";
+  if(!compose::status().empty())footer=compose::status();
+ }
+ text(footer,tall?W*.5f:x,bottom-small,label,mutedInk,true,tall?.5f:0);
 }
 
 void pageTitle(Box page,const wchar_t* name,Glyph symbol,int backID){
@@ -146,7 +163,7 @@ void settingsPage(){
  SettingsLayout m;auto b=m.page;
  paperPage(b);pageTitle(b,L"游戏设置",Glyph::Tune,settingCount);
  const wchar_t* names[]={L"画面质量",L"显示模式",L"垂直同步",L"帧率与耗时",L"漫游视角",L"漫游界面",L"脚步声",L"鼠标灵敏度"};
- const wchar_t* shortcuts[]={L"P",L"F11",L"T",L"G",L"V",L"H",L"N",L"− / +"};
+ const wchar_t* shortcuts[]={L"P",L"F11",online::room.live()?L"F8":L"T",L"G",L"V",L"H",L"N",L"− / +"};
  const wchar_t* values[]={profileName(),full?L"无边框全屏":L"窗口",nullptr,nullptr,firstPerson?L"第一人称":L"第三人称"};
  bool flags[]={false,false,syncOn,showPerf,false,!hideHud,!::muted};
  for(int i=0;i<settingCount;i++){
@@ -194,10 +211,10 @@ void guidePage(){
  paperPage(b);pageTitle(b,L"操作指南",Glyph::Book,0);
  const wchar_t* action[][7]={
   {L"移动",L"转向",L"按住跑步",L"跳跃",L"视角切换",L"调整视野或距离",L"灵敏度"},
-  {L"校园地图",L"快速前往",L"回到出发点",L"看奶蛙正面",L"摆姿势",L"显示或隐藏界面",L"暂停或继续"}};
+  {L"校园地图",L"快速前往",L"回到出发点",L"查看角色正面",online::room.live()?L"房间聊天":L"摆姿势",L"显示或隐藏界面",L"暂停或继续"}};
  const wchar_t* controls[][7]={
   {L"W A S D  /  方向键",L"移动鼠标",L"Shift",L"空格",L"V",L"鼠标滚轮",L"−  /  +"},
-  {L"M",L"0 – 9  /  F1 – F7",L"R",L"C",L"B",L"H",L"Esc"}};
+  {L"M",L"0 – 9  /  F1 – F7",L"R",L"C",online::room.live()?L"T  /  回车":L"B",L"H",L"Esc"}};
  float x=b.x+margin,y=b.y+air*3,cw=(b.w-2*margin-air)*.5f;
  for(int side=0;side<2;side++){
   float left=x+side*(cw+air);
@@ -213,6 +230,6 @@ void guidePage(){
  }
  ruleAt(x,b.bottom()-air*2,b.w-2*margin);
  iconAt(Glyph::Eye,x+related,b.bottom()-air,iconLarge,sea);
- text(L"站稳后按 C 看奶蛙，按 B 摆姿势。再次按 C 或移动就能返回。",x+margin,b.bottom()-air,body,mutedInk);
+ text(online::room.live()?L"回车发送，Esc 取消。按 Esc 打开菜单可复制邀请，只有奶蛙可以按 B 亮掌。":L"站稳后按 C 看正面，奶蛙可以按 B 亮掌。再次按 C 或移动就能返回。",x+margin,b.bottom()-air,body,mutedInk);
 }
 

@@ -1,8 +1,15 @@
 #pragma once
 #include "scene.h"
 #include "ui_tokens.h"
-enum class Mode {Walk,Pause,Map,Entry,Settings,Guide};
+#include "compose.h"
+enum class Mode {Walk,Pause,Map,Entry,Settings,Guide,Choice,Name,Skin,Room};
+bool isSetup(Mode at){
+ return at==Mode::Choice||at==Mode::Name||at==Mode::Skin||at==Mode::Room;
+}
 Mode mode=Mode::Walk;
+compose::Field* editField(){
+ return mode==Mode::Name?&compose::nickname:mode==Mode::Walk&&compose::typing?&compose::chat:nullptr;
+}
 bool full=false,muted=false,hideHud=false;
 bool syncOn=true,showPerf=false;
 float averageMs=0,tailMs=0;
@@ -31,12 +38,12 @@ constexpr int coverSpots[]={0,14,6};
 constexpr int covers=sizeof(coverSpots)/sizeof(*coverSpots);
 constexpr int minusSens=22,addSens=23;
 constexpr int settingCount=8;
-constexpr int pauseItems=6;
+int pauseItems(){return online::room.live()?8:7;}
 constexpr int optionKeys[]={ 'P',VK_F11,'T','G','V','H','N',VK_ADD };
-bool onCover(){return mode==Mode::Entry||(mode!=Mode::Walk&&mode!=Mode::Pause&&parent==Mode::Entry);}
+bool onCover(){return mode==Mode::Entry||isSetup(mode)||(mode!=Mode::Walk&&mode!=Mode::Pause&&parent==Mode::Entry);}
 #include "ui_paint.h"
 void viewport(int w,int h){
- bool menu=mode==Mode::Entry||mode==Mode::Pause;
+ bool menu=mode==Mode::Entry||mode==Mode::Pause||isSetup(mode);
  tall=(menu||mode==Mode::Map)&&h>w*portraitRatio;
  float mw=mode==Mode::Map?mapMinW:minW,mh=mode==Mode::Map?mapMinH:minH;
  if(tall){mw=tallW;mh=mode==Mode::Map?tallH:tallMenuH;}
@@ -98,11 +105,12 @@ const wchar_t* location(){
 }
 
 #include "ui_menu.h"
+#include "ui_party.h"
 #include "ui_map.h"
 #include "ui_walk.h"
 void draw(int w,int h){
  hover=-1;
- if(mode==Mode::Walk&&hideHud)return;
+ if(mode==Mode::Walk&&hideHud&&!compose::typing)return;
  viewport(w,h);
  glViewport(0,0,w,h);
  glUseProgram(0);glBindVertexArray(0);glActiveTexture(GL_TEXTURE0);glDisable(GL_TEXTURE_2D);glDisable(GL_DEPTH_TEST);
@@ -111,6 +119,7 @@ void draw(int w,int h){
  glMatrixMode(GL_MODELVIEW);glLoadIdentity();
  switch(mode){
  case Mode::Entry:startPage();break;
+ case Mode::Choice:case Mode::Name:case Mode::Skin:case Mode::Room:setupPage();break;
  case Mode::Pause:pausePage();break;
  case Mode::Map:mapPanel();break;
  case Mode::Settings:settingsPage();break;

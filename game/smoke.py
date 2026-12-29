@@ -4,6 +4,10 @@ import subprocess as sp
 import ctypes as c
 from ctypes import wintypes as wt
 import time
+import os
+import sys
+import tempfile
+from contextlib import contextmanager
 wd=Path(__file__).resolve().parents[1]/'work/play/独立运行测试'
 exe=wd/'外高.exe'
 assert exe.is_file()
@@ -27,7 +31,29 @@ u.SetThreadDpiAwarenessContext.restype=wt.HANDLE
 ESC,UP,DOWN=27,38,40
 WM_MOUSEMOVE,WM_LBUTTONDOWN,WM_LBUTTONUP,WM_MOUSELEAVE=0x0200,0x0201,0x0202,0x02A3
 MK_LBUTTON=1
-proc=sp.Popen([str(exe)],cwd=wd,startupinfo=si)
+@contextmanager
+def isolated():
+    if '--online' not in sys.argv:
+        yield None, None
+        return
+    # Do not read, join or stop an existing player's room.
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'server'))
+    from service import start_host, snapshot, request_stop
+    with tempfile.TemporaryDirectory() as tmp:
+        state=Path(tmp)/'Waigao'
+        host=start_host(state,False)
+        try:
+            limit=time.monotonic()+12
+            while not snapshot(state):
+                if time.monotonic()>limit or host.poll() is not None:
+                    raise RuntimeError("Isolated server startup failed")
+                time.sleep(.08)
+            yield dict(os.environ,LOCALAPPDATA=tmp),state
+        finally:
+            if host.poll() is None:
+                request_stop(state)
+                host.wait(timeout=10)
+
 def own_window():
     h=None
     while True:
@@ -44,7 +70,10 @@ def post(msg,w=0,l=0):
     check_hidden()
     if not u.PostMessageW(h,msg,w,l):raise c.WinError(c.get_last_error())
 def tap(k):
-    post(0x100,k);post(0x101,k)
+    # Preserve scan code and transition bits. TranslateMessage can otherwise
+    # treat a synthetic key-up as another character after T opens the editor.
+    flags=(u.MapVirtualKeyW(k,0)<<16)|1
+    post(0x100,k,flags);post(0x101,k,flags|0xc0000000)
 def navigate(*keys):
     for key in keys:
         tap(ord(key) if isinstance(key,str) else key)
@@ -94,59 +123,92 @@ def resize(width,height):
         return client.right,client.bottom
     finally:
         u.SetThreadDpiAwarenessContext(previous)
-try:
-    u.WaitForInputIdle(int(proc._handle),8000)
-    until=time.monotonic()+5
-    h=own_window()
-    while not h and time.monotonic()<until and proc.poll() is None:
-        time.sleep(.05)
+def normal_chat(state):
+    from service import snapshot
+    from room import HELLO,PATH
+    from websockets.sync.client import connect
+    navigate(13,DOWN,13)
+    for ch in '花园同学':post(0x102,ord(ch))
+    navigate(13,39,39,39,13,13)
+    end=time.monotonic()+9
+    while time.monotonic()<end and not snapshot(state)['count']:time.sleep(.2)
+    assert snapshot(state)['count']==1
+    _,host,private=snapshot(state)['local'].split()
+    with connect('ws://'+host+PATH,compression=None,proxy=None) as remote:
+        remote.send(HELLO+private.encode()+bytes([4])+'观察员'.encode())
+        def take(kind):
+            until=time.monotonic()+7
+            while time.monotonic()<until:
+                data=remote.recv(timeout=3)
+                if data[:1]==kind:return data
+            raise RuntimeError('Receive timeout')
+        assert take(b'W')[1]==2
+        j=take(b'J')
+        assert j[1:3]==bytes([1,3]) and j[3:].decode()=='花园同学'
+        navigate('T')
+        for ch in '广场见！':post(0x102,ord(ch))
+        navigate(13)
+        assert take(b'T')==b'T'+bytes([1])+'广场见！'.encode()
+        navigate(ESC,35,UP,13)
+        assert take(b'L')==b'L'+bytes([1])
+        print('regular name, skin, local room, Unicode chat and leave passed')
+
+with isolated() as (env,state):
+    proc=sp.Popen([str(exe)],cwd=wd,startupinfo=si,env=env)
+    try:
+        u.WaitForInputIdle(int(proc._handle),8000)
+        until=time.monotonic()+5
         h=own_window()
-    assert h
-    time.sleep(1.2)
-    print('normal startup',proc.pid,'window hidden',not u.IsWindowVisible(h))
-    check_hidden()
-    caption=c.create_unicode_buffer(100)
-    assert u.GetWindowTextW(h,caption,len(caption))==2 and caption.value=='外高'
-    print('window title',caption.value)
-    post(0x1c,1)
-    # Each shortcut opens a page over the text-only title. Esc returns to it.
-    navigate('M')
-    resize(800,490)
-    navigate(DOWN,UP,ESC,'O',DOWN,UP)
-    client=resize(1280,760)
-    navigate(ESC,'I',ESC)
-    start_by_click(client)
-    navigate(ESC)
-    sweep_pause(client)
-    navigate(ESC)
-    print('title shortcuts, left click, pause hover and resume messages sent')
-    post(0x100,87)
-    post(0x100,16)
-    time.sleep(.35)
-    tap(32)
-    time.sleep(.86)
-    post(0x101,87)
-    post(0x101,16)
-    time.sleep(.46)
-    for key in (67,66,67,77,56,48,55,86,86,72,71,80,80,80,84,84,112,113,114,115,116,117,118,54,78):
-        tap(key)
-        time.sleep(.12)
-    post(0x1c,0)
-    time.sleep(.15)
-    check_hidden()
-    post(0x1c,1)
-    # Resume from automatic pause, then explicitly pause and open both submenus.
-    navigate(ESC,ESC,DOWN,UP,'O',DOWN,UP,ESC,'I',ESC)
-    client=resize(960,600)
-    sweep_pause(client)
-    print('focus loss, resume and pause navigation messages processed')
-    post(0x100,ord('Q'))  # The window may be gone before a key-up message.
-    code=proc.wait(timeout=5)
-    print('normal shutdown',code)
-    assert code==0
-finally:
-    if proc.poll() is None:
-        handle=own_window()
-        if handle:u.PostMessageW(handle,0x10,0,0)
-        try:proc.wait(timeout=5)
-        except sp.TimeoutExpired:proc.terminate();proc.wait()
+        while not h and time.monotonic()<until and proc.poll() is None:
+            time.sleep(.05)
+            h=own_window()
+        assert h
+        time.sleep(1.2)
+        print('normal startup',proc.pid,'window hidden',not u.IsWindowVisible(h))
+        check_hidden()
+        caption=c.create_unicode_buffer(100)
+        assert u.GetWindowTextW(h,caption,len(caption))==2 and caption.value=='外高'
+        print('window title',caption.value)
+        post(0x1c,1)
+        if state:normal_chat(state)
+        # Each shortcut opens a page over the text-only title. Esc returns to it.
+        navigate('M')
+        resize(800,490)
+        navigate(DOWN,UP,ESC,'O',DOWN,UP)
+        client=resize(1280,760)
+        navigate(ESC,'I',ESC)
+        start_by_click(client)
+        navigate(13,ESC)
+        sweep_pause(client)
+        navigate(ESC)
+        print('title shortcuts, left click, pause hover and resume messages sent')
+        post(0x100,87)
+        post(0x100,16)
+        time.sleep(.35)
+        tap(32)
+        time.sleep(.86)
+        post(0x101,87)
+        post(0x101,16)
+        time.sleep(.46)
+        for key in (67,66,67,77,56,48,55,86,86,72,71,80,80,80,84,84,112,113,114,115,116,117,118,54,78):
+            tap(key)
+            time.sleep(.12)
+        post(0x1c,0)
+        time.sleep(.15)
+        check_hidden()
+        post(0x1c,1)
+        # Resume from automatic pause, then explicitly pause and open both submenus.
+        navigate(ESC,ESC,DOWN,UP,'O',DOWN,UP,ESC,'I',ESC)
+        client=resize(960,600)
+        sweep_pause(client)
+        print('focus loss, resume and pause navigation messages processed')
+        post(0x100,ord('Q'))  # The window may be gone before a key-up message.
+        code=proc.wait(timeout=5)
+        print('normal shutdown',code)
+        assert code==0
+    finally:
+        if proc.poll() is None:
+            handle=own_window()
+            if handle:u.PostMessageW(handle,0x10,0,0)
+            try:proc.wait(timeout=5)
+            except sp.TimeoutExpired:proc.terminate();proc.wait()

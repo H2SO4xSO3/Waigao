@@ -15,6 +15,7 @@ out vec4 vColor;
 out float bodyZ;
 uniform int firstView;
 uniform vec3 viewAxis;
+uniform float actorScale;
 #else
 flat out vec4 vColor;
 #endif
@@ -26,7 +27,7 @@ void main(){
  ivec4 id=ivec4(bone+.5);
  mat4 f=joints[id.x]*weight.x+joints[id.y]*weight.y+joints[id.z]*weight.z+joints[id.w]*weight.w;
  vPos=(f*q).xyz;
- bodyZ=q.z;
+ bodyZ=q.z/max(actorScale,.1);
  mat3 b3=mat3(f);
  mat3 dual=mat3(cross(b3[1],b3[2]),cross(b3[2],b3[0]),cross(b3[0],b3[1]));
  vNormal=normalize(dual*norm);

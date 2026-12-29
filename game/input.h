@@ -1,13 +1,14 @@
 #pragma once
 #include <imm.h>
 #include "steps.h"
+#include "ime.h"
 bool active=false,locked=false,ready=false,useRaw=false,snapNext=true,minimized=false;
 bool down[256]={},pendingJump=false;
 WINDOWPLACEMENT placement{sizeof(WINDOWPLACEMENT)};
 POINT beforeLock{};
 void lockPointer(bool capture){
  if(testing||!window)return;
- capture=capture&&active&&mode==Mode::Walk&&!minimized;
+ capture=capture&&active&&mode==Mode::Walk&&!minimized&&!compose::typing;
  if(!capture){
   if(locked){
    locked=false;ClipCursor(nullptr);SetCursor(LoadCursorW(nullptr,IDC_ARROW));
@@ -24,7 +25,9 @@ void lockPointer(bool capture){
  SetCursorPos((rc.left+rc.right)/2,(rc.top+rc.bottom)/2);
 }
 void changeMode(Mode to){
- mode=to;pendingJump=false;hud::keyboard=true;hud::focus=0;
+ if(auto field=editField())field->preedit.clear();
+ if(compose::typing){compose::typing=false;compose::chat.clear();compose::scroll=0;}
+ mode=to;syncEditor();pendingJump=false;hud::keyboard=true;hud::focus=0;
  if(to==Mode::Pause)hud::clearPauseSelection();
  if(to==Mode::Walk||to==Mode::Entry||to==Mode::Pause)hud::parent=to;
  hud::viewport(width,height);
@@ -61,7 +64,8 @@ struct Photograph {
   active=true;wasFirst=firstPerson;yaw=player.yaw;pitch=player.pitch;range=player.wantDist;
   firstPerson=false;player.yaw=std::remainder(player.facing+Pi,Tau);
   player.pitch=.117f;player.dist=player.wantDist=2.88f;
-  snapNext=true;toast(L"奶蛙正面   ·   B  摆姿势   C  返回");
+  if(localSkin)player.dist=player.wantDist=max(1.84f,bodyHeight[localSkin]*1.88f);
+  snapNext=true;toast(localSkin?L"角色正面   ·   C  返回":L"奶蛙正面   ·   B  摆姿势   C  返回");
  }
 } photo;
 void teleport(int n){
@@ -70,7 +74,7 @@ void teleport(int n){
  changeMode(Mode::Walk);toast(spots[n].title);
 }
 void look(int dx,int dy){
- if(mode!=Mode::Walk)return;
+ if(mode!=Mode::Walk||compose::typing)return;
  player.yaw=std::remainder(player.yaw+std::clamp(dx,-4096,4096)*sensitivity,Tau);
  player.pitch=std::clamp(player.pitch+std::clamp(dy,-4096,4096)*sensitivity,-1.48f,1.48f);
 }
@@ -86,6 +90,7 @@ void startWalk(){
  player.warp(i);snapNext=true;noticeLeft=0;helpLeft=hud::ui::brief;
  changeMode(Mode::Walk);
 }
+#include "online_input.h"
 void changeQuality(bool reverse=false){
  int index=(int(quality)+(reverse?1:2))%3;
  scene.setQuality(Quality(index));
@@ -94,8 +99,9 @@ void changeQuality(bool reverse=false){
 bool navigate(int k){
  using namespace hud;
  if(mode==Mode::Walk)return false;
+ if(setupKey(k))return true;
  if(mode==Mode::Entry){
-  if(k==VK_RETURN||k==VK_SPACE||k==VK_ESCAPE){startWalk();return true;}
+  if(k==VK_RETURN||k==VK_SPACE||k==VK_ESCAPE){lobby(Mode::Choice);return true;}
   if(k==VK_LEFT||k==VK_RIGHT){
    cover=(cover+covers+(k==VK_LEFT?-1:1))%covers;
    return true;
@@ -112,7 +118,7 @@ bool navigate(int k){
  if(!keyboard&&mode==Mode::Pause)hover=MenuLayout{}.hoveredRow();
  else if(!keyboard&&hover<0)hud::draw(width,height);
  int count=mode==Mode::Map?nSpots+1:mode==Mode::Settings?settingCount+1:mode==Mode::Guide?1:
-           pauseItems;
+           pauseItems();
  if(!keyboard){
   if(hover>=0&&hover<count)focus=hover;
   else if(hover==minusSens||hover==addSens)focus=settingCount-1;
@@ -145,6 +151,10 @@ bool navigate(int k){
 }
 void handleKey(int k){
  if(navigate(k))return;
+ if(online::room.live()){
+  if(mode==Mode::Walk&&(k=='T'||k==VK_RETURN)){beginChat();return;}
+  if(mode==Mode::Pause&&k=='Y'){inviteFriend();return;}
+ }
  if(k==VK_ESCAPE){changeMode(Mode::Pause);return;}
  if(k=='M'||k=='O'||k=='I'){
   Mode dest=k=='M'?Mode::Map:k=='O'?Mode::Settings:Mode::Guide;
@@ -166,7 +176,7 @@ void handleKey(int k){
   if(photo.active)photo.close();else photo.open();
   return;
  }
- if(k=='B'&&mode==Mode::Walk&&player.grounded&&player.vel.xy().len()<.095f){
+ if(k=='B'&&!localSkin&&mode==Mode::Walk&&player.grounded&&player.vel.xy().len()<.095f){
   if(firstPerson)photo.open();
   player.poseTime=player.poseTime>0?0:2.64f;return;
  }
@@ -176,7 +186,7 @@ void handleKey(int k){
   frameSample(0.f);averageMs=tailMs=0;
   return;
  }
- if(k=='T'){
+ if((k=='T'&&!online::room.live())||k==VK_F8){
   if(!swapInterval||(!testing&&!swapInterval(syncOn?0:1))){toast(L"垂直同步由驱动控制");return;}
   syncOn=!syncOn;toast(syncOn?L"垂直同步已开启":L"垂直同步已关闭");return;
  }
@@ -192,16 +202,20 @@ void handleKey(int k){
 void click(int action){
  using namespace hud;
  if(action<0)return;
- if(mode==Mode::Pause){
-  constexpr int keys[]={VK_ESCAPE,'M','O','I','R','Q'};
-  if(action<pauseItems)handleKey(keys[action]);
+ if(isSetup(mode))setupAction(action);
+ else if(mode==Mode::Pause){
+  constexpr int keys[]={VK_ESCAPE,'M','O','I','R'};
+  if(action<5)handleKey(keys[action]);
+  else if(action==pauseItems()-1)handleKey('Q');
+  else if(action==pauseItems()-2)returnTitle();
+  else if(action==5)inviteFriend();
  }else if(mode==Mode::Map){
   if(action<nSpots)teleport(action);
   else if(action==nSpots)backPage();
  }else if(mode==Mode::Settings){
   if(action==settingCount)backPage();
   else if(action==minusSens||action==addSens)handleKey(action==minusSens?VK_SUBTRACT:VK_ADD);
-  else if(action<settingCount)handleKey(optionKeys[action]);
+  else if(action<settingCount)handleKey(action==2&&online::room.live()?VK_F8:optionKeys[action]);
  }else if(mode==Mode::Guide)backPage();
 }
 void cursorUI(int x,int y){
@@ -246,10 +260,20 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
    }
   }
   return DefWindowProcW(w,msg,wp,lp);
+ case WM_IME_SETCONTEXT:
+  if(editField())return DefWindowProcW(w,msg,wp,lp&~ISC_SHOWUICOMPOSITIONWINDOW);
+  break;
+ case WM_IME_COMPOSITION:if(ready&&editField()){composeIME(w,lp);return 0;}break;
+ case WM_IME_ENDCOMPOSITION:if(auto field=editField())field->preedit.clear();break;
+ case WM_CHAR:case WM_IME_CHAR:
+  if(ready&&editField()&&wp>=32&&wp<=0xffff)editField()->character(wchar_t(wp));
+  return 0;
  case WM_KEYDOWN:
   if(ready&&wp<256){
-   if(!(lp&(1L<<30)))handleKey((int)wp);
+   bool repeat=(lp&(1L<<30))!=0;
    down[wp]=true;
+   if(editField())editKey((int)wp,repeat);
+   else if(!repeat)handleKey((int)wp);
   }
   return 0;
  case WM_KEYUP:if(wp<256)down[wp]=false;return 0;
@@ -266,15 +290,23 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
   break;
  case WM_LBUTTONDOWN:
   if(ready&&active){
-   if(mode==Mode::Entry)startWalk();
+   if(mode==Mode::Entry)lobby(Mode::Choice);
    else if(mode!=Mode::Walk){
     cursorUI(GET_X_LPARAM(lp),GET_Y_LPARAM(lp));hud::draw(width,height);click(hud::hover);
+   }else if(compose::typing){
+    cursorUI(GET_X_LPARAM(lp),GET_Y_LPARAM(lp));
+    auto box=hud::chatField();
+    if(box.contains(hud::mouseX,hud::mouseY)){
+     box.x+=hud::sectionGap;box.w-=hud::sectionGap+hud::chatPad;
+     placeCaret(compose::chat,box,hud::chatSize);
+    }else endChat(false);
    }else if(!locked)lockPointer(true);
   }
   return 0;
  case WM_MOUSEWHEEL:
   if(ready&&active&&mode==Mode::Walk){
    float units=GET_WHEEL_DELTA_WPARAM(wp)/float(WHEEL_DELTA);
+   if(compose::typing){scrollChat(units>0?2:-2);return 0;}
    if(firstPerson)fieldOfView=std::clamp(fieldOfView-3*units,48.f,93.f);
    else player.wantDist=std::clamp(player.wantDist-.37f*units,2.4f,7.3f);
   }
@@ -286,6 +318,7 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
  return DefWindowProcW(w,msg,wp,lp);
 }
 Input keys(){
+ if(compose::typing)return {};
  return {down['W']||down[VK_UP],down['A']||down[VK_LEFT],down['S']||down[VK_DOWN],down['D']||down[VK_RIGHT],
          down[VK_SHIFT]||down[VK_LSHIFT]||down[VK_RSHIFT],pendingJump};
 }
@@ -315,7 +348,7 @@ Player betweenTicks(const Player& a,const Player& b,float f){
  return q;
 }
 void play(){
- ImmAssociateContext(window,nullptr);
+ initialIME=ImmAssociateContext(window,nullptr);
  RAWINPUTDEVICE dev={1,2,0,window};
  useRaw=RegisterRawInputDevices(&dev,1,sizeof(dev))==TRUE;
  steps.init();
@@ -333,15 +366,17 @@ void play(){
   MSG msg;
   while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){
    if(msg.message==WM_QUIT){done=true;break;}
-   TranslateMessage(&msg);DispatchMessageW(&msg);
+   if(msg.message!=WM_KEYDOWN||editField())TranslateMessage(&msg);
+   DispatchMessageW(&msg);
   }
   if(done)break;
+  pollOnline();
   if(minimized||!active){
    if(!minimized&&!pausedFrame&&width>0&&height>0){
     pausedFrame=true;
     render(0,true);SwapBuffers(dc);
    }
-   MsgWaitForMultipleObjects(0,nullptr,FALSE,120,QS_ALLINPUT);
+   MsgWaitForMultipleObjects(0,nullptr,FALSE,online::room.state==online::State::Offline?120:35,QS_ALLINPUT);
    t=now();continue;
   }
   pausedFrame=false;
@@ -349,7 +384,7 @@ void play(){
   frameSample(float(start-t));
   float dt=(float)std::clamp(start-t,0.,.09);t=start;
   if(mode==Mode::Walk){
-   if(!locked)lockPointer(true);
+   if(!locked&&!compose::typing)lockPointer(true);
    if(!useRaw&&locked){
     POINT p,c{width/2,height/2};ClientToScreen(window,&c);
     GetCursorPos(&p);look(p.x-c.x,p.y-c.y);SetCursorPos(c.x,c.y);
@@ -371,7 +406,7 @@ void play(){
    render(dt,false);
    current.boom=player.boom;player=current;
   }else render(mode==Mode::Walk?dt:0,snapNext);
-  snapNext=false;SwapBuffers(dc);
+  positionEditor();snapNext=false;SwapBuffers(dc);
   // SwapInterval already paces presentation on a synced display. A second
   // 165 Hz sleep here used to miss refresh boundaries on 240 Hz panels.
   if(mode!=Mode::Walk){
@@ -379,5 +414,7 @@ void play(){
    if(budget>.0014)MsgWaitForMultipleObjects(0,nullptr,FALSE,DWORD(budget*1000),QS_ALLINPUT);
   }
  }
+ online::room.leave();
+ if(initialIME)ImmAssociateContext(window,initialIME);
  lockPointer(false);timeEndPeriod(1);steps.close();
 }

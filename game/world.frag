@@ -17,6 +17,7 @@ uniform sampler2D noiseTex;
 uniform mat4 avatarLight;
 uniform sampler2DShadow avatarDepth;
 uniform vec3 feet;
+uniform float actorSpan;
 uniform float opacity;
 uniform float clockTime;
 out vec4 FragColor;
@@ -66,11 +67,11 @@ float shadow(vec3 p,vec3 n){
   t.z-=.000042;
   s=mix(sampleSun(detail,t,.00035),s,smoothstep(.432,.498,edge));
  }
- if(distance(p,feet)<4.8){
+ if(distance(p,feet)<actorSpan){
   vec3 a=(avatarLight*vec4(p+n*.008,1.)).xyz*.5+.5;
   if(max(abs(a.x-.5),abs(a.y-.5))<.496){
-   a.z-=.000177;
-   s=min(s,sampleSun(avatarDepth,a,.0021));
+   a.z-=actorSpan>10.?.000086:.000177;
+   s=min(s,sampleSun(avatarDepth,a,actorSpan>10.?.0005:.0021));
   }
  }
  return s;
@@ -90,7 +91,7 @@ void main(){
  float diff=max(0.,dot(sun,N));
  int kind=int(vColor.a+.1);
 #ifdef FIGURE
- if(firstView!=0 && bodyZ>1.386)discard;
+ if(firstView!=0 && (bodyZ>1.386 || kind==16 || kind==17))discard;
  if(opacity<.999 && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>opacity)discard;
  float hemi=.5+.5*N.z;
  float difwrap=clamp((dot(sun,N)+.17)*.855,0.,1.);

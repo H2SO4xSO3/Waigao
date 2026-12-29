@@ -2,13 +2,23 @@
 
 游戏成品在 [outputs/外高](../outputs/外高/)。程序运行时只需要 `外高.exe`。操作和范围见 [操作说明](../outputs/外高/操作说明.txt)。
 
+## v0.6.0 独立房间与五个角色
+
+客户端是一个可离线运行的 Windows x64 程序，使用 WinHTTP WebSocket 连接独立服务端。公网部署、协议及测试环境见[服务器说明](../server/README.md)。
+
+- `online_link.h` 管理本机状态、邀请格式和收发线程。`online.h` 处理房间成员、位置插值、心跳与聊天。`online_input.h` 负责入场、退出、聊天与菜单切换。多人菜单只暂停本地操作，客户端继续收发数据。
+- `ui_party.h` 负责起名、选角、房间和头顶 ID。`compose.h` 与 `ime.h` 支持 UTF-16 输入和输入法预编辑。`ui_chat.h` 绘制最近消息和可滚动历史。`ui_walk.h` 与 `ui_map.h` 共用玩家配色。
+- 原有奶蛙保留 `naiwa.mesh`。其余四个模型随 `family.mesh` 打包，已提供生成结果。需要修改时用 NumPy 运行 `python -X utf8 game/family_mesh.py`，再执行打包。模型由轮廓截面、平滑结合的有符号距离场和贴合脸部的眼睛构成。色彩写在网格顶点中，头像由游戏实时渲染生成。
+- `--test --family --high` 输出五个角色的正面、侧面和低头视角。联机检查需设置 `WAIGAO_TEST_DIR`，在独立测试房间运行 `--test --online`、`--test --group` 或双进程 `--test --duo` 与 `--test --duo --visitor`，详见[测试说明](../server/README.md)。`game/net_check.cpp` 是独立的 WinHTTP 连接测试。
+- `python -X utf8 game/movie.py release party` 将在空的本机测试房间中录制 24 秒多人演示，输出到 `outputs/外高/联机演示.mp4`。需要 FFmpeg 和环境变量 `WAIGAO_TEST_DIR`。所有模式共用 `work/play/test.txt`，请依次执行。
+
 ## v0.5.2 商贸路东段
 
 东教学楼外沿用原有围栏，转折点随路缘，展板跟随围栏。`src/approach.py` 中的 `east_tree_site` 同时定位树干和树池。改动后运行 `--test --street --high` 检查通行和碰撞。画面 600 至 611 包括[东向西](../outputs/外高/商贸路东段/东向西.png)、[展栏](../outputs/外高/商贸路东段/沿街展栏.png)及[俯视](../outputs/外高/商贸路东段/俯视.png)。
 
 ## v0.5.1 界面
 
-[设计规范](../DESIGN.md)与 [UI 令牌](ui_tokens.h)控制原生界面。开场、暂停和设置见 `ui_menu.h`，地图的绘制、列表和命中共用 `ui_map.h`，漫游界面见 `ui_walk.h`。原来的 Windows 输入、离线资源包和 OpenGL 渲染路径继续使用。单击画面或按回车开始，按 M 选择地图地点，O 调设置，I 查按键。
+[设计规范](../DESIGN.md)与 [UI 令牌](ui_tokens.h)控制原生界面。开场、暂停和设置见 `ui_menu.h`，地图的绘制、列表和命中共用 `ui_map.h`，漫游界面见 `ui_walk.h`。原来的 Windows 输入、离线资源包和 OpenGL 渲染路径继续使用。单击画面或按回车选择模式，按 M 选择地图地点，O 调设置，I 查按键。
 
 构建后从项目根目录运行以下两组测试。第二组需要 FFmpeg，录制过程会更新 [18 秒界面演示](../outputs/外高/界面演示.mp4)。两组共用测试日志，请按顺序执行并保留需要的日志。
 
@@ -20,7 +30,7 @@ Get-Content -LiteralPath 'work/play/test.txt' -Tail 5
 python -X utf8 game/movie.py release ui
 ```
 
-六组视口截图分别从 screen300、320、340、360、380、400 开始。每组依次是开始画面、地图、设置、操作指南、漫游提示、奶蛙视角和暂停。另有 screen310 至 315 的起点、楼层、暂停悬停与空白状态、站立姿态。测试里帧率显示采用固定帧间隔样本，仅用于检查排版及计算。独立启动测试对 `work/play/独立运行测试/外高.exe` 的副本执行 `python -X utf8 game/smoke.py`。
+六组视口截图分别从 screen300、320、340、360、380、400 开始。每组依次是开始画面、地图、设置、操作指南、漫游界面、奶蛙视角和暂停。另有 screen310 至 315 的起点、楼层、暂停悬停与空白状态、站立姿态。测试里帧率显示采用固定帧间隔样本，仅用于检查排版及计算。独立启动测试对 `work/play/独立运行测试/外高.exe` 的副本执行 `python -X utf8 game/smoke.py`。加上 `--online` 可在临时目录中启动独立回环服务器，使用正式消息循环检查起名、选择、中文聊天和离开，再运行原有检查。需要当前 Python 环境已安装 server/requirements.txt 中的依赖。
 
 修改前的 v0.5 程序和源码保留在 `work/ui051/before`。可直接运行其中的 `outputs/外高/外高.exe`。需要恢复工程时，先另存后续改动，再按相对路径取回 v0.5 版本。更早的 v0.4 版本保留在 `work/ui05/before`。
 

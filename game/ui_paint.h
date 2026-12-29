@@ -66,11 +66,40 @@ void arrow(float x,float y,float dir,float r,u32 c,float a=1){
  V f{sinf(dir),-cosf(dir)},rt{cosf(dir),sinf(dir)},o{x,y};
  poly({o-f*(.24f*r),o+rt*(.74f*r)-f*(.68f*r),o+f*(1.12f*r),o-rt*(.74f*r)-f*(.68f*r)},c,a);
 }
-struct Label{GLuint id;float w,h;};
+struct Label{GLuint id;float w,h;uint64_t last=0;};
+uint64_t drawCount=0;
+size_t glyphArea=0;
+// Measuring a wrapping decision must never allocate a permanent texture.
+HDC textMetrics(int px,bool heavy){
+ static HDC canvas=CreateCompatibleDC(nullptr);
+ static std::map<int,HFONT> fonts;
+ auto& font=fonts[px*2+heavy];
+ if(!font)font=CreateFontW(-px*2,0,0,0,heavy?strong:regular,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
+  OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,sans);
+ SelectObject(canvas,font);return canvas;
+}
+size_t wrapAt(const wstring& s,size_t from,int px,float width){
+ SIZE size{};int fits=0;
+ GetTextExtentExPointW(textMetrics(px,false),s.data()+from,int(s.size()-from),int(width*2),&fits,nullptr,&size);
+ size_t at=from+max(0,fits);
+ if(at<s.size()&&compose::low(s[at])&&at>from)at--;
+ return at>from?at:compose::next(s,from);
+}
+float measure(const wstring& s,int px,bool heavy=false){
+ if(s.empty())return 0;
+ SIZE size{};GetTextExtentPoint32W(textMetrics(px,heavy),s.c_str(),int(s.size()),&size);
+ return size.cx*.5f;
+}
 std::map<std::pair<wstring,int>,Label> cache;
 Label raster(const wstring& str,int px,bool heavy,bool spaced=false){
  auto key=std::make_pair(str,px*4+heavy+2*spaced);
- auto it=cache.find(key);if(it!=cache.end())return it->second;
+ auto it=cache.find(key);if(it!=cache.end()){it->second.last=++drawCount;return it->second;}
+ // Chat and editable text would otherwise retain a texture for every keystroke.
+ while(!cache.empty()&&(cache.size()>=640||glyphArea>1800000)){
+  auto cold=std::min_element(cache.begin(),cache.end(),[](const auto& a,const auto& b){return a.second.last<b.second.last;});
+  auto& l=cold->second;glyphArea-=size_t(l.w*l.h);
+  glDeleteTextures(1,&l.id);cache.erase(cold);
+ }
  HDC dc=CreateCompatibleDC(nullptr);
  HFONT font=CreateFontW(-px*2,0,0,0,heavy?strong:regular,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,
                         ANTIALIASED_QUALITY,DEFAULT_PITCH,spaced?startFont:sans);
@@ -91,7 +120,7 @@ Label raster(const wstring& str,int px,bool heavy,bool spaced=false){
  Label l={texture(w,h,GL_RGBA8,GL_RGBA,data),w*.5f,h*.5f};
  glGenerateMipmap(GL_TEXTURE_2D);glTexParameterf(GL_TEXTURE_2D,GL_TEXTURE_LOD_BIAS,glyphBias);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
  SelectObject(dc,old);DeleteObject(dib);SelectObject(dc,oldFont);DeleteObject(font);DeleteDC(dc);
- cache.emplace(key,l);return l;
+ l.last=++drawCount;glyphArea+=size_t(l.w*l.h);cache.emplace(key,l);return l;
 }
 float text(const wstring& str,float x,float y,int size,u32 c=paper,bool bold=false,float align=0,float opacity=1,bool spaced=false){
  Label l=raster(str,size,bold,spaced);
@@ -109,12 +138,17 @@ void key(const wstring& s,float x,float y,float w=keyWidth,bool dark=false,float
  rounded(b.grow(-hair),rSmall-hair,dark?deep:paper,dark?.9f*a:a);
  text(s,x,y,tiny,dark?white:ink,true,.5f,a);
 }
-enum class Glyph {Play,Map,Tune,Book,Exit,Pin,Back,Forward,Reset,Close,Pause,Eye,Sound,Monitor,Key,Minus,Plus,Check};
+enum class Glyph {Play,Map,Tune,Book,Exit,Pin,Back,Forward,Reset,Close,Pause,Eye,Sound,Monitor,Key,Minus,Plus,Check,Person,Group,Copy,Home};
 void iconAt(Glyph g,float x,float y,float size,u32 c,float a=1){
  glPushMatrix();glTranslatef(x,y,0);glScalef(size/24,size/24,1);
  auto draw=[&](std::initializer_list<V> pts){path(pts,c,pen,a);};
  auto ringAt=[&](float x,float y,float r){loop(x,y,r,c,pen,a);};
  switch(g){
+ case Glyph::Person:ringAt(0,-5,4);draw({{-8,9},{-8,6},{-5,3},{0,2},{5,3},{8,6},{8,9}});break;
+ case Glyph::Group:ringAt(-3,-5,4);draw({{-11,9},{-11,6},{-8,3},{-3,2},{2,3},{5,6},{5,9}});
+  draw({{4,-9},{7,-8},{8,-5},{7,-2},{4,-1}});draw({{6,2},{10,4},{11,8}});break;
+ case Glyph::Copy:draw({{-5,-3},{10,-3},{10,10},{-5,10},{-5,-4}});draw({{-10,4},{-10,-9},{5,-9},{5,-6}});break;
+ case Glyph::Home:draw({{-10,0},{0,-9},{10,0}});draw({{-7,-3},{-7,9},{7,9},{7,-3}});break;
  case Glyph::Play:poly({{-6,-10},{10,0},{-6,10}},c,a);break;
  case Glyph::Map:draw({{-10,-7},{-3,-10},{3,-7},{10,-10},{10,7},{3,10},{-3,7},{-10,10},{-10,-8}});draw({{-3,-10},{-3,7}});draw({{3,-7},{3,10}});break;
  case Glyph::Tune:for(int i:{-1,0,1}){float t=i*7.f,m=i?4.f:-4.f;draw({{-10,t},{m-2,t}});draw({{m+2,t},{10,t}});ringAt(m,t,2.3f);}break;

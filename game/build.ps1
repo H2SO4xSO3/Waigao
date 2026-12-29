@@ -11,7 +11,7 @@ python game/icon.py
 if($LASTEXITCODE -ne 0) {throw 'Icon generation failed'}
 & $Zig rc /fo work/play/campus.res game/windows.rc
 if($LASTEXITCODE -ne 0) {throw 'Resource compilation failed'}
-& $Zig c++ game/main.cpp work/play/campus.res -std=c++17 -fno-exceptions -fno-rtti -DNDEBUG -municode '-Wl,--subsystem,windows' -o work/play/walk.exe $opt -s -luser32 -lgdi32 -lopengl32 -lwinmm -lcabinet -lshell32 -limm32
+& $Zig c++ game/main.cpp work/play/campus.res -std=c++17 -fno-exceptions -fno-rtti -DNDEBUG -municode '-Wl,--subsystem,windows' -o work/play/walk.exe $opt -s -luser32 -lgdi32 -lopengl32 -lwinmm -lcabinet -lshell32 -limm32 -lwinhttp
 if($LASTEXITCODE -ne 0) {throw 'Compilation failed'}
 if ($Release) {
     python game/pack.py

@@ -74,12 +74,56 @@ void upload(const string& data){
  if(r.n)fail("Excess actor data");
  logline("Naiwa skin %d triangles, shadow %d, %d joints",full.count/3,proxy.count/3,COUNT);
 }
-void draw(Program& program,bool simple){
+struct FriendMesh{
+ V pivots[COUNT];
+ Batch detail,shadow;
+} models[characterCount];
+void uploadFamily(const string& data){
+ Reader r{(const u8*)data.data(),data.size()};
+ for(int i=1;i<characterCount;i++){
+  if(r.get()!=0x314D4146||r.get()!=COUNT)fail("Bad family mesh");
+  memcpy(&bodyHeight[i],r.take(4),4);
+  auto& model=models[i];
+  memcpy(model.pivots,r.take(sizeof(model.pivots)),sizeof(model.pivots));
+  model.detail.load(r);model.shadow.load(r);
+ }
+ if(r.n)fail("Unrecognized family data");
+}
+void draw(Program& program,bool simple,int skin=0){
  static_assert(COUNT==18&&sizeof(Mat)==16*sizeof(float));
  glUniformMatrix4fv(program.loc("joints[0]"),COUNT,GL_TRUE,&palette[0].a[0][0]);
- (simple?proxy:full).draw();
+ if(!skin)(simple?proxy:full).draw();
+ else (simple?models[skin].shadow:models[skin].detail).draw();
 }
-void pose(const Player& s){
+// Four short characters keep their neutral expression. Only locomotion moves the limbs.
+void familyPose(const Player& s,int skin,bool pov){
+ const V* bind=models[skin].pivots;
+ float h=bodyHeight[skin],g=s.gait;
+ float step=sinf(s.phase), lift=std::abs(cosf(s.phase))*g;
+ Frame root=angles(pov?s.yaw:s.facing);root.p=s.p;
+ if(pov)root.p.z=s.renderZ;
+ float hop=skin==1?.082f:.025f;
+ float sway=(skin==1?.10f:.036f)*step*g;
+ V center=bind[BODY];
+ Frame shape=about(center,center+V{sway*h*.16f,0,h*(hop*lift-.026f*s.air)-s.landBend},
+                   angles(0,-.055f*s.running,-.046f*s.lean+sway));
+ for(int i=0;i<COUNT;i++)joint(i,shape,root);
+ for(int i=0;i<2;i++){
+  float d=i?-1:1;
+  V at=bind[FOOT+i];
+  V shift{0,step*g*d*h*.092f,h*(max(0.f,cosf(s.phase)*d)*g*.107f+.03f*s.air)};
+  joint(FOOT+i,about(at,at+shift,angles(0,-.18f*step*g*d)),root);
+  V arm=bind[HAND+i];
+  joint(HAND+i,combine(shape,about(arm,arm,angles(0,-.39f*step*g*d))),root);
+  joint(EYE+i,shape,root);
+ }
+ if(skin==3){
+  V tail=bind[NECK];
+  joint(NECK,combine(shape,about(tail,tail,angles(.24f*step*g,.09f*lift))),root);
+ }
+}
+void pose(const Player& s,int skin=0,bool firstPerson=::firstPerson){
+ if(skin){familyPose(s,skin,firstPerson);return;}
  // The simulation capsule, the camera eye height and the jump arc are independent of this rig.
  const float t=s.phase,w=s.gait,run=s.running,air=s.air,l=s.lean;
  float q=s.salute;

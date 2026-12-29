@@ -22,5 +22,17 @@ constexpr float hair=1,pen=2,bold=3,rSmall=8,rMid=12,rLarge=20,
   perfW=392,dot=2.4f,bar=6,ring=4,
   brief=9.f,noticeTime=1.8f,fade=.28f,
   glyphBias=-.55f,miniZoom=.85f,mapSpan=468.f;
+// Title flow, player markers and chat. Sizes below use the same logical pixels.
+constexpr float setupW=396,setupH=440,choiceH=92,choiceGap=16,fieldH=64,
+  skinChip=68,skinGap=14,skinDisc=29,buttonH=60,setupTitle=44,setupY=100,
+  typingWidth=512,chatWrap=464,chatLine=28,chatRow=32,chatPad=12,chatTail=18,
+  chatBoxH=46,chatFade=1.6f,chatTime=11.f,chatWidthRatio=.44f,
+  tagH=30,tagR=8,tagDot=5,tagPad=10,tagGap=10,tagRise=14,
+  playerSpot=7,playerRim=2,tagLine=2.5f,miniLocGap=16,miniLocH=42,
+  partyStep=56,partyH=594,partyTitle=56;
+constexpr int chatSize=18,tagSize=16,portraitLabel=18;
+constexpr u32 playerColor[]={0xFFCF60,0x77EADE,0xFFACB9,0xA5C9FF,0xE7C3FF,0xB0ED83,
+                             0xFFB97D,0x8BEBFF,0xEAF779,0xE2AEC3,0xB8B0FF,0x9CFCD1};
+constexpr u32 chatGround=0x092738,chatInk=0xFAFCFE,chatNote=0xBFEFEC;
 constexpr int minOuterW=800,minOuterH=490;
 }
