@@ -131,7 +131,6 @@ void adjustSetting(int action){
  case minusSens:sensitivity.set(sensitivity.milli()-1);break;
  case addSens:sensitivity.set(sensitivity.milli()+1);break;
  case resetSens:sensitivity.turn=MouseSensitivity::original;break;
- case valScale:case csScale:sensitivity.cs2=action==csScale;break;
  case numberSens:
   if(sensitivity.editing)placeCaret(sensitivity.draft,SettingsLayout{}.input(),item);
   else sensitivity.begin();

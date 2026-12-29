@@ -75,9 +75,9 @@ void uiCheck(){
   check(!muted&&!hideHud&&firstPerson&&!showPerf,"restore preferences via mouse only");
   auto rail=opts.rail(),panel=opts.mousePanel();
   check(panel.y>opts.setting(SoundRow).bottom()&&panel.bottom()<opts.page.bottom()&&
-        opts.tab(true).end()<opts.reset().x&&opts.adjust(true).end()<opts.number().x&&
+        panel.cx()<opts.reset().x&&opts.adjust(true).end()<opts.number().x&&
         opts.number().end()<panel.end()&&rail.w>0,"sensitivity controls fit the settings page");
-  check(sensitivity.turn==MouseSensitivity::original&&!sensitivity.cs2,"initial mouse speed is unchanged");
+  check(sensitivity.turn==MouseSensitivity::original&&sensitivity.display()==L"1.514","initial mouse speed and displayed value are unchanged");
   int original=sensitivity.milli();
   leftClick(rail.x+rail.w*sensitivity.fraction()+thumbR*.6f,rail.cy());
   check(sensitivity.turn==MouseSensitivity::original,"grabbing the thumb does not jump or round the speed");
@@ -114,8 +114,12 @@ void uiCheck(){
   tap(VK_RETURN);
   check(!sensitivity.editing&&sensitivity.display()==L"0.350","Enter confirms the decimal");
   float rate=sensitivity.turn;
-  press(opts.tab(true));check(sensitivity.cs2&&sensitivity.display()==L"1.114"&&sensitivity.turn==rate,"scale conversion has no rounding drift");
-  if(index==300)frame(318);
+  // Both former selector positions must now be empty, including their hit targets.
+  for(float dx:{252.f,338.f}){
+   leftClick(panel.x+dx,opts.reset().cy());
+   check(hover==-1&&!sensitivity.editing&&sensitivity.turn==rate&&sensitivity.display()==L"0.350",
+         "blank sensitivity header does not respond to clicks");
+  }
   press(opts.number());tap(VK_RETURN);
   check(sensitivity.turn==rate,"confirming an unchanged rounded value keeps the turn rate");
   enter(L"0");tap(VK_RETURN);
@@ -131,8 +135,7 @@ void uiCheck(){
   SendMessageW(window,WM_KEYDOWN,VK_CONTROL,0);tap('V');SendMessageW(window,WM_KEYUP,VK_CONTROL,0);
   compose::testClipboard.clear();tap(VK_RETURN);
   check(sensitivity.milli()==1100&&firstPerson,"paste into the numeric field without triggering camera");
-  press(opts.tab(false));
-  check(sensitivity.display()==L"0.346","CS2 to VALORANT display conversion");
+  check(sensitivity.display()==L"1.100","pasted decimal retains all three places");
   verifySettingsKeys();
   drag(WM_LBUTTONDOWN,.45f);tap(VK_ESCAPE);
   check(mode==Mode::Entry&&!draggingSensitivity,"leaving settings releases slider capture");
@@ -143,16 +146,16 @@ void uiCheck(){
   check(mode==Mode::Walk&&player.last==0&&!hideHud&&!showPerf,"title enters plaza");
   verifySettingsKeys();
   frame(index+4);
-  for(bool cs:{false,true}){
-   tap('O');press(opts.tab(cs));enter(cs?L"1.25":L".35");tap(VK_RETURN);tap(VK_ESCAPE);
+  for(auto sample:{std::pair{L".35",24.5f},std::pair{L"1.25",87.5f}}){
+   tap('O');enter(sample.first);tap(VK_RETURN);tap(VK_ESCAPE);
    auto savedPlayer=player;
    player.yaw=0;player.pitch=0;look(1000,-500);
-   float expected=(cs?27.5f:24.5f)*Pi/180.f;
+   float expected=sample.second*Pi/180.f;
    check(fabsf(player.yaw-expected)<.000001f&&fabsf(player.pitch+.5f*expected)<.000001f,
-         "raw counts produce expected yaw and pitch in chosen sensitivity scale");
+         "raw counts preserve yaw and pitch for numeric sensitivity");
    player=savedPlayer;
   }
-  tap('O');press(opts.tab(false));press(opts.reset());tap(VK_ESCAPE);
+  tap('O');press(opts.reset());tap(VK_ESCAPE);
   helpLeft=0;testSetting(PerformanceRow);for(int i=0;i<150;i++)frameSample(.0053f);
   tap('C');frame(index+5);tap('O');
   check(photo.active&&cameraPreference(),"settings keep the preferred camera during front view");
@@ -227,7 +230,6 @@ void uiPreview(){
    case 390:key('W',false);break;
    case 417:tap(VK_ESCAPE);break;
    case 605:tap('O');break;
-   case 678:testClick(hud::SettingsLayout{}.tab(true));break;
    case 699:testClick(hud::SettingsLayout{}.number());break;
    case 704:case 711:case 718:SendMessageW(window,WM_CHAR,i==704?'1':i==711?'.':'2',0);break;
    case 723:tap(VK_RETURN);break;

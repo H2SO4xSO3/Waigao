@@ -1,24 +1,22 @@
 #pragma once
 #include "compose.h"
 
-// Store the actual turn rate, never the rounded number shown by either scale.
-// Coefficients are degrees per mouse count at sensitivity 1, with no zoom.
+// Keep the exact original turn rate when the displayed three-place value is unchanged.
 struct MouseSensitivity {
  static constexpr float original=.00185f;
- static constexpr float radiansPerDegree=Pi/180.f;
- static constexpr float valorantUnit=.070f*radiansPerDegree,cs2Unit=.022f*radiansPerDegree;
- static constexpr float lower=.003f*cs2Unit,upper=10.f*valorantUnit;
+ static constexpr float unit=.070f*(Pi/180.f);
+ // Retain the original track endpoints so every slider position maps as before.
+ static constexpr float lower=.000066f*(Pi/180.f),upper=10.f*unit;
  float turn=original;
- bool cs2=false,editing=false;
+ bool editing=false;
  compose::Field draft{8};
 
- float unit()const{return cs2?cs2Unit:valorantUnit;}
- int milli(float speed)const{return int(std::lround(speed*1000.f/unit()));}
+ int milli(float speed)const{return int(std::lround(speed*1000.f/unit));}
  int milli()const{return milli(turn);}
  int minimum()const{return milli(lower);}
  int maximum()const{return milli(upper);}
  float rate(int value)const{
-  return value==milli()?turn:std::clamp(value*unit()*.001f,lower,upper);
+  return value==milli()?turn:std::clamp(value*unit*.001f,lower,upper);
  }
  void set(int value){turn=rate(value);}
  wstring display()const{

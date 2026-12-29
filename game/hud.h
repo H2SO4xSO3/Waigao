@@ -38,7 +38,7 @@ float W=1600,H=900,scale=1,mouseX=-1,mouseY=-1,clockUI=0;
 constexpr int coverSpots[]={0,14,6};
 constexpr int covers=sizeof(coverSpots)/sizeof(*coverSpots);
 enum Setting { QualityRow, WindowRow, SyncRow, PerformanceRow, CameraRow, InterfaceRow, SoundRow,
-               SensitivityRow, settingCount, minusSens, addSens, resetSens, slideSens, numberSens, valScale, csScale };
+               SensitivityRow, settingCount, minusSens, addSens, resetSens, slideSens, numberSens };
 bool draggingSensitivity=false;
 int pauseItems(){return online::room.live()?8:7;}
 bool onCover(){return mode==Mode::Entry||isSetup(mode)||(mode!=Mode::Walk&&mode!=Mode::Pause&&parent==Mode::Entry);}

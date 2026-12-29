@@ -14,11 +14,11 @@ void testSetting(hud::Setting row){
 void verifySettingsKeys(){
  auto q=quality;auto current=mode;
  bool wasFull=full,sync=syncOn,perf=showPerf,first=firstPerson,hidden=hideHud,silent=muted;
- float speed=sensitivity.turn;bool cs2=sensitivity.cs2;
+ float speed=sensitivity.turn;
  const int oldKeys[]={'P',VK_F11,'T',VK_F8,'G','V','H','N',VK_OEM_MINUS,VK_OEM_PLUS,VK_SUBTRACT,VK_ADD};
  auto unchanged=[&](){
   return current==mode&&quality==q&&full==wasFull&&syncOn==sync&&showPerf==perf&&firstPerson==first&&
-         hideHud==hidden&&muted==silent&&sensitivity.turn==speed&&sensitivity.cs2==cs2;
+         hideHud==hidden&&muted==silent&&sensitivity.turn==speed;
  };
  for(int k:oldKeys){
   bool chat=k=='T'&&online::room.live()&&current==Mode::Walk&&!compose::typing;

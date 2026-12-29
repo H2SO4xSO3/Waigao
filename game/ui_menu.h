@@ -129,7 +129,7 @@ void pausePage(){
   float end=side()-tilt*.5f;
   building(end-menuW*.79f,bottom+unit,menuW*.68f);
  }
- wstring footer=L"外高   /   v0.6.1";
+ wstring footer=L"外高   /   v0.6.2";
  if(multiplayer){
   footer=std::to_wstring(online::room.count())+L" / "+std::to_wstring(online::room.limit)+L" 人在线";
   if(online::room.ping>=0)footer+=L"    "+std::to_wstring(online::room.ping)+L" ms";
@@ -170,10 +170,6 @@ struct SettingsLayout{
   auto b=number();
   return {b.x+related,b.y,b.w-2*related,b.h};
  }
- Box tab(bool cs)const{
-  auto b=mousePanel();
-  return {b.x+sensTabX+(cs?sensTabW:0),b.y+small,cs?cap:sensTabW,hit};
- }
  Box rail()const{
   auto a=adjust(false),b=adjust(true);
   return {a.end()+pad,a.y,b.x-a.end()-2*pad,hit};
@@ -188,15 +184,6 @@ void sensitivityPanel(const SettingsLayout& m){
  rounded(panel,rMid,ice);
  iconAt(Glyph::Mouse,panel.x+margin,reset.cy(),iconLarge,sea);
  text(L"鼠标灵敏度",panel.x+cap,reset.cy(),item,ink,true);
- auto left=m.tab(false),right=m.tab(true);
- rounded({left.x,left.y,left.w+right.w,left.h},rSmall,border);
- for(bool cs:{false,true}){
-  auto t=m.tab(cs);
-  bool active=cs==sensitivity.cs2;
-  bool over=!draggingSensitivity&&hot(cs?csScale:valScale,t);
-  rounded(t.grow(-pen),rSmall-pen,active?sea:over?foam:ice);
-  text(cs?L"CS2":L"无畏契约",t.cx(),t.cy(),label,active?white:sea,true,.5f);
- }
  auto field=m.number();
  bool hovered=!draggingSensitivity&&hot(numberSens,field);
  bool editing=sensitivity.editing;
@@ -268,7 +255,7 @@ void settingsPage(){
  float foot=b.bottom()-inset;
  text(L"设置仅在本次运行中生效",b.x+margin,foot,label,mutedInk);
  bool invalid=sensitivity.editing&&sensitivity.parsed()<0;
- const wchar_t* hint=invalid?(sensitivity.cs2?L"请输入 0.003 至 31.818，最多三位小数":L"请输入 0.001 至 10.000，最多三位小数"):
+ const wchar_t* hint=invalid?L"请输入 0.001 至 10.000，最多三位小数":
   sensitivity.editing?L"回车确认，Esc 取消输入":L"拖动滑杆或点击数值直接输入";
  text(hint,b.end()-margin,foot,label,invalid?red:mutedInk,false,1);
 }
