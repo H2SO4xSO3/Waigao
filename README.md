@@ -4,6 +4,17 @@
 
 ![五个联机角色在卓越广场](outputs/外高/联机截图/五人同屏.png)
 
+## Blender 工程
+
+打开文件链接并下载原始文件，即可在 Blender 中编辑。两份工程都用 Blender 5.3.1 复核过，可单独打开。
+
+| 工程 | 内容 |
+| --- | --- |
+| [三门峡市外国语高级中学.blend](models/三门峡市外国语高级中学.blend) | 校园建筑、道路、绿化和两个动画场景，包含校园宣传片和从校门到学生宿舍西院的漫游 |
+| [奶蛙.blend](models/奶蛙.blend) | 可编辑的蒙皮和 18 根骨骼，含 240 帧角色动画。骨架默认隐藏，可在大纲视图中显示 |
+
+其他四个角色由 [family_mesh.py](game/family_mesh.py) 生成，网格保存在 [family.mesh](game/family.mesh)。
+
 ## v0.6.2 · 游戏设置与鼠标灵敏度
 
 按 **Esc → 游戏设置** 或按 **O** 打开设置页。画质、显示模式、垂直同步、帧率显示、视角、漫游界面、脚步声和鼠标灵敏度都在这里用鼠标调节。多人漫游时，**T** 和 **回车** 都能发起聊天。
@@ -34,16 +45,21 @@
 
 ## 从源码构建
 
-本次使用 Blender 5.3.1、Zig 0.14.1、Python 3.14、NumPy 和 Pillow。在项目根目录使用 PowerShell 运行以下命令。第一步将重建校园工程，已有手工修改时请先另存。
+本次使用 Blender 5.3.1、Zig 0.14.1、Python 3.14、NumPy 和 Pillow。克隆仓库后，在项目根目录使用 PowerShell 运行以下命令。第一步仅将缺少的工程还原到 `outputs/`，保留已有文件。
 
 ```powershell
-New-Item -ItemType Directory -Path outputs -Force | Out-Null
-blender --factory-startup --disable-autoexec --background --python-exit-code 1 --python src/campus.py -- no_cache
-if ($LASTEXITCODE -ne 0) { throw 'Campus generation failed' }
+python -X utf8 src/sync_models.py --restore
+if ($LASTEXITCODE -ne 0) { throw 'Model restore failed' }
 .\game\build.ps1 -Zig zig -Blender blender -Export -Release
 ```
 
-重建时 Windows 字体目录需要有 STXINGKA.TTF、STZHONGS.TTF、simhei.ttf 和 arialbd.ttf。已有同版本校园工程时，可把它放在 `outputs/三门峡市外国语高级中学.blend`，直接运行最后一行构建游戏。输出为 `outputs/外高/外高.exe`。
+输出为 `outputs/外高/外高.exe`。如需从脚本重新生成校园，先备份手工编辑的版本，再运行 `blender --factory-startup --disable-autoexec --background --python-exit-code 1 --python src/campus.py -- no_cache`。重新生成时 Windows 字体目录需要有 STXINGKA.TTF、STZHONGS.TTF、simhei.ttf 和 arialbd.ttf。
+
+### 更新模型
+
+在 `outputs/` 中编辑工作文件。保存后运行 `python -X utf8 src/sync_models.py --update --blender blender`，将最后一个参数换成本机 Blender 路径也可以。脚本会清理文件浏览器中记住的本机目录，检查外部引用并为有改动的工程生成 `models/` 副本。运行 `python -X utf8 src/sync_models.py` 可以只做核对。
+
+提交前重新打开副本检查场景和动画，将变更的工程、[哈希清单](models/manifest.json) 和相关源码一起提交。若在 `models/` 中直接编辑了工程，请先保留该版本并核对两边的改动，脚本不会直接覆盖它。
 
 ## 验证
 

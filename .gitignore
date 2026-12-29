@@ -1,7 +1,13 @@
 /work/
 __pycache__/
-*.blend1
-*.blend2
+*.blend
+*.blend[0-9]*
+
+# Only the reviewed Blender copies and their file hashes go into Git.
+/models/*
+!/models/三门峡市外国语高级中学.blend
+!/models/奶蛙.blend
+!/models/manifest.json
 
 # Generated campus, local builds, videos and archived releases.
 /outputs/*

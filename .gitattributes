@@ -4,3 +4,4 @@
 *.mesh binary
 *.npz binary
 *.png binary
+*.blend binary

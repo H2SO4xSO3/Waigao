@@ -43,13 +43,15 @@ python -X utf8 game/movie.py release ui
 
 ## 重新构建
 
+首次克隆时，先在仓库根目录运行 `python -X utf8 src/sync_models.py --restore`，还原校园和奶蛙工程，已有的工作文件会保留。
+
 在项目根目录用 PowerShell 运行。当前版本使用 Zig 0.14.1 的 C++ 驱动、Windows 系统库、Python 3.14、Pillow 和 Blender 5.3.1。把下方两个程序名换成本机可执行文件路径，或使用 PATH 里的同名命令。
 
 ```powershell
 .\game\build.ps1 -Zig zig -Blender blender -Export -Release
 ```
 
-- `-Export` 在后台只读打开 [外高工程](../outputs/三门峡市外国语高级中学.blend)，读取第一个场景的共享网格、实例变换和材质。生成物写入 `work/play`。仅游戏副本收起东侧伸缩门。工程变更后重新导出。
+- `-Export` 在后台以只读方式打开还原到 `outputs/` 的[校园工程](../models/三门峡市外国语高级中学.blend)，读取第一个场景的共享网格、实例变换和材质。生成物写入 `work/play`。仅游戏副本收起东侧伸缩门。工程变更后重新导出。
 - `-Release` 编译优化版，把网格和着色器打包到成品程序。调试时可以省略这个参数，从项目根目录运行 `work/play/walk.exe`，它直接读取开发目录中的着色器和网格。
 - `game/extract.py` 使用 `src/campus.py` 的材质表。两侧入口都没有黄色升降栏杆。东门伸缩门按网格名称压缩，保留原来的出入口方向。
 - `game/motion.h` 控制 120 Hz 固定步长模拟、分层地面、障碍物和相机碰撞。`game/base.h` 的 `spots` 数组定义十七个出发点。单位采用米，Z 轴向上，Y 正方向指向校园内部。
@@ -100,7 +102,7 @@ python -X utf8 game/frog_mesh.py --pack
 
 ### 角色和校门验证
 
-独立 Blender 角色工程可以从游戏资源和 240 帧动作记录重建。下面的命令会写入 v0.4 目录，若手工编辑过工程，请先另存副本。建模脚本保存后重新打开文件，抽查骨骼变形与游戏数据的差异。
+[奶蛙工程](../models/奶蛙.blend)可以直接打开，也可以从游戏资源和 240 帧动作记录重建。下面的命令会写入 `outputs/外高/奶蛙.blend`，若手工编辑过工程，请先另存副本。建模脚本保存后重新打开文件，抽查骨骼变形与游戏数据的差异。
 
 ```powershell
 $exe = (Get-Item -LiteralPath 'outputs/外高/外高.exe').FullName
