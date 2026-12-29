@@ -11,6 +11,7 @@ compose::Field* editField(){
  return mode==Mode::Name?&compose::nickname:mode==Mode::Walk&&compose::typing?&compose::chat:nullptr;
 }
 bool full=false,muted=false,hideHud=false;
+bool cameraPreference();
 bool syncOn=true,showPerf=false;
 float averageMs=0,tailMs=0;
 void frameSample(float elapsed){
@@ -23,7 +24,7 @@ void frameSample(float elapsed){
   time=0;n=0;
  }
 }
-float sensitivity=.00185f;
+#include "sensitivity.h"
 float helpLeft=hud::ui::brief,noticeLeft=0;
 wstring notice;
 void toast(const wchar_t* s){notice=s;noticeLeft=hud::ui::noticeTime;}
@@ -36,10 +37,10 @@ bool keyboard=true,tall=false;
 float W=1600,H=900,scale=1,mouseX=-1,mouseY=-1,clockUI=0;
 constexpr int coverSpots[]={0,14,6};
 constexpr int covers=sizeof(coverSpots)/sizeof(*coverSpots);
-constexpr int minusSens=22,addSens=23;
-constexpr int settingCount=8;
+enum Setting { QualityRow, WindowRow, SyncRow, PerformanceRow, CameraRow, InterfaceRow, SoundRow,
+               SensitivityRow, settingCount, minusSens, addSens, resetSens, slideSens, numberSens, valScale, csScale };
+bool draggingSensitivity=false;
 int pauseItems(){return online::room.live()?8:7;}
-constexpr int optionKeys[]={ 'P',VK_F11,'T','G','V','H','N',VK_ADD };
 bool onCover(){return mode==Mode::Entry||isSetup(mode)||(mode!=Mode::Walk&&mode!=Mode::Pause&&parent==Mode::Entry);}
 #include "ui_paint.h"
 void viewport(int w,int h){
@@ -110,7 +111,7 @@ const wchar_t* location(){
 #include "ui_walk.h"
 void draw(int w,int h){
  hover=-1;
- if(mode==Mode::Walk&&hideHud&&!compose::typing)return;
+ if(mode==Mode::Walk&&hideHud&&!compose::typing&&!showPerf)return;
  viewport(w,h);
  glViewport(0,0,w,h);
  glUseProgram(0);glBindVertexArray(0);glActiveTexture(GL_TEXTURE0);glDisable(GL_TEXTURE_2D);glDisable(GL_DEPTH_TEST);

@@ -24,6 +24,7 @@ u.GetForegroundWindow.restype=wt.HWND
 u.GetWindowTextW.argtypes=[wt.HWND,wt.LPWSTR,c.c_int]
 u.WaitForInputIdle.argtypes=[wt.HANDLE,wt.DWORD]
 u.SetWindowPos.argtypes=[wt.HWND,wt.HWND,c.c_int,c.c_int,c.c_int,c.c_int,wt.UINT]
+u.GetWindowLongW.argtypes=[wt.HWND,c.c_int]
 u.GetWindowRect.argtypes=[wt.HWND,c.POINTER(wt.RECT)]
 u.GetClientRect.argtypes=[wt.HWND,c.POINTER(wt.RECT)]
 u.SetThreadDpiAwarenessContext.argtypes=[wt.HANDLE]
@@ -88,8 +89,8 @@ def move_pointer(client,u,v):
     time.sleep(.09)
     check_hidden()
     return point
-def start_by_click(client):
-    point=move_pointer(client,.5,.5)
+def click(client,u,v):
+    point=move_pointer(client,u,v)
     post(WM_LBUTTONDOWN,MK_LBUTTON,point)
     time.sleep(.06)
     post(WM_LBUTTONUP,0,point)
@@ -145,10 +146,42 @@ def normal_chat(state):
         assert take(b'W')[1]==2
         j=take(b'J')
         assert j[1:3]==bytes([1,3]) and j[3:].decode()=='花园同学'
+        # Exercise the regular message pump and TranslateMessage. A stray number
+        # shortcut would teleport, and a stray V would change the network pose.
+        client=resize(1280,760)
+        w,height=client
+        scale=min(w/1080,height/760,max(1,min(height/900,w/1440)))
+        def settings_click(dx,dy):
+            click(client,.5+dx*scale/w,.5+dy*scale/height)
+        def pose():
+            frame=take(b'S')
+            assert len(frame)==29 and frame[1]==1
+            from room import POSE
+            return POSE.unpack(frame[2:])
+        before=pose()
+        assert before[-1]&2
+        navigate('O')
+        settings_click(292,250)  # decimal input
+        navigate('0',0xbe,'3','5',13)
+        settings_click(0,22)  # third-person row
+        navigate(ESC)
+        for _ in range(8):
+            view=pose()
+            if not view[-1]&2:break
+        assert not view[-1]&2
+        navigate('V',0x7a,'G','P','H','N',0x77)
+        view=pose()
+        assert not view[-1]&2 and view[:2]==before[:2]
+        assert u.GetWindowLongW(h,-16)&0x00c00000  # F11 did not remove the window caption
+        print('menu-only camera and regular numeric entry passed')
         navigate('T')
         for ch in '广场见！':post(0x102,ord(ch))
         navigate(13)
         assert take(b'T')==b'T'+bytes([1])+'广场见！'.encode()
+        navigate(13)
+        for ch in '回车聊天':post(0x102,ord(ch))
+        navigate(13)
+        assert take(b'T')==b'T'+bytes([1])+'回车聊天'.encode()
         navigate(ESC,35,UP,13)
         assert take(b'L')==b'L'+bytes([1])
         print('regular name, skin, local room, Unicode chat and leave passed')
@@ -177,7 +210,7 @@ with isolated() as (env,state):
         navigate(DOWN,UP,ESC,'O',DOWN,UP)
         client=resize(1280,760)
         navigate(ESC,'I',ESC)
-        start_by_click(client)
+        click(client,.5,.5)
         navigate(13,ESC)
         sweep_pause(client)
         navigate(ESC)

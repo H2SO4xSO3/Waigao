@@ -21,6 +21,13 @@ __pycache__/
 !/outputs/外高/联机截图/四个新角色.png
 !/outputs/外高/联机截图/四个新角色侧面.png
 
+!/outputs/外高/界面截图/
+/outputs/外高/界面截图/*
+!/outputs/外高/界面截图/07 游戏设置.png
+!/outputs/外高/界面截图/08 操作指南.png
+!/outputs/外高/界面截图/13 输入灵敏度.png
+!/outputs/外高/界面截图/14 切换标尺.png
+
 # Machine-local room data must never be committed.
 room-v1.txt
 server.lock

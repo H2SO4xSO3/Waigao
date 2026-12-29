@@ -138,7 +138,7 @@ void key(const wstring& s,float x,float y,float w=keyWidth,bool dark=false,float
  rounded(b.grow(-hair),rSmall-hair,dark?deep:paper,dark?.9f*a:a);
  text(s,x,y,tiny,dark?white:ink,true,.5f,a);
 }
-enum class Glyph {Play,Map,Tune,Book,Exit,Pin,Back,Forward,Reset,Close,Pause,Eye,Sound,Monitor,Key,Minus,Plus,Check,Person,Group,Copy,Home};
+enum class Glyph {Play,Map,Tune,Book,Exit,Pin,Back,Forward,Reset,Close,Pause,Eye,Sound,Monitor,Key,Minus,Plus,Check,Person,Group,Copy,Home,Landscape,Sync,Chart,Hud,Mouse,Pencil};
 void iconAt(Glyph g,float x,float y,float size,u32 c,float a=1){
  glPushMatrix();glTranslatef(x,y,0);glScalef(size/24,size/24,1);
  auto draw=[&](std::initializer_list<V> pts){path(pts,c,pen,a);};
@@ -162,6 +162,15 @@ void iconAt(Glyph g,float x,float y,float size,u32 c,float a=1){
  case Glyph::Pause:for(float x:{-6.f,2.f})rounded({x,-8,4,16},1,c,a);break;
  case Glyph::Eye:draw({{-11,0},{-5,-5},{0,-6},{5,-5},{11,0},{5,5},{0,6},{-5,5},{-11,0}});ringAt(0,0,2.5f);break;
  case Glyph::Sound:draw({{-10,-3},{-6,-3},{0,-8},{0,8},{-6,3},{-10,3},{-10,-4}});draw({{4,-4},{6,0},{4,4}});draw({{7,-7},{10,0},{7,7}});break;
+ case Glyph::Landscape:draw({{-10,8},{-3,-6},{4,8},{-11,8}});draw({{1,2},{5,-3},{11,8},{4,8}});ringAt(6,-7,2);break;
+ case Glyph::Sync:draw({{-9,-2},{-6,-6},{-2,-8},{2,-8},{6,-6},{9,-2},{9,-9}});draw({{9,-2},{2,-2}});
+  draw({{9,2},{6,6},{2,8},{-2,8},{-6,6},{-9,2},{-9,9}});draw({{-9,2},{-2,2}});break;
+ case Glyph::Chart:draw({{-10,-9},{-10,8},{11,8}});draw({{-7,3},{-2,-3},{3,0},{10,-8}});break;
+ case Glyph::Hud:for(float i:{-1.f,1.f})for(float j:{-1.f,1.f})draw({{i*4,j*8},{i*10,j*8},{i*10,j*2}});
+  ringAt(0,0,3);break;
+ case Glyph::Pencil:draw({{-9,9},{-8,4},{5,-9},{9,-5},{-4,8},{-9,9}});draw({{2,-6},{6,-2}});break;
+ case Glyph::Mouse:draw({{-7,3},{-7,-3},{-6,-7},{-3,-10},{3,-10},{6,-7},{7,-3},{7,3},{6,7},{3,10},{-3,10},{-6,7},{-7,3}});
+  draw({{0,-6},{0,-1}});break;
  case Glyph::Monitor:draw({{-10,-8},{10,-8},{10,5},{-10,5},{-10,-9}});draw({{0,5},{0,9}});draw({{-6,9},{6,9}});break;
  case Glyph::Key:draw({{-11,-7},{11,-7},{11,7},{-11,7},{-11,-8}});draw({{-5,3},{5,3}});for(int j=-1;j<=1;j++)draw({{j*5.f-1,-2},{j*5.f+1,-2}});break;
  case Glyph::Plus:draw({{0,-6},{0,6}});[[fallthrough]];

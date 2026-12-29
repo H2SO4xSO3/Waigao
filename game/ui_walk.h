@@ -98,7 +98,7 @@ Box locationBox(){
  return {edge+2*hudMapR+miniLocGap,H-edge-miniLocH,w,miniLocH};
 }
 void walkOverlay(){
- if(hideHud){chatLog();return;}
+ if(hideHud){if(compose::typing)chatLog();if(showPerf)meter();return;}
  heads();
  mini();
  auto loc=locationBox();

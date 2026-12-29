@@ -10,7 +10,7 @@ void lobby(Mode page){
 }
 void returnTitle(){
  photo.close();online::room.leave();
- localSkin=0;firstPerson=true;snapNext=true;noticeLeft=0;
+ localSkin=0;snapNext=true;noticeLeft=0;
  compose::chat.clear();lobby(Mode::Entry);
 }
 void backSetup(){
@@ -144,7 +144,7 @@ void arrive(){
   player.renderZ=player.groundZ=player.p.z=terrain.floorZ(player.p,player.p.z+.3f,&player.surface);
   player.facing=player.yaw=std::remainder(player.yaw+Pi+atan2f(dx,dy),Tau);
  }
- firstPerson=true;hideHud=false;noticeLeft=0;snapNext=true;
+ noticeLeft=0;snapNext=true;
  changeMode(active&&!minimized?Mode::Walk:Mode::Pause);
 }
 void pollOnline(){
@@ -153,7 +153,7 @@ void pollOnline(){
  auto was=room.state;room.poll();
  if(room.state==State::Lost){
   auto reason=room.error;bool name=room.rename;
-  room.leave();photo.close();localSkin=0;firstPerson=true;compose::chat.clear();
+  room.leave();photo.close();localSkin=0;compose::chat.clear();
   lobby(name?Mode::Name:Mode::Room);compose::message(reason,6.);
   if(name){auto& f=compose::nickname;f.move(0);f.move(f.value.size(),true);}
  }else if(room.live()){

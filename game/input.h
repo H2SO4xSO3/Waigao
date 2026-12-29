@@ -24,10 +24,28 @@ void lockPointer(bool capture){
  ClipCursor(&rc);
  SetCursorPos((rc.left+rc.right)/2,(rc.top+rc.bottom)/2);
 }
+void endSensitivityDrag(){
+ if(!hud::draggingSensitivity)return;
+ hud::draggingSensitivity=false;
+ if(GetCapture()==window)ReleaseCapture();
+}
+// Keep the point grabbed on the knob under the cursor, even in small windows.
+void updateSensitivity(bool begin=false){
+ using namespace hud;
+ static float offset=0;
+ auto rail=SettingsLayout{}.rail();
+ if(begin){
+  float gap=mouseX-(rail.x+rail.w*sensitivity.fraction());
+  offset=fabsf(gap)<=thumbR?gap:0.f;
+ }
+ sensitivity.slide(mouseX<=rail.x?0.f:mouseX>=rail.end()?1.f:(mouseX-rail.x-offset)/rail.w);
+}
 void changeMode(Mode to){
+ endSensitivityDrag();
+ if(sensitivity.editing)sensitivity.finish(false);
  if(auto field=editField())field->preedit.clear();
  if(compose::typing){compose::typing=false;compose::chat.clear();compose::scroll=0;}
- mode=to;syncEditor();pendingJump=false;hud::keyboard=true;hud::focus=0;
+ mode=to;syncEditor();pendingJump=false;hud::keyboard=true;hud::focus=to==Mode::Settings?-1:0;
  if(to==Mode::Pause)hud::clearPauseSelection();
  if(to==Mode::Walk||to==Mode::Entry||to==Mode::Pause)hud::parent=to;
  hud::viewport(width,height);
@@ -35,16 +53,18 @@ void changeMode(Mode to){
  lockPointer(mode==Mode::Walk);
 }
 void fullscreen(){
- if(testing)return;
+ // Preserve hidden test windows while exercising the same Win32 mode change.
+ auto visible=GetWindowLongPtrW(window,GWL_STYLE)&WS_VISIBLE;
  bool wasLocked=locked;lockPointer(false);
  if(!full){
   GetWindowPlacement(window,&placement);
+  if(!visible)placement.showCmd=SW_HIDE;
   MONITORINFO mi={sizeof(mi)};GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&mi);
   RECT r=mi.rcMonitor;full=true;
-  SetWindowLongPtrW(window,GWL_STYLE,WS_POPUP|WS_VISIBLE);
-  SetWindowPos(window,HWND_TOP,r.left,r.top,r.right-r.left,r.bottom-r.top,SWP_FRAMECHANGED|SWP_SHOWWINDOW);
+  SetWindowLongPtrW(window,GWL_STYLE,WS_POPUP|visible);
+  SetWindowPos(window,HWND_TOP,r.left,r.top,r.right-r.left,r.bottom-r.top,SWP_FRAMECHANGED|SWP_NOACTIVATE);
  }else{
-  full=false;SetWindowLongPtrW(window,GWL_STYLE,WS_OVERLAPPEDWINDOW|WS_VISIBLE);
+  full=false;SetWindowLongPtrW(window,GWL_STYLE,WS_OVERLAPPEDWINDOW|visible);
   SetWindowPlacement(window,&placement);
   SetWindowPos(window,nullptr,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_FRAMECHANGED);
  }
@@ -68,6 +88,7 @@ struct Photograph {
   snapNext=true;toast(localSkin?L"角色正面   ·   C  返回":L"奶蛙正面   ·   B  摆姿势   C  返回");
  }
 } photo;
+bool cameraPreference(){return photo.active?photo.wasFirst:firstPerson;}
 void teleport(int n){
  photo.close();
  player.warp(n);snapNext=true;
@@ -75,8 +96,8 @@ void teleport(int n){
 }
 void look(int dx,int dy){
  if(mode!=Mode::Walk||compose::typing)return;
- player.yaw=std::remainder(player.yaw+std::clamp(dx,-4096,4096)*sensitivity,Tau);
- player.pitch=std::clamp(player.pitch+std::clamp(dy,-4096,4096)*sensitivity,-1.48f,1.48f);
+ player.yaw=std::remainder(player.yaw+std::clamp(dx,-4096,4096)*sensitivity.turn,Tau);
+ player.pitch=std::clamp(player.pitch+std::clamp(dy,-4096,4096)*sensitivity.turn,-1.48f,1.48f);
 }
 void click(int action);
 void openPage(Mode to){
@@ -91,10 +112,42 @@ void startWalk(){
  changeMode(Mode::Walk);
 }
 #include "online_input.h"
-void changeQuality(bool reverse=false){
- int index=(int(quality)+(reverse?1:2))%3;
- scene.setQuality(Quality(index));
- toast((wstring(L"画质　")+profileName()).c_str());
+// Only pointer actions on the settings page can change preferences.
+void adjustSetting(int action){
+ using namespace hud;
+ if(mode!=Mode::Settings)return;
+ switch(action){
+ case QualityRow:scene.setQuality(Quality((int(quality)+2)%3));break;
+ case WindowRow:fullscreen();break;
+ case SyncRow:
+  if(swapInterval&&swapInterval(syncOn?0:1))syncOn=!syncOn;
+  else toast(L"垂直同步由驱动控制");
+  break;
+ case PerformanceRow:
+  showPerf=!showPerf;frameSample(0.f);averageMs=tailMs=0;break;
+ case CameraRow:photo.close();firstPerson=!firstPerson;snapNext=true;break;
+ case InterfaceRow:hideHud=!hideHud;break;
+ case SoundRow:muted=!muted;break;
+ case minusSens:sensitivity.set(sensitivity.milli()-1);break;
+ case addSens:sensitivity.set(sensitivity.milli()+1);break;
+ case resetSens:sensitivity.turn=MouseSensitivity::original;break;
+ case valScale:case csScale:sensitivity.cs2=action==csScale;break;
+ case numberSens:
+  if(sensitivity.editing)placeCaret(sensitivity.draft,SettingsLayout{}.input(),item);
+  else sensitivity.begin();
+  break;
+ case slideSens:
+  draggingSensitivity=true;
+  if(!testing)SetCapture(window);
+  updateSensitivity(true);break;
+ case settingCount:backPage();break;
+ }
+}
+void editSensitivity(int k,bool repeat){
+ if(k==VK_ESCAPE||k==VK_RETURN){
+  if(!repeat)sensitivity.finish(k==VK_RETURN);
+ }else if(k=='V'&&down[VK_CONTROL])sensitivity.insert(compose::trim(compose::paste(window)));
+ else sensitivity.draft.key(window,k,down[VK_CONTROL],down[VK_SHIFT]);
 }
 bool navigate(int k){
  using namespace hud;
@@ -113,32 +166,28 @@ bool navigate(int k){
   else backPage();
   return true;
  }
+ // O and Esc can leave settings. No key activates the hovered control.
+ if(mode==Mode::Settings)return k!='O';
  bool confirm=k==VK_RETURN||k==VK_SPACE;
  if(!confirm&&k!=VK_UP&&k!=VK_DOWN&&k!=VK_LEFT&&k!=VK_RIGHT&&k!=VK_TAB&&k!=VK_HOME&&k!=VK_END)return false;
  if(!keyboard&&mode==Mode::Pause)hover=MenuLayout{}.hoveredRow();
  else if(!keyboard&&hover<0)hud::draw(width,height);
- int count=mode==Mode::Map?nSpots+1:mode==Mode::Settings?settingCount+1:mode==Mode::Guide?1:
+ int count=mode==Mode::Map?nSpots+1:mode==Mode::Guide?1:
            pauseItems();
  if(!keyboard){
   if(hover>=0&&hover<count)focus=hover;
-  else if(hover==minusSens||hover==addSens)focus=settingCount-1;
   else if(mode==Mode::Pause)focus=-1;
  }
- int chosen=(!keyboard&&(hover==minusSens||hover==addSens))?hover:focus;
  // A pointer passing over Quit must not accidentally close the game on the first Enter.
  bool armQuit=confirm&&!keyboard&&mode==Mode::Pause&&focus==count-1;
  keyboard=true;hover=-1;
- if(confirm){if(!armQuit)click(chosen);return true;}
+ if(confirm){if(!armQuit)click(focus);return true;}
  int dir=(k==VK_UP||k==VK_LEFT||(k==VK_TAB&&down[VK_SHIFT]))?-1:1;
  if(focus<0&&k!=VK_HOME&&k!=VK_END)focus=dir>0?0:count-1;
  else if(k==VK_HOME)focus=0;
  else if(k==VK_END)focus=count-1;
  else if(k==VK_LEFT||k==VK_RIGHT){
-  if(mode==Mode::Settings&&focus<settingCount){
-   if(focus==7)click(dir<0?minusSens:addSens);
-   else if(focus==0)changeQuality(dir<0);
-   else click(focus);
-  }else if(mode==Mode::Map&&focus<nSpots){
+  if(mode==Mode::Map&&focus<nSpots){
    focus=focus>=10?focus-10:min(nSpots-1,focus+10);
   }else focus=(focus+dir+count)%count;
  }else if(hud::tall&&mode==Mode::Pause&&k!=VK_TAB){
@@ -161,17 +210,11 @@ void handleKey(int k){
   if(mode==dest)backPage();else openPage(dest);
   return;
  }
- if(k==VK_F11){fullscreen();return;}
  if(k>=VK_F1&&k<=VK_F7){teleport(10+k-VK_F1);return;}
  if(k=='0'||k==VK_NUMPAD0){teleport(9);return;}
  if(k>='1'&&k<='9'){teleport(k-'1');return;}
  if(k>=VK_NUMPAD1&&k<=VK_NUMPAD9){teleport(k-VK_NUMPAD1);return;}
  if(k=='R'){teleport(player.last);return;}
- if(k=='V'){
-  if(photo.active){photo.close();firstPerson=true;toast(L"第一人称");return;}
-  firstPerson=!firstPerson;snapNext=true;
-  toast(firstPerson?L"第一人称":L"第三人称");return;
- }
  if(k=='C'&&mode==Mode::Walk){
   if(photo.active)photo.close();else photo.open();
   return;
@@ -180,27 +223,15 @@ void handleKey(int k){
   if(firstPerson)photo.open();
   player.poseTime=player.poseTime>0?0:2.64f;return;
  }
- if(k=='P'){changeQuality();return;}
- if(k=='G'){
-  showPerf=!showPerf;if(showPerf)hideHud=false;
-  frameSample(0.f);averageMs=tailMs=0;
-  return;
- }
- if((k=='T'&&!online::room.live())||k==VK_F8){
-  if(!swapInterval||(!testing&&!swapInterval(syncOn?0:1))){toast(L"垂直同步由驱动控制");return;}
-  syncOn=!syncOn;toast(syncOn?L"垂直同步已开启":L"垂直同步已关闭");return;
- }
- if(k=='H'){hideHud=!hideHud;return;}
- if(k=='N'){muted=!muted;toast(muted?L"脚步声已关":L"脚步声已开");return;}
- if(k==VK_OEM_MINUS||k==VK_OEM_PLUS||k==VK_ADD||k==VK_SUBTRACT){
-  sensitivity=std::clamp(sensitivity*((k==VK_ADD||k==VK_OEM_PLUS)?1.125f:1.f/1.125f),.00035f,.006f);
-  toast((L"鼠标灵敏度  "+std::to_wstring(int(sensitivity*100/.00185f+.5f))+L"%").c_str());return;
- }
  if((mode==Mode::Pause||mode==Mode::Entry)&&k=='Q'){done=true;return;}
  if(mode==Mode::Walk&&k==VK_SPACE)pendingJump=true;
 }
 void click(int action){
  using namespace hud;
+ if(sensitivity.editing&&action!=numberSens){
+  // A click elsewhere applies a valid edit. Invalid drafts never change the turn rate.
+  if(!sensitivity.finish(action!=resetSens))sensitivity.finish(false);
+ }
  if(action<0)return;
  if(isSetup(mode))setupAction(action);
  else if(mode==Mode::Pause){
@@ -212,24 +243,22 @@ void click(int action){
  }else if(mode==Mode::Map){
   if(action<nSpots)teleport(action);
   else if(action==nSpots)backPage();
- }else if(mode==Mode::Settings){
-  if(action==settingCount)backPage();
-  else if(action==minusSens||action==addSens)handleKey(action==minusSens?VK_SUBTRACT:VK_ADD);
-  else if(action<settingCount)handleKey(action==2&&online::room.live()?VK_F8:optionKeys[action]);
- }else if(mode==Mode::Guide)backPage();
+ }else if(mode==Mode::Settings)adjustSetting(action);
+ else if(mode==Mode::Guide)backPage();
 }
 void cursorUI(int x,int y){
  hud::viewport(width,height);hud::pointer(x,y);
 }
 LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
  switch(msg){
- case WM_CLOSE:done=true;lockPointer(false);return 0;
+ case WM_CLOSE:endSensitivityDrag();done=true;lockPointer(false);return 0;
  case WM_ERASEBKGND:return 1;
  case WM_GETMINMAXINFO:
   ((MINMAXINFO*)lp)->ptMinTrackSize={hud::ui::minOuterW,hud::ui::minOuterH};return 0;
  case WM_ACTIVATEAPP:
   active=wp!=0;
   if(ready&&!active){
+   endSensitivityDrag();
    memset(down,0,sizeof down);pendingJump=false;
    hud::mouseX=hud::mouseY=-1;hud::hover=-1;hud::keyboard=true;
    if(mode==Mode::Walk)changeMode(Mode::Pause);
@@ -238,9 +267,11 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
   }
   return 0;
  case WM_KILLFOCUS:
+  endSensitivityDrag();
   if(ready&&!testing&&mode==Mode::Walk)changeMode(Mode::Pause);
   lockPointer(false);return 0;
  case WM_SIZE:
+  endSensitivityDrag();
   minimized=wp==SIZE_MINIMIZED;
   if(!testing&&!minimized&&LOWORD(lp)>0&&HIWORD(lp)>0){width=LOWORD(lp);height=HIWORD(lp);}
   if(ready&&!minimized){hud::viewport(width,height);hud::hover=-1;hud::keyboard=true;if(mode==Mode::Pause)hud::clearPauseSelection();}
@@ -249,6 +280,9 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
  case WM_MOVE:if(locked)lockPointer(true);break;
  case WM_SETCURSOR:
   if(locked&&LOWORD(lp)==HTCLIENT){SetCursor(nullptr);return TRUE;}
+  if(ready&&LOWORD(lp)==HTCLIENT&&mode==Mode::Settings&&hud::hover==hud::numberSens){
+   SetCursor(LoadCursorW(nullptr,IDC_IBEAM));return TRUE;
+  }
   if(ready&&LOWORD(lp)==HTCLIENT&&hud::hover>=0){SetCursor(LoadCursorW(nullptr,IDC_HAND));return TRUE;}
   break;
  case WM_INPUT:
@@ -266,18 +300,30 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
  case WM_IME_COMPOSITION:if(ready&&editField()){composeIME(w,lp);return 0;}break;
  case WM_IME_ENDCOMPOSITION:if(auto field=editField())field->preedit.clear();break;
  case WM_CHAR:case WM_IME_CHAR:
-  if(ready&&editField()&&wp>=32&&wp<=0xffff)editField()->character(wchar_t(wp));
+  if(ready&&wp>=32&&wp<=0xffff){
+   if(sensitivity.editing)sensitivity.insert(wstring(1,wchar_t(wp)));
+   else if(auto field=editField())field->character(wchar_t(wp));
+  }
   return 0;
  case WM_KEYDOWN:
   if(ready&&wp<256){
    bool repeat=(lp&(1L<<30))!=0;
    down[wp]=true;
-   if(editField())editKey((int)wp,repeat);
+   if(sensitivity.editing)editSensitivity((int)wp,repeat);
+   else if(editField())editKey((int)wp,repeat);
    else if(!repeat)handleKey((int)wp);
   }
   return 0;
  case WM_KEYUP:if(wp<256)down[wp]=false;return 0;
+ case WM_CANCELMODE:endSensitivityDrag();break;
+ case WM_CAPTURECHANGED:hud::draggingSensitivity=false;break;
+ case WM_LBUTTONUP:
+  if(hud::draggingSensitivity){
+   cursorUI(GET_X_LPARAM(lp),GET_Y_LPARAM(lp));updateSensitivity();endSensitivityDrag();
+  }
+  return 0;
  case WM_MOUSELEAVE:
+  if(hud::draggingSensitivity)return 0;
   if(mode==Mode::Pause)hud::clearPauseSelection();
   else if(!hud::keyboard){hud::mouseX=hud::mouseY=-1;hud::hover=-1;}
   return 0;
@@ -285,6 +331,10 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
   if(ready&&active&&mode!=Mode::Walk){
    TRACKMOUSEEVENT tracking{sizeof(tracking),TME_LEAVE,w,0};TrackMouseEvent(&tracking);
    int x=GET_X_LPARAM(lp),y=GET_Y_LPARAM(lp);
+   if(hud::draggingSensitivity){
+    if(!(wp&MK_LBUTTON)){endSensitivityDrag();return 0;}
+    cursorUI(x,y);updateSensitivity();return 0;
+   }
    if(fabsf(hud::mouseX*hud::scale-x)>.5f||fabsf(hud::mouseY*hud::scale-y)>.5f){cursorUI(x,y);hud::hover=-1;}
   }
   break;
@@ -312,6 +362,7 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
   }
   return 0;
  case WM_ENTERSIZEMOVE:
+  endSensitivityDrag();
   if(ready&&mode==Mode::Walk)changeMode(Mode::Pause);
   return 0;
  }
@@ -366,7 +417,7 @@ void play(){
   MSG msg;
   while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){
    if(msg.message==WM_QUIT){done=true;break;}
-   if(msg.message!=WM_KEYDOWN||editField())TranslateMessage(&msg);
+   if(msg.message!=WM_KEYDOWN||editField()||sensitivity.editing)TranslateMessage(&msg);
    DispatchMessageW(&msg);
   }
   if(done)break;

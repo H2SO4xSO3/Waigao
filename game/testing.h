@@ -1,5 +1,40 @@
 #pragma once
 // Exercise the real event handler without moving the user's desktop cursor.
+void testTap(int k){
+ SendMessageW(window,WM_KEYDOWN,k,0);SendMessageW(window,WM_KEYUP,k,0);
+}
+void testClick(hud::Box b){
+ auto pt=MAKELPARAM(lroundf(b.cx()*hud::scale),lroundf(b.cy()*hud::scale));
+ SendMessageW(window,WM_LBUTTONDOWN,MK_LBUTTON,pt);
+ SendMessageW(window,WM_LBUTTONUP,0,pt);
+}
+void testSetting(hud::Setting row){
+ testTap('O');testClick(hud::SettingsLayout{}.setting(row));testTap(VK_ESCAPE);
+}
+void verifySettingsKeys(){
+ auto q=quality;auto current=mode;
+ bool wasFull=full,sync=syncOn,perf=showPerf,first=firstPerson,hidden=hideHud,silent=muted;
+ float speed=sensitivity.turn;bool cs2=sensitivity.cs2;
+ const int oldKeys[]={'P',VK_F11,'T',VK_F8,'G','V','H','N',VK_OEM_MINUS,VK_OEM_PLUS,VK_SUBTRACT,VK_ADD};
+ auto unchanged=[&](){
+  return current==mode&&quality==q&&full==wasFull&&syncOn==sync&&showPerf==perf&&firstPerson==first&&
+         hideHud==hidden&&muted==silent&&sensitivity.turn==speed&&sensitivity.cs2==cs2;
+ };
+ for(int k:oldKeys){
+  bool chat=k=='T'&&online::room.live()&&current==Mode::Walk&&!compose::typing;
+  testTap(k);
+  check(unchanged(),"former settings key leaves all preferences unchanged");
+  if(chat){
+   check(compose::typing,"multiplayer T opens chat without toggling sync");
+   if(compose::typing)testTap(VK_ESCAPE);
+  }
+ }
+ if(current==Mode::Settings){
+  for(int k:{VK_UP,VK_DOWN,VK_LEFT,VK_RIGHT,VK_TAB,VK_HOME,VK_END,VK_RETURN,VK_SPACE}){
+   testTap(k);check(unchanged()&&hud::focus<0,"settings ignore keyboard activation and navigation");
+  }
+ }
+}
 void controlCheck(){
  ready=true;active=true;firstPerson=true;
  auto downKey=[](int key){SendMessageW(window,WM_KEYDOWN,key,0);};
@@ -43,7 +78,7 @@ void controlCheck(){
   tap('M');mapClick(i,true);check(mode==Mode::Walk&&player.last==i,"map pin destination");
  }
  tap('M');mapClick(nSpots);check(player.last==nSpots-1&&mode==Mode::Walk,"close map keeps position");
- tap('V');check(!firstPerson,"switch to chase camera");tap('V');
+ testSetting(hud::CameraRow);check(!firstPerson,"switch to chase camera");testSetting(hud::CameraRow);
  check(firstPerson,"return to first person");
  tap(VK_ESCAPE);check(mode==Mode::Pause,"open pause menu");
  tap(VK_ESCAPE);check(mode==Mode::Walk,"resume");
@@ -53,7 +88,7 @@ void controlCheck(){
  tap(VK_ESCAPE);tap('1');
  SendMessageW(window,WM_MOUSEWHEEL,MAKEWPARAM(0,WHEEL_DELTA),0);
  check(fieldOfView==68.f,"wheel zoom");fieldOfView=71.f;
- tap('H');check(hideHud,"clean view");tap('H');
+ testSetting(hud::InterfaceRow);check(hideHud,"clean view");testSetting(hud::InterfaceRow);
  {
   Player a=player;a.phase=Tau-.043f;a.zoomRun=.12f;
   Player b=a;b.p.x+=.044f;b.phase=.025f;b.yaw+=.185f;b.zoomRun=.15f;b.grounded=false;
@@ -62,22 +97,33 @@ void controlCheck(){
         fabsf(delta(q.phase,Tau)-.009f)<.0001f && q.yaw==b.yaw && !q.grounded,
         "mid-frame interpolation, immediate view angles and phase wrap");
  }
- tap('G');check(showPerf,"frame statistics on");
+ testSetting(hud::PerformanceRow);check(showPerf,"frame statistics on");
  for(int j=0;j<100;j++)frameSample(j%10==0?.008f:.0048f);
  check(averageMs>5&&averageMs<5.3f&&fabsf(tailMs-8.f)<.0003f,"frame time and p95 display calculation");
  render(.01f,true);size_t warm=hud::cache.size();
  for(int j=0;j<112;j++)frameSample(.00432f);
  render(.01f,true);check(warm==hud::cache.size(),"frame time digit changes share existing HUD textures");
- tap('G');
+ testSetting(hud::PerformanceRow);
  check(!showPerf,"frame statistics off");
- tap('T');tap('T');check(syncOn,"presentation mode cycle");
+ verifySettingsKeys();
+ if(swapInterval){
+  testSetting(hud::SyncRow);check(!syncOn,"disable sync by clicking the menu");
+  testSetting(hud::SyncRow);check(syncOn,"restore sync by clicking the menu");
+ }
+ RECT before{},after{};GetClientRect(window,&before);
+ testSetting(hud::WindowRow);
+ check(full&&!IsWindowVisible(window)&&(GetWindowLongPtrW(window,GWL_STYLE)&WS_POPUP),"fullscreen menu action on hidden window");
+ testSetting(hud::WindowRow);GetClientRect(window,&after);
+ check(!full&&!IsWindowVisible(window)&&EqualRect(&before,&after)&&
+       (GetWindowLongPtrW(window,GWL_STYLE)&WS_CAPTION),"restore window size and border");
+
  Quality orig=quality;
  for(int j=0;j<3;j++){
-  tap('P');render(.01f,true);
+  testSetting(hud::QualityRow);render(.01f,true);
   check(scene.screen.w>0&&scene.screen.h>0&&glGetError()==GL_NO_ERROR,"quality switch and target resolve");
  }
  check(quality==orig,"restore original quality");
- tap('N');check(muted,"mute");tap('N');
+ testSetting(hud::SoundRow);check(muted,"mute");testSetting(hud::SoundRow);
  tap('2');downKey('D');advance(96);upKey('D');tap('R');
  check((player.p-spots[1].spawn).len()<.1f,"return to last destination");
  tap('1');

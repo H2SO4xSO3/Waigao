@@ -92,6 +92,9 @@ void pages(){
 }
 void onlineCheck(bool remote){
  begin();pages();
+ testSetting(CameraRow);testSetting(InterfaceRow);
+ tap('O');testClick(SettingsLayout{}.adjust(true));tap('O');
+ float chosenSpeed=sensitivity.turn;
  choose(L"林小满",3);
  auto here=online::localHost.here,link=remote?online::localHost.publicLink:here;
  check(here.valid()&&link.valid(),"test server available");
@@ -100,6 +103,16 @@ void onlineCheck(bool remote){
  bool joined=wait([]{return room.live();});
  check(joined&&localSkin==3&&mode==Mode::Walk,"joined from local game menu");
  if(!joined)return;
+ check(!firstPerson&&hideHud&&sensitivity.turn==chosenSpeed&&chosenSpeed>MouseSensitivity::original,"room retains camera, HUD and sensitivity choices");
+ testSetting(CameraRow);testSetting(InterfaceRow);
+ tap('O');testClick(SettingsLayout{}.reset());tap(VK_ESCAPE);
+ verifySettingsKeys();
+ tap('O');verifySettingsKeys();tap(VK_ESCAPE);
+ if(swapInterval){
+  testSetting(SyncRow);check(!syncOn,"multiplayer can disable sync in settings");
+  tap('T');check(compose::typing&&!syncOn,"chat preserves disabled sync");tap(VK_ESCAPE);
+  testSetting(SyncRow);check(syncOn,"multiplayer restores sync in settings");
+ }
  online::Room peer;
  peer.join(link,L"云朵",2);
  bool two=wait([&]{return peer.live()&&room.count()==2&&peer.people[room.me].visible;},16,&peer);
@@ -113,11 +126,12 @@ void onlineCheck(bool remote){
  check(wait([&]{return room.people[peer.me].visible;},6,&peer),"received friend on map");
  frame(861);
  check(scene.heads.size()==1&&scene.heads[0].id==peer.me,"first person friend name tag");
- tap('V');frame(862);
+ testSetting(CameraRow);frame(862);
  check(scene.heads.size()==2,"third person both names");
  tap('B');check(player.poseTime==0&&!photo.active,"new avatar omits pose");
  tap('T');
- check(compose::typing&&editField()==&compose::chat,"T opens chat");
+ check(compose::typing&&editField()==&compose::chat&&syncOn,"T opens chat and preserves enabled sync");
+ verifySettingsKeys();
  for(int k:{87,77,67,72,84,86,81,49,32})tap(k);
  for(int i=0;i<12;i++)walkTick(1.f/120);
  check(mode==Mode::Walk&&!done&&!pendingJump&&!firstPerson&&player.grounded&&(player.p-initial).xy().len()<.01f,
@@ -127,7 +141,7 @@ void onlineCheck(bool remote){
  check(!compose::typing&&wait([&]{return got(peer,room.me,L"去田径场吗？")&&got(room,room.me,L"去田径场吗？");},8,&peer),"chat sent and echoed");
  peer.chat(L"好呀，在卓越广场等我！");
  check(wait([&]{return got(room,peer.me,L"好呀，在卓越广场等我！");},8,&peer),"incoming chat");
- frame(863);tap(VK_RETURN);type(L"我就在你旁边");frame(864);
+ frame(863);tap(VK_RETURN);check(compose::typing&&syncOn,"Enter also opens chat with no settings change");type(L"我就在你旁边");frame(864);
  if(online::localHost.publicLink.valid()){
   compose::testClipboard=online::localHost.publicLink.encode();
   auto before=compose::chat.value;
@@ -202,7 +216,7 @@ void duo(bool visitor){
   key('A',false);pollOnline();
   check((player.p-p).len()>.6f,"native guest moved");
   check(wait([&]{return got(room,other,L"看见你了");}),"host confirms movement");
-  tap('V');frame(892);tap('M');frame(893);
+  testSetting(CameraRow);frame(892);tap('M');frame(893);
   tap(VK_ESCAPE);tap(VK_ESCAPE);press(MenuLayout{}.buttonAt(6));
  }else{
   check(wait([&]{return got(room,other,L"到啦，你在哪儿？");}),"duo receives guest chat");
@@ -210,7 +224,7 @@ void duo(bool visitor){
   tap('T');type(L"往前看，我在这！");tap(VK_RETURN);
   check(wait([&]{return (room.people[other].pose.p-p).len()>.65f;}),"host sees movement via network");
   tap('T');type(L"看见你了");tap(VK_RETURN);
-  tap('V');frame(892);tap('M');frame(893);
+  testSetting(CameraRow);frame(892);tap('M');frame(893);
   check(wait([]{return room.count()==1;}),"clear guest marker after disconnect");
  }
  room.leave();

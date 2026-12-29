@@ -7,7 +7,7 @@ void uiCheck(){
   SendMessageW(window,WM_KEYDOWN,k,0);SendMessageW(window,WM_KEYUP,k,0);
  };
  auto point=[](V p){return MAKELPARAM(lroundf(p.x*hud::scale),lroundf(p.y*hud::scale));};
- auto press=[&](Box r){hud::viewport(width,height);SendMessageW(window,WM_LBUTTONDOWN,MK_LBUTTON,point({r.cx(),r.cy()}));};
+ auto press=[](Box r){hud::viewport(width,height);testClick(r);};
  auto frame=[](int id){
   render(.016f,true);screenshot(id);
   check(glGetError()==GL_NO_ERROR,"UI frame GL state");
@@ -58,28 +58,106 @@ void uiCheck(){
   auto south=map.plot({-152.3f,-65.15f}),north=map.plot({152.3f,375.f});
   check(limit.contains(south.x,south.y)&&limit.contains(north.x,north.y),"player disk fits across navigable map");
   press(map.back());check(mode==Mode::Entry,"map returns to title");
+  verifySettingsKeys();
   tap('O');check(mode==Mode::Settings,"settings shortcut");
-  tap(VK_DOWN);frame(index+2);
+  verifySettingsKeys();frame(index+2);
   SettingsLayout opts;
-  auto q=quality;press(opts.setting(0));check(q!=quality,"quality button");
-  tap('P');tap('P');check(q==quality,"quality round trip");
-  press(opts.setting(3));check(showPerf,"enable frame timings");press(opts.setting(3));
-  press(opts.setting(4));check(!firstPerson,"camera preference");press(opts.setting(4));
-  press(opts.setting(5));check(hideHud,"hide HUD option");press(opts.setting(5));
-  press(opts.setting(6));check(muted,"mute button");press(opts.setting(6));
-  float initial=sensitivity;
-  press(opts.adjust(false));check(sensitivity<initial,"decrease sensitivity");
-  press(opts.adjust(true));check(fabsf(sensitivity-initial)<1e-7f,"restore sensitivity");
-  tap(VK_LEFT);check(focus==settingCount-1&&sensitivity<initial,"mouse to keyboard sensitivity focus");
-  tap(VK_RIGHT);check(fabsf(sensitivity-initial)<1e-7f,"keyboard restores sensitivity");
-  tap(VK_ESCAPE);check(mode==Mode::Entry,"settings return to start");
+  auto q=quality;press(opts.setting(QualityRow));check(q!=quality,"quality button");
+  verifySettingsKeys();
+  press(opts.setting(QualityRow));press(opts.setting(QualityRow));check(q==quality,"quality round trip");
+  press(opts.setting(PerformanceRow));check(showPerf,"enable frame timings");
+  press(opts.setting(CameraRow));check(!firstPerson,"camera preference");
+  press(opts.setting(InterfaceRow));check(hideHud&&showPerf,"HUD and frame timing controls are independent");
+  press(opts.setting(SoundRow));check(muted,"mute button");
+  verifySettingsKeys();
+  press(opts.setting(PerformanceRow));press(opts.setting(CameraRow));
+  press(opts.setting(InterfaceRow));press(opts.setting(SoundRow));
+  check(!muted&&!hideHud&&firstPerson&&!showPerf,"restore preferences via mouse only");
+  auto rail=opts.rail(),panel=opts.mousePanel();
+  check(panel.y>opts.setting(SoundRow).bottom()&&panel.bottom()<opts.page.bottom()&&
+        opts.tab(true).end()<opts.reset().x&&opts.adjust(true).end()<opts.number().x&&
+        opts.number().end()<panel.end()&&rail.w>0,"sensitivity controls fit the settings page");
+  check(sensitivity.turn==MouseSensitivity::original&&!sensitivity.cs2,"initial mouse speed is unchanged");
+  int original=sensitivity.milli();
+  leftClick(rail.x+rail.w*sensitivity.fraction()+thumbR*.6f,rail.cy());
+  check(sensitivity.turn==MouseSensitivity::original,"grabbing the thumb does not jump or round the speed");
+  press(opts.adjust(false));check(sensitivity.milli()==original-1,"decrease by one thousandth");
+  press(opts.adjust(true));check(sensitivity.milli()==original,"increase by one thousandth");
+  press(opts.reset());check(sensitivity.turn==MouseSensitivity::original,"restore exact default");
+  auto drag=[&](UINT msg,float f,float dy=0){
+   SendMessageW(window,msg,msg==WM_LBUTTONUP?0:MK_LBUTTON,point({rail.x+f*rail.w,rail.cy()+dy}));
+  };
+  drag(WM_LBUTTONDOWN,.25f);
+  check(draggingSensitivity&&sensitivity.milli()>580&&sensitivity.milli()<670,"click track to set speed");
+  drag(WM_MOUSEMOVE,.72f);
+  check(draggingSensitivity&&sensitivity.milli()>5100,"drag updates continuously");
+  if(index==300)frame(316);
+  drag(WM_MOUSEMOVE,-2.f,2*hit);check(sensitivity.milli()==sensitivity.minimum(),"drag past left edge clamps");
+  drag(WM_LBUTTONUP,3.f,-2*hit);
+  check(!draggingSensitivity&&sensitivity.milli()==sensitivity.maximum(),"release beyond right edge clamps and ends drag");
+  press(opts.adjust(true));check(sensitivity.milli()==sensitivity.maximum(),"upper endpoint is stable");
+  drag(WM_LBUTTONDOWN,.5f);SendMessageW(window,WM_CAPTURECHANGED,0,0);
+  auto stopped=sensitivity.turn;drag(WM_MOUSEMOVE,.3f);
+  check(!draggingSensitivity&&sensitivity.turn==stopped,"lost mouse capture cancels drag");
+  drag(WM_LBUTTONDOWN,.5f);SendMessageW(window,WM_ACTIVATEAPP,FALSE,0);
+  check(!draggingSensitivity&&mode==Mode::Settings,"switching away releases slider");
+  SendMessageW(window,WM_ACTIVATEAPP,TRUE,0);
+  auto enter=[&](const wchar_t* value){
+   press(opts.number());
+   for(auto p=value;*p;p++)SendMessageW(window,WM_CHAR,*p,0);
+  };
+  float lastFraction=sensitivity.fraction();
+  enter(L"0.350");
+  check(sensitivity.fraction()<lastFraction&&sensitivity.turn==stopped,"valid draft previews the track without committing");
+  check(sensitivity.editing&&sensitivity.parsed()==350,"decimal input replaces selected value");
+  if(index==300)frame(317);
+  tap(VK_RETURN);
+  check(!sensitivity.editing&&sensitivity.display()==L"0.350","Enter confirms the decimal");
+  float rate=sensitivity.turn;
+  press(opts.tab(true));check(sensitivity.cs2&&sensitivity.display()==L"1.114"&&sensitivity.turn==rate,"scale conversion has no rounding drift");
+  if(index==300)frame(318);
+  press(opts.number());tap(VK_RETURN);
+  check(sensitivity.turn==rate,"confirming an unchanged rounded value keeps the turn rate");
+  enter(L"0");tap(VK_RETURN);
+  check(sensitivity.editing&&sensitivity.turn==rate,"zero is rejected");
+  tap(VK_ESCAPE);check(!sensitivity.editing&&mode==Mode::Settings&&sensitivity.turn==rate,"Esc cancels editing only");
+  enter(L"1,25");leftClick(panel.cx(),panel.y+pen);
+  check(sensitivity.milli()==1250&&!sensitivity.editing,"decimal comma and click-away commit");
+  enter(L"99");tap(VK_RETURN);check(sensitivity.editing&&sensitivity.milli()==1250,"out-of-range input rejected");
+  tap(VK_ESCAPE);
+  enter(L"1.9999");tap(VK_RETURN);check(sensitivity.editing&&sensitivity.milli()==1250,"excess precision rejected");
+  tap(VK_ESCAPE);
+  press(opts.number());compose::testClipboard=L"  1.100 ";
+  SendMessageW(window,WM_KEYDOWN,VK_CONTROL,0);tap('V');SendMessageW(window,WM_KEYUP,VK_CONTROL,0);
+  compose::testClipboard.clear();tap(VK_RETURN);
+  check(sensitivity.milli()==1100&&firstPerson,"paste into the numeric field without triggering camera");
+  press(opts.tab(false));
+  check(sensitivity.display()==L"0.346","CS2 to VALORANT display conversion");
+  verifySettingsKeys();
+  drag(WM_LBUTTONDOWN,.45f);tap(VK_ESCAPE);
+  check(mode==Mode::Entry&&!draggingSensitivity,"leaving settings releases slider capture");
+  tap('O');press(opts.reset());tap('O');
+  check(mode==Mode::Entry&&sensitivity.turn==MouseSensitivity::original,"settings return to start");
   tap('I');frame(index+3);check(mode==Mode::Guide,"open controls by keyboard");
   tap(VK_ESCAPE);tap(VK_RETURN);tap(VK_RETURN);
   check(mode==Mode::Walk&&player.last==0&&!hideHud&&!showPerf,"title enters plaza");
+  verifySettingsKeys();
   frame(index+4);
-  helpLeft=0;tap('G');for(int i=0;i<150;i++)frameSample(.0053f);
-  tap('C');frame(index+5);tap('C');tap('G');
-  tap(VK_ESCAPE);frame(index+6);
+  for(bool cs:{false,true}){
+   tap('O');press(opts.tab(cs));enter(cs?L"1.25":L".35");tap(VK_RETURN);tap(VK_ESCAPE);
+   auto savedPlayer=player;
+   player.yaw=0;player.pitch=0;look(1000,-500);
+   float expected=(cs?27.5f:24.5f)*Pi/180.f;
+   check(fabsf(player.yaw-expected)<.000001f&&fabsf(player.pitch+.5f*expected)<.000001f,
+         "raw counts produce expected yaw and pitch in chosen sensitivity scale");
+   player=savedPlayer;
+  }
+  tap('O');press(opts.tab(false));press(opts.reset());tap(VK_ESCAPE);
+  helpLeft=0;testSetting(PerformanceRow);for(int i=0;i<150;i++)frameSample(.0053f);
+  tap('C');frame(index+5);tap('O');
+  check(photo.active&&cameraPreference(),"settings keep the preferred camera during front view");
+  tap(VK_ESCAPE);tap('C');testSetting(PerformanceRow);
+  tap(VK_ESCAPE);verifySettingsKeys();frame(index+6);
   MenuLayout menu;
   auto move=[&](float x,float y){
    SendMessageW(window,WM_MOUSEMOVE,0,point({x,y}));render(0,true);
@@ -145,17 +223,26 @@ void uiPreview(){
   switch(i){
    case 212:SendMessageW(window,WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(width/2,height/2));break;
    case 255:tap(VK_RETURN);key('W',true);break;
-   case 288:tap('V');break;
+   case 288:testSetting(hud::CameraRow);key('W',true);break;
    case 390:key('W',false);break;
    case 417:tap(VK_ESCAPE);break;
    case 605:tap('O');break;
-   case 651:case 670:case 689:tap(VK_DOWN);break;
+   case 678:testClick(hud::SettingsLayout{}.tab(true));break;
+   case 699:testClick(hud::SettingsLayout{}.number());break;
+   case 704:case 711:case 718:SendMessageW(window,WM_CHAR,i==704?'1':i==711?'.':'2',0);break;
+   case 723:tap(VK_RETURN);break;
    case 732:tap(VK_ESCAPE);break;
    case 759:tap('I');break;
    case 852:tap(VK_ESCAPE);tap('M');break;
    case 903:tap(VK_RIGHT);break;
    case 930:case 952:case 976:case 996:tap(VK_DOWN);break;
    case 1020:tap(VK_RETURN);break;
+  }
+  if(i>=626&&i<=662){
+   auto rail=hud::SettingsLayout{}.rail();
+   float f=.39f-.20f*ease((i-626)/36.f);
+   auto pt=MAKELPARAM(lroundf((rail.x+rail.w*f)*hud::scale),lroundf(rail.cy()*hud::scale));
+   SendMessageW(window,i==626?WM_LBUTTONDOWN:i==662?WM_LBUTTONUP:WM_MOUSEMOVE,i==662?0:MK_LBUTTON,pt);
   }
   if(i>=439&&i<595){
    // Cross each option and the adjacent blank gap without moving the desktop pointer.

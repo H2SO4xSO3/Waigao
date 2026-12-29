@@ -129,7 +129,7 @@ void pausePage(){
   float end=side()-tilt*.5f;
   building(end-menuW*.79f,bottom+unit,menuW*.68f);
  }
- wstring footer=L"外高   /   v0.6.0";
+ wstring footer=L"外高   /   v0.6.1";
  if(multiplayer){
   footer=std::to_wstring(online::room.count())+L" / "+std::to_wstring(online::room.limit)+L" 人在线";
   if(online::room.ping>=0)footer+=L"    "+std::to_wstring(online::room.ping)+L" ms";
@@ -143,52 +143,118 @@ void pageTitle(Box page,const wchar_t* name,Glyph symbol,int backID){
  iconAt(symbol,x+group,y,emblem,sea);
  text(name,x+air,y,title,ink,true);
  Box back{page.end()-inset-air*2,y-hit*.5f,air*2,hit};
- if(hot(backID,back))rounded(back,rSmall,foam);
+ if(!draggingSensitivity&&hot(backID,back))rounded(back,rSmall,foam);
  key(L"Esc",back.x+pad,y,hit);
  text(L"返回",back.x+shortcut,y,body,sea,true);
  ruleAt(x,page.y+air*2,page.w-2*margin);
 }
+void editBox(compose::Field& e,Box box,const wchar_t* hint,int size,bool dark);
 struct SettingsLayout{
  Box page{(W-pageW)*.5f,(H-pageH)*.5f,pageW,pageH};
  Box setting(int i)const{
-  return {page.x+inset,page.y+air*2+group+i*optionsStep+(i>=4?pad:0),page.w-2*inset,row};
+  return {page.x+inset,page.y+air*2+small+i*optionsStep+(i>=CameraRow?pad:0),page.w-2*inset,row};
+ }
+ Box mousePanel()const{
+  auto last=setting(SoundRow);
+  return {last.x,last.bottom()+group,last.w,sensitivityH};
  }
  Box adjust(bool plus)const{
-  auto b=setting(settingCount-1);
-  return {b.end()-group-hit-(plus?0:hit*3),b.cy()-hit*.5f,hit,hit};
+  auto b=mousePanel();
+  return {plus?b.end()-pad-sensValueW-related-hit:b.x+group,b.bottom()-group-hit,hit,hit};
+ }
+ Box number()const{
+  auto b=mousePanel();
+  return {b.end()-pad-sensValueW,adjust(true).y,sensValueW,hit};
+ }
+ Box input()const{
+  auto b=number();
+  return {b.x+related,b.y,b.w-2*related,b.h};
+ }
+ Box tab(bool cs)const{
+  auto b=mousePanel();
+  return {b.x+sensTabX+(cs?sensTabW:0),b.y+small,cs?cap:sensTabW,hit};
+ }
+ Box rail()const{
+  auto a=adjust(false),b=adjust(true);
+  return {a.end()+pad,a.y,b.x-a.end()-2*pad,hit};
+ }
+ Box reset()const{
+  auto b=mousePanel();
+  return {b.end()-related-resetW,b.y+small,resetW,hit};
  }
 };
-int sensitivityPct(){return int(sensitivity*100/.00185f+.5f);}
+void sensitivityPanel(const SettingsLayout& m){
+ auto panel=m.mousePanel(),reset=m.reset(),rail=m.rail();
+ rounded(panel,rMid,ice);
+ iconAt(Glyph::Mouse,panel.x+margin,reset.cy(),iconLarge,sea);
+ text(L"鼠标灵敏度",panel.x+cap,reset.cy(),item,ink,true);
+ auto left=m.tab(false),right=m.tab(true);
+ rounded({left.x,left.y,left.w+right.w,left.h},rSmall,border);
+ for(bool cs:{false,true}){
+  auto t=m.tab(cs);
+  bool active=cs==sensitivity.cs2;
+  bool over=!draggingSensitivity&&hot(cs?csScale:valScale,t);
+  rounded(t.grow(-pen),rSmall-pen,active?sea:over?foam:ice);
+  text(cs?L"CS2":L"无畏契约",t.cx(),t.cy(),label,active?white:sea,true,.5f);
+ }
+ auto field=m.number();
+ bool hovered=!draggingSensitivity&&hot(numberSens,field);
+ bool editing=sensitivity.editing;
+ int preview=editing?sensitivity.parsed():sensitivity.milli();
+ bool invalid=preview<0;
+ rounded(field,rSmall,invalid?red:editing||hovered?sea:keyEdge);
+ rounded(field.grow(editing? -pen:-hair),rSmall-hair,white);
+ if(editing)editBox(sensitivity.draft,m.input(),L"输入数值",item,false);
+ else{
+  text(sensitivity.display(),field.x+group,field.cy(),item,sea,true);
+  iconAt(Glyph::Pencil,field.end()-pad,field.cy(),iconSmall,sea);
+ }
+ bool changed=sensitivity.turn!=MouseSensitivity::original||editing;
+ bool over=changed&&!draggingSensitivity&&hot(resetSens,reset);
+ if(over)rounded(reset,rSmall,foam);
+ u32 color=changed?sea:mutedInk;
+ iconAt(Glyph::Reset,reset.x+pad,reset.cy(),icon,color);
+ text(L"恢复默认",reset.end()-related,reset.cy(),label,color,true,1);
+ for(bool plus:{false,true}){
+  Box btn=m.adjust(plus);
+  int value=invalid?sensitivity.milli():preview;
+  bool enabled=plus?value<sensitivity.maximum():value>sensitivity.minimum();
+  bool selected=enabled&&!draggingSensitivity&&hot(plus?addSens:minusSens,btn);
+  circle(btn.cx(),btn.cy(),icon,selected?sea:white);
+  loop(btn.cx(),btn.cy(),icon,selected?sea:keyEdge,hair);
+  iconAt(plus?Glyph::Plus:Glyph::Minus,btn.cx(),btn.cy(),iconLarge,!enabled?keyEdge:selected?white:sea);
+ }
+ bool selected=draggingSensitivity||hot(slideSens,{rail.x-thumbR,rail.y,rail.w+2*thumbR,rail.h});
+ if(draggingSensitivity)hover=slideSens;
+ float y=rail.cy(),x=rail.x+rail.w*sensitivity.fraction();
+ rounded({rail.x,y-trackH*.5f,rail.w,trackH},trackH*.5f,border);
+ if(x>rail.x)rounded({rail.x,y-trackH*.5f,x-rail.x,trackH},trackH*.5f,sea);
+ if(selected)circle(x,y,thumbR+small,teal,.15f);
+ circle(x,y,thumbR,sea);
+ circle(x,y,thumbR-bold,draggingSensitivity?yellow:white);
+}
 void settingsPage(){
  SettingsLayout m;auto b=m.page;
  paperPage(b);pageTitle(b,L"游戏设置",Glyph::Tune,settingCount);
- const wchar_t* names[]={L"画面质量",L"显示模式",L"垂直同步",L"帧率与耗时",L"漫游视角",L"漫游界面",L"脚步声",L"鼠标灵敏度"};
- const wchar_t* shortcuts[]={L"P",L"F11",online::room.live()?L"F8":L"T",L"G",L"V",L"H",L"N",L"− / +"};
- const wchar_t* values[]={profileName(),full?L"无边框全屏":L"窗口",nullptr,nullptr,firstPerson?L"第一人称":L"第三人称"};
+ const wchar_t* names[]={L"画面质量",L"显示模式",L"垂直同步",L"显示帧率与耗时",L"漫游视角",L"漫游界面",L"脚步声"};
+ const Glyph icons[]={Glyph::Landscape,Glyph::Monitor,Glyph::Sync,Glyph::Chart,Glyph::Eye,Glyph::Hud,Glyph::Sound};
+ const wchar_t* values[]={profileName(),full?L"无边框全屏":L"窗口",nullptr,nullptr,cameraPreference()?L"第一人称":L"第三人称",nullptr,nullptr};
  bool flags[]={false,false,syncOn,showPerf,false,!hideHud,!::muted};
- for(int i=0;i<settingCount;i++){
+ for(int i=0;i<SensitivityRow;i++){
   auto r=m.setting(i);
-  bool selected=hot(i,r);
-  if(i==4)ruleAt(r.x+small,r.y-group,r.w-group);
+  bool available=i!=SyncRow||swapInterval;
+  bool selected=available&&!draggingSensitivity&&hot(i,r);
+  if(i==CameraRow)ruleAt(r.x+small,r.y-related-pen,r.w-group);
   if(selected){
    rounded(r,rSmall,foam);
    rounded({r.x,r.cy()-related,unit,pad},pen,sea);
   }
-  float x=r.x+pad,y=r.cy(),end=r.end()-pad;
-  key(shortcuts[i],x+pad,y,shortcut);
-  text(names[i],x+cap,y,item,selected?sea:ink,true);
-  if(i==7){
-   for(int side:{0,1}){
-    Box btn=m.adjust(side==1);
-    bool active=hot(side?addSens:minusSens,btn);
-    circle(btn.cx(),y,icon,active?sea:white);
-    loop(btn.cx(),y,icon,active?sea:keyEdge,hair);
-    iconAt(side?Glyph::Plus:Glyph::Minus,btn.cx(),y,icon,active?white:sea);
-   }
-   text(std::to_wstring(sensitivityPct())+L"%",m.adjust(true).cx()-hit*1.5f,y,item,sea,true,.5f);
-  }else if(i==2&&!swapInterval){
+  float y=r.cy(),end=r.end()-pad;
+  iconAt(icons[i],r.x+margin,y,iconLarge,sea);
+  text(names[i],r.x+cap,y,item,selected?sea:ink,true);
+  if(!available){
    text(L"驱动控制",end,y,body,mutedInk,true,1);
-  }else if(i==0||i==1||i==4){
+  }else if(values[i]){
    text(values[i],end-inset,y,body,sea,true,1);
    iconAt(Glyph::Forward,end-small,y,icon,sea);
   }else{
@@ -198,27 +264,27 @@ void settingsPage(){
    circle(end-(on?compactKey*.5f:air-compactKey*.5f),y,icon*.5f,white);
   }
  }
- float foot=b.bottom()-air;
- ruleAt(b.x+margin,foot-air,b.w-2*margin);
+ sensitivityPanel(m);
+ float foot=b.bottom()-inset;
  text(L"设置仅在本次运行中生效",b.x+margin,foot,label,mutedInk);
- key(L"↑ ↓",b.end()-margin-hit*5,foot,hit);
- text(L"选择",b.end()-margin-hit*4+group,foot,label,ink,true,.5f);
- key(L"← →",b.end()-margin-hit*2,foot,shortcut);
- text(L"调整",b.end()-margin,foot,label,ink,true,1);
+ bool invalid=sensitivity.editing&&sensitivity.parsed()<0;
+ const wchar_t* hint=invalid?(sensitivity.cs2?L"请输入 0.003 至 31.818，最多三位小数":L"请输入 0.001 至 10.000，最多三位小数"):
+  sensitivity.editing?L"回车确认，Esc 取消输入":L"拖动滑杆或点击数值直接输入";
+ text(hint,b.end()-margin,foot,label,invalid?red:mutedInk,false,1);
 }
 void guidePage(){
  Box b{(W-helpW)*.5f,(H-helpH)*.5f,helpW,helpH};
  paperPage(b);pageTitle(b,L"操作指南",Glyph::Book,0);
  const wchar_t* action[][7]={
-  {L"移动",L"转向",L"按住跑步",L"跳跃",L"视角切换",L"调整视野或距离",L"灵敏度"},
-  {L"校园地图",L"快速前往",L"回到出发点",L"查看角色正面",online::room.live()?L"房间聊天":L"摆姿势",L"显示或隐藏界面",L"暂停或继续"}};
+  {L"移动",L"转向",L"按住跑步",L"跳跃",L"调整视野或距离",L"查看角色正面",online::room.live()?L"房间聊天":L"奶蛙亮掌"},
+  {L"校园地图",L"快速前往",L"回到出发点",L"游戏设置",L"操作指南",L"暂停或继续",online::room.live()?L"复制邀请":L"退出游戏"}};
  const wchar_t* controls[][7]={
-  {L"W A S D  /  方向键",L"移动鼠标",L"Shift",L"空格",L"V",L"鼠标滚轮",L"−  /  +"},
-  {L"M",L"0 – 9  /  F1 – F7",L"R",L"C",online::room.live()?L"T  /  回车":L"B",L"H",L"Esc"}};
+  {L"W A S D  /  方向键",L"移动鼠标",L"Shift",L"空格",L"鼠标滚轮",L"C",online::room.live()?L"T  /  回车":L"B"},
+  {L"M",L"0 – 9  /  F1 – F7",L"R",L"O",L"I",L"Esc",online::room.live()?L"暂停后按 Y":L"暂停后按 Q"}};
  float x=b.x+margin,y=b.y+air*3,cw=(b.w-2*margin-air)*.5f;
  for(int side=0;side<2;side++){
   float left=x+side*(cw+air);
-  text(side?L"探索与互动":L"移动与视角",left,y,lead,sea,true);
+  text(side?L"地图与菜单":L"移动与互动",left,y,lead,sea,true);
   for(int i=0;i<7;i++){
    float yy=y+row+i*air;
    text(action[side][i],left,yy,body,ink);
@@ -229,7 +295,6 @@ void guidePage(){
   }
  }
  ruleAt(x,b.bottom()-air*2,b.w-2*margin);
- iconAt(Glyph::Eye,x+related,b.bottom()-air,iconLarge,sea);
- text(online::room.live()?L"回车发送，Esc 取消。按 Esc 打开菜单可复制邀请，只有奶蛙可以按 B 亮掌。":L"站稳后按 C 看正面，奶蛙可以按 B 亮掌。再次按 C 或移动就能返回。",x+margin,b.bottom()-air,body,mutedInk);
+ iconAt(Glyph::Tune,x+related,b.bottom()-air,iconLarge,sea);
+ text(online::room.live()?L"回车发送消息，Esc 取消。视角和鼠标灵敏度可在游戏设置中调整。":L"在游戏设置中切换视角、显示帧率或调整鼠标灵敏度。",x+margin,b.bottom()-air,body,mutedInk);
 }
-
