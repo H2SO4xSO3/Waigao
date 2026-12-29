@@ -121,14 +121,34 @@ for tag,x,start,end in [('西院',-88,201.7,250.),('东院',-8,225.4,270.9)]:
   assert 7.92<z<8.,(x1,mid,z,name)
 print('RESIDENCE',count,'perforated gable apertures, 4 through porches, all upper walkways')
 assert len([k for k in names if '错位楼体' in k])==2
-assert len([k for k in names if '西侧低楼' in k])==3
+assert {k for k in names if k.startswith('西侧低楼')}=={'西侧低楼 ｜ 南段 · 二餐','西侧低楼 ｜ 北段 · 超市'}
+# Cast from above the tallest roof. A walkable tunnel would still fail this test.
+for y in (150.98,153.27,155.56):
+ for x in range(-122,-45,2):
+  z,ob=hit(x,y,18.,dist=20.)
+  assert z is not None and -.002<=z<.1,(x,y,z,ob)
+for x in (-56.13,-54.,-51.85):
+ for y in range(123,181,2):
+  z,ob=hit(x,y,18.,dist=20.)
+  assert z is not None and -.002<=z<.1,(x,y,z,ob)
+for x,y,dy in ((37.25,119.,227.),(144.63,119.,213.)):
+ for lateral in (-.9,0.,.9):
+  z,ob=hit(x+lateral,y,1.7,0,1,0,dy)
+  assert ob is None,(x,y,z,ob)
+print('GYM: separate dining hall and supermarket, open sky between them, two straight approaches')
+motto=next(o for o in s.objects if '2000米都拿不下' in o.name)
+assert abs(motto.location.x-45.926)<.001 and abs(motto.location.z-4.589)<.001
+assert motto.data.materials[0].name=='led_type'
+assert any('中线旗杆' in o.name for o in s.objects)
+assert sum('学 生 公 寓' in o.name for o in s.objects)==4
+assert any('卓越广场 ｜ 酒红色导视立牌' in ob.name for ob in s.objects)
 stands=[o for o in s.objects if '西看台' in o.name]
 assert len([o for o in stands if o.type=='MESH'])==2
 assert len([o for o in stands if o.type=='LIGHT'])==3
 for side in (-1,1):
  for k in range(7):
   for u in (10.56,15.78,21.):
-   z,ob=hit(42.126-(k+.5)*.756,260.4+side*u,5.7)
+   z,ob=hit(51.376-(k+.5)*.756,260.4+side*u,5.7)
    assert '对称分色台阶' in ob and abs(z-(1.584+.334*(k+1)))<.001,(z,ob)
 for x,y,dx in [(-128.,74.3725,1),(127.,35.8725,-1),(-114.,.3725,1)]:
  z,ob=hit(x,y,16.)
@@ -151,4 +171,17 @@ for x,y,dx in [(-72.5,t,-1) for t in (62.,64.,66.75,68.2,79.8,81.25,82.96,84.)]+
   z,ob=hit(x,y,floor+1.79,dx,0,0,1.93)
   assert ob is None,(x,y,z,ob)
 print('DISTRICT VERIFIED: tier landings, rostrum lights, top decks, pass-throughs and parapets')
+for sign in (-1,1):
+ y=.3725+sign*2.725
+ for u in (-.307,0.,.307):
+  for j in range(5):
+   z,ob=hit(-66.88,y+u,1.1785+.329*j,-1,0,0,1.018)
+   assert ob is None,('south garden brick opening',y,u,j,ob)
+ z,ob=hit(-66.88,y,1.014,-1,0,0,1.018)
+ assert ob and '双孔砖屏' in ob,(y,ob)
+for u in (-.8,0,.8):
+ assert hit(-56.,.3725+u,1.63,-1,0,0,18.)[1] is None
+ for x in (65.45,103.98):
+  assert hit(x+u,181.,1.67,0,1,0,5.)[1] is None
+print('GARDEN: open double court gates, south portico steps and pierced brickwork')
 print('NORTH & GATE VERIFIED')

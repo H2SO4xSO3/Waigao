@@ -88,6 +88,110 @@ def plaza():
     flush()
 plaza()
 
+def square_marker():
+    # One blade at the turn into the main walk. The layout is taken from
+    # ground-level photos. Keep the inset lettering separate and editable.
+    group('卓越广场 ｜ 酒红色导视立牌')
+    x,y,angle=11.538,16.634,-.395
+    c,s=cos(angle),sin(angle)
+    def point(u,v,z):return (x+c*u-s*v,y+s*u+c*v,z)
+    def block(u,v,z,w,d,h,key):
+        box(*point(u,v,z),w,d,h,key,angle)
+    def plaque(shape,front,back,material):
+        face([point(u,front,z) for u,z in shape],material)
+        face([point(u,back,z) for u,z in reversed(shape)],material)
+        for a,b in zip(shape,shape[1:]+shape[:1]):
+            face([point(a[0],front,a[1]),point(a[0],back,a[1]),
+                  point(b[0],back,b[1]),point(b[0],front,b[1])],material)
+    block(0,0,.219,1.017,.409,.123,'A29C92')
+    block(0,0,.301,.923,.246,.068,'433333')
+    plaque([(-.442,.32),(.423,.32),(.423,2.479),(.332,2.557),
+            (-.128,2.681),(-.442,2.499)],-.089,.094,'66332C')
+    plaque([(-.189,.36),(.463,.36),(.543,.437),(.543,2.198),
+            (.48,2.232),(-.095,2.101),(-.189,2.018)],-.131,-.084,'C3D4D6')
+    plaque([(-.177,.391),(.437,.391),(.521,.459),(.521,2.195),
+            (.45,2.203),(-.081,2.082),(-.177,2.004)],-.151,-.131,'EEF0E8')
+    def lettering(body,u,v,z,w,h,key,ft='simhei.ttf',extrude=.007):
+        textmesh(body,*point(u,v,z),w,h,key,ft,depth=extrude,angle=angle)
+    lettering('卓\n越\n广\n场',.222,-.165,1.274,.316,1.335,'512F28','STXINGKA.TTF')
+    lettering('拒\n绝\n平\n庸\n\n追\n求\n卓\n越',-.31,-.101,1.269,.093,1.294,'E8E3CB')
+    # A small blue-and-white roundel with an open book and a bird in flight.
+    for k,r,m in ((-.111,.384,'D5DAD6'),(-.139,.354,'223E69'),
+                  (-.164,.259,'F0F0E8'),(-.175,.241,'305485')):
+        rod(point(-.128,k+.033,2.472),point(-.128,k,2.472),r,m,40)
+    for a in range(20):
+        phi=a*pi/10
+        u,z=-.128+.302*cos(phi),2.472+.302*sin(phi)
+        rod(point(u,-.142,z),point(u,-.153,z),.012,'DFE2D7',6)
+    for a in (-1,1):
+        face([point(-.128+a*u,-.185,2.472+z)
+              for u,z in ((0,-.139),(.164,-.096),(.174,-.058),(.087,-.062),(0,-.099))],'F1F1E9')
+        face([point(-.128+a*u,-.188,2.472+z)
+              for u,z in ((0,-.062),(.068,.047),(.19,.081),(.101,.079),(.046,.113),(0,.019))],'F1F1E9')
+    flush()
+square_marker()
+
+
+def lawn_display():
+    # A panel on the west lawn, seen with the teaching towers and the bridge
+    # in the background. The frame, cutouts and type remain individual meshes.
+    x,y,angle=-35.676,51.732,.498
+    c,s=cos(angle),sin(angle)
+    def p(u,v,z):
+        return x+u*c-v*s,y+u*s+v*c,z
+    def block(u,v,z,w,d,h,key):
+        box(*p(u,v,z),w,d,h,key,angle)
+    def relief(shape,front,back,key):
+        face([p(u,front,z) for u,z in shape],key)
+        face([p(u,back,z) for u,z in reversed(shape)],key)
+        for a,b in zip(shape,shape[1:]+shape[:1]):
+            face([p(a[0],front,a[1]),p(a[0],back,a[1]),
+                  p(b[0],back,b[1]),p(b[0],front,b[1])],key)
+
+    group('西草坪 ｜ 蓝色展牌 · 白鸽和弧形边饰')
+    block(0,0,.223,5.26,.693,.119,'918F87')
+    block(0,0,.344,5.15,.525,.182,'1C4164')
+    block(-.917,0,1.438,3.24,.29,2.109,'1A5283')
+    block(-.917,-.155,1.445,3.026,.051,1.874,'E9E6DA')
+    block(-.917,-.184,1.445,2.899,.014,1.738,'EFEFEA')
+    # Swept blue neck with an open centre. Keep a real gap to the sky.
+    path=[]
+    def sweep(A,B,C,D):
+        for i in range(17):
+            if path and not i:continue
+            t=i/16;u=1-t
+            path.append(tuple(a*u**3+3*b*u*u*t+3*c*u*t*t+d*t**3 for a,b,c,d in zip(A,B,C,D)))
+    sweep((.503,.429,.199),(1.635,.618,.934),(2.163,1.474,.475),(1.456,2.053,.236))
+    sweep((1.456,2.053,.236),(.494,2.925,.126),(1.324,3.926,.098),(2.122,3.352,.147))
+    sweep((2.122,3.352,.147),(2.35,3.162,.192),(2.389,2.879,.164),(2.288,2.713,.075))
+    def side(i,sign):
+        a=path[max(0,i-1)]
+        b=path[min(i+1,len(path)-1)]
+        u,z,r=path[i]
+        du,dz=b[0]-a[0],b[1]-a[1]
+        k=r*sign/hypot(du,dz)
+        return u-dz*k,z+du*k
+    relief([side(i,-1) for i in range(len(path))]+[side(i,1) for i in reversed(range(len(path)))],
+           -.089,.115,'165D96')
+    relief([(.39,.402),(2.493,.402),(2.489,1.011),(2.271,1.529),
+            (1.422,2.149),(.894,2.464),(.757,1.081)],-.115,.163,'226BA6')
+    relief([(2.266,2.816),(2.411,2.859),(2.381,2.621),(2.299,2.696)],-.114,.074,'E2A85B')
+    rod(p(2.263,-.128,3.047),p(2.263,-.099,3.047),.032,'F5F6F0',12)
+    # White painted slots in the blue panel, no guessed fine print.
+    for i,h in enumerate((.676,.943,1.181,.798)):
+        for j in range(6):
+            block(1.431+i*.203,-.129,.668+j*h/6,.071,.013,h/8,'C0DCDE')
+    relief([(-2.427,2.464),(-2.269,2.663),(-2.628,3.167),(-2.403,3.038),
+            (-2.468,3.239),(-2.224,3.035),(-2.181,3.343),(-2.027,3.211),
+            (-1.936,2.831),(-1.668,2.975),(-1.559,2.963),(-1.467,2.893),
+            (-1.636,2.874),(-1.892,2.638),(-2.198,2.551)],-.129,.022,'F4F3E8')
+    flush()
+    for z,body in ((1.774,'不忘初心'),(1.122,'牢记使命')):
+        textmesh(' '.join(body),*p(-.914,-.205,z),1.817,.321,'952B29',
+                 'simhei.ttf',depth=.009,angle=angle)
+lawn_display()
+
+
 def front_detail():
     group('主楼 · 窗间机组与百叶格栅')
     for x,z in [(-32.75,21.67),(-17.16,20.02),(-14.04,19.96),(13.7,19.96),(22.56,21.41),(32.6,21.3)]:

@@ -120,6 +120,7 @@ def build_teaching_bridge(row):
     mid=(a+b)*.5
     high=row['kind']=='upper'
     platform=row['kind']=='court'
+    south_door=row['tag']=='西南教学楼 · 方塔侧'
     side=row['face']
     lv=row['levels']
     tag='前后排连廊 ｜ '+row['tag']
@@ -207,6 +208,10 @@ def build_teaching_bridge(row):
                     box(cx,(u+v)/2,z-.972,.283,v-u,.048,'36404D')
                     if dx==side and platform:
                         parapet(cx,u+.089,v-.089,z,dx,'courtyard_brick')
+                    elif south_door and dx==side:
+                        # The short landing opens off the second level only.
+                        spans=[(u+.088,mid-2.582),(mid+2.582,v-.088)] if j==1 else [(u+.088,v-.088)]
+                        for p,q in spans:rail(cx,p,cx,q,z,True,True)
                     else:
                         rail(cx,u+.088,cx,v-.088,z,False,dx!=side)
     if platform:
@@ -425,6 +430,41 @@ def build_teaching_bridge(row):
         for yy in (lo+.309,hi-.309):
             for z in levels()[1:]:
                 box(x,yy,z-.648,2*pf-.89,.54,.477,border)
+    if south_door:
+        # A shallow portico between the two end towers. Its stair and the
+        # pathway through the beds share the centre of the inner garden.
+        group(tag+' · 双孔砖屏与二层挑台')
+        edge_x=x+r
+        front=edge_x+2.153
+        level=class_deck(1)
+        for z in (.30,level):
+            seg(edge_x,front,mid-3.211,mid+3.211,z-.295,z,apron)
+            for sy in (-1,1):
+                yy=mid+sy*2.752
+                box((edge_x+front)/2,yy,z-.072,front-edge_x,.719,.166,'B5B9B4')
+        for sy in (-1,1):
+            yy=mid+sy*2.725
+            # Two perforated returns, three square voids across by five up.
+            post=front-.312
+            box(post,yy,.471,.768,1.223,.942,'bond')
+            box(post,yy,3.248,.717,1.193,1.036,'bond')
+            for j in range(6):
+                box(post,yy,1.014+j*.329,.717,1.193,.145,'bond')
+            for j in range(4):
+                box(post,yy+(j-1.5)*.307,1.832,.717,.116,1.793,'bond')
+            box(post,yy,.166,.81,1.313,.332,'4B5155')
+            box((edge_x+front)/2,yy,3.602,2.32,.616,.565,'bond')
+            rail(edge_x-.055,mid+sy*2.658,front-.11,mid+sy*2.658,level,True,True)
+        box(front-.106,mid,3.827,.614,6.854,.749,'bond')
+        box(front+.225,mid,3.856,.161,6.544,.509,'DDDCD3')
+        for z in (3.508,4.181):box(front+.164,mid,z,.438,6.954,.087,'B9C0BD')
+        rail(front-.112,mid-2.682,front-.112,mid+2.682,level,True,True)
+        for k in range(3):
+            top=.228-k*.069
+            box(front+.164+k*.324,mid,top*.5,.325,4.286,top,'C1BDB5')
+            box(front+.282+k*.324,mid,top+.003,.054,4.27,.006,'797F7E')
+        for yy in (mid-1.377,mid+1.377):
+            rod((front-1.08,yy,3.88),(front-1.08,yy,3.93),.17,'lamp_warm',16)
     if high:
         teaching_annex(row,grid)
     else:

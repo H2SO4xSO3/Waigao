@@ -14,14 +14,14 @@ void checkJumpSeams(bool stress=false){
   {{1.53f,42.1f,.05f},0},    // flag platform
   {{1.65f,62.6f,.05f},0},   // entrance stairs
   {{4.85f,24.5f,.05f},90},  // promenade curb
-  {{49.5f,273,.05f},-90},   // track to stands
+  {{58.75f,273,.05f},-90},   // track to stands
   {{94.1f,93.45f,.1f},180}, // table and net
   {{74.99f,25,.3f},180},    // door threshold and lintel
   {{23,-6.7f,.04f},0},      // east gate pavement
   {{46.38f,93.35f,4.27f},90},
-  {{44.2f,267.7f,1.584f},0}, // downhill, north side of the rostrum
-  {{44.2f,253.1f,1.584f},180}, // downhill, south side
-  {{126,253,.11f},90},      // grass to track
+  {{53.45f,267.7f,1.584f},0}, // downhill, north side of the rostrum
+  {{53.45f,253.1f,1.584f},180}, // downhill, south side
+  {{135.25f,253,.11f},90},      // grass to track
   {{74.99f,42,8.15f},0},
   {{3.9f,42.1f,.05f},0},    // flag platform corner
   {{22.1f,63.05f,.02f},-49}, // arc approach and lower threshold
@@ -76,7 +76,7 @@ void checkJumpSeams(bool stress=false){
                          path.from.x,path.from.y,skew,launch,tick,v,d.z);
     failures++;break;
    }
-   if(path.from.x==49.5f&&skew==0&&launch==66&&tick==66)takeoff=forward;
+   if(path.from.x==58.75f&&skew==0&&launch==66&&tick==66)takeoff=forward;
   }
  }
  logline("seam trials %d failures %d max XY %.5f min forward %.5f max rise %.4f",count,failures,peak,lowest,maxRise);
@@ -144,10 +144,10 @@ void motionCheck(bool stress=false){
  logline("table running jump ended at y=%.2f z=%.2f",run.p.y,run.p.z);
  check(run.p.y<86.56f,"sprinting jump over table");
  for(float s:{-1.f,1.f}){
-  V podium=walk({44.2f,260.4f+12.2f*s,.06f},s>0?Pi:0,1.13f);
+  V podium=walk({53.45f,260.4f+12.2f*s,.06f},s>0?Pi:0,1.13f);
   check(fabsf(podium.z-1.584f)<.03f&&fabsf(podium.y-260.4f)<6.5f,"rostrum side stairs");
-  V tiers=walk({46.9f,260.4f+24.41f*s,.05f},-Pi*.5f,1.72f);
-  check(tiers.x<37.3f&&tiers.z>3.85f,"west stand end stairs to upper tier");
+  V tiers=walk({56.15f,260.4f+24.41f*s,.05f},-Pi*.5f,1.72f);
+  check(tiers.x<46.55f&&tiers.z>3.85f,"west stand end stairs to upper tier");
  }
  // Cross each new district using the normal 120 Hz player solver.
  // Both width samples must stay on the intended heading, including at kerbs.
@@ -170,12 +170,28 @@ void motionCheck(bool stress=false){
  };
  for(float edge:{-.674f,.674f}){
   traverse({-43.2f,205+edge},{30.4f,205+edge},"sports hall north road to dormitory turn");
-  traverse({30.4f+edge,205},{30.4f+edge,295},"east dormitory to upper stand road");
+  traverse({37.25f+edge,119},{37.25f+edge,347},"straight north from gym past stands to riverside");
+  traverse({37.25f+edge,347},{37.25f+edge,119},"straight south past stands to gym");
+  traverse({23.51f,248.15f+edge},{43.57f,248.15f+edge},"dormitory portal to stand forecourt");
+  traverse({144.63f+edge,119},{144.63f+edge,332},"washroom lane into middle of eastern straight");
+  traverse({-123.05f,153.27f+edge},{-43.2f,153.27f+edge},"open lane between canteen and supermarket");
+  traverse({-43.2f,153.27f+edge},{-123.05f,153.27f+edge},"westbound through former link");
+  traverse({-54+edge,119},{-54+edge,181.1f},"north through former annex");
+  traverse({-43.52f,167+edge},{-63.92f,167+edge},"west gym door to shop apron");
+  traverse({-46.13f,163.71f+edge},{-66.86f,163.71f+edge},"supermarket entry");
+  traverse({61.87f+edge,212.5f},{61.87f+edge,337.6f},"full western sprint run-out");
+  traverse({80.64f+edge,209.09f},{80.64f+edge,217.83f},"throwing circle to jumping runway");
+  traverse({-45,130.515f+edge},{-62.55f,130.515f+edge},"approach to second canteen");
   traverse({54,109.84f+edge},{144.42f,109.84f+edge},"table tennis avenue to east lane");
   traverse({144.6f+edge,109.85f},{144.6f+edge,186},"walkway in front of shelter and washroom");
   traverse({edge,119.51f},{edge,101.2f},"north door steps clear of planters");
   traverse({37.f,167+edge},{25.14f,167+edge},"eastern hall steps");
   traverse({-44.12f,167+edge},{-35.15f,167+edge},"western hall steps");
+  traverse({103.98f+edge,109.84f},{103.98f+edge,192.52f},"both court gates from avenue to southern arc");
+  traverse({103.98f+edge,192.52f},{103.98f+edge,109.84f},"from track through both north and south gates");
+  traverse({65.45f+edge,181.4f},{65.45f+edge,186.76f},"western court mesh gate");
+  traverse({-54,.3725f+edge},{-74.82f,.3725f+edge},"south teaching garden stair through portico");
+  traverse({-74.82f,.3725f+edge},{-54,.3725f+edge},"garden path back to south avenue");
   traverse({-52,75.45f+edge},{-83.f,75.45f+edge},"west tower entrance and central arcade");
   traverse({51,36.951f+edge},{82.f,36.951f+edge},"east tower entrance and central arcade");
   traverse({-141,76.44f+edge},{-114.22f,76.44f+edge},"west annexe passage into the garden");

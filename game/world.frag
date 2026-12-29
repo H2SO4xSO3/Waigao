@@ -290,7 +290,7 @@ void main(){
  float materialShine=0.;
  vec3 geomN=N;
  if(kind==3 || kind==4 || kind==5 || kind==8 || kind==27 || kind==28 ||
-    kind==11 || kind==7 || kind==9 || kind==23 || kind==30 || kind==31){
+    kind==11 || kind==7 || kind==9 || kind==23 || kind==30 || kind==31 || kind==35 || kind==36){
   bool grass=kind==3||kind==31,stone=kind==8,road=kind==5||kind==30,steps=kind==28;
   float layer=grass?4.:stone?3.:steps?2.:road?0.:1.;
   float scale=kind==30?1.637:grass?3.15:stone?4.5:steps?2.4:road?3.4:3.8;
@@ -332,7 +332,7 @@ void main(){
  }else if(kind==12){
   // Project the leaf tile onto two oblique axes. The second axis prevents
   // grazing faces from turning into streaks. Keep the mip average at distance.
-  float clip=1.-smoothstep(24.,86.,dist);
+  float clip=1.-smoothstep(29.,146.,dist);
   vec2 uv=vec2(.817*P.x+.58*P.y+.167*P.z,.852*P.z+.414*P.x-.551*P.y);
   vec2 uv2=vec2(.471*P.x-.852*P.y-.144*P.z,.813*P.z-.494*P.y);
   vec4 sprig=texture(materials,vec3(uv*.508,6.));
@@ -385,7 +385,12 @@ void main(){
    base=mix(inside,reflection,glazing)+vec3(.037,.044,.039)*dust;
   }
  }else if(kind==2){
-  base=mix(vec3(.19,.56,.63),vec3(.63,.83,.85),clamp(fbm(P.xy*vec2(.053,.68))+.45*refl.z-.45,0.,1.));
+  // The reed-fringed lake is greener than the river behind the floodplain.
+  float farWater=smoothstep(680.,765.,P.y);
+  float bands=fbm(P.xy*vec2(.053,.68));
+  vec3 deep=mix(vec3(.148,.354,.358),vec3(.409,.407,.324),farWater);
+  vec3 shallow=mix(vec3(.438,.611,.573),vec3(.713,.693,.584),farWater);
+  base=mix(deep,shallow,clamp(bands*.76+.414*refl.z-.19,0.,1.));
  }else if(kind==12){
   vec2 uv=vec2(P.x*.84+P.y*.6,P.z-.45*P.x);
   float fine=1.-smoothstep(6.,35.,dist);
@@ -444,10 +449,38 @@ void main(){
   float cut=.028*cos(q.x*2.87+.14*sin(q.y));
   base*=.827+.338*fbm(q*.343)+cut;
   base=mix(base,vec3(.533,.453,.301),(kind==31?.058:.211)*smoothstep(.52,.718,fbm(q*.109)));
+ }else if(kind==35 || kind==36){
+  // One square of basket weave is two short blocks laid at right angles
+  // to the next pair. Measure derivatives before the alternating rotation.
+  vec2 cell=q/.24;
+  vec2 aa=max(fwidth(cell)*.67,vec2(.001));
+  vec2 uv=fract(cell);
+  bool turn=kind==35 && mod(dot(floor(cell),vec2(1.)),2.)>0.;
+  if(turn){uv=uv.yx;aa=aa.yx;}
+  if(kind==36)uv.x=fract(uv.x+.5*floor(uv.y*2.));
+  vec2 id=floor(cell)*2.+vec2(floor(uv.y*2.),turn?1.:0.);
+  uv.y=fract(uv.y*2.);aa.y*=2.;
+  vec2 edge=min(uv,1.-uv);
+  vec2 gap=vec2(.013,.026);
+  vec2 grout=1.-smoothstep(gap-aa,gap+aa,edge);
+  float sharp=1.-smoothstep(.41,1.14,max(aa.x,aa.y));
+  base*=.89+.154*fbm(q*.747)+sharp*(.187*(noise(id)-.43)-.386*max(grout.x,grout.y));
  }else if(kind==4 || kind==8 || kind==5 || kind==27 || kind==28){
   base*=.977+.045*fbm(q*.48)+.034*(noise(q*45.)-.5);
   if(kind==4)base*=1.-.162*grid(q/vec2(2.45,1.45),.004);
-  if(kind==8)base*=.935+.094*noise(floor(q/4.5*5.)+.5);
+  if(kind==8){
+   base*=.935+.094*noise(floor(q/4.5*5.)+.5);
+   if(P.y<-.8 && P.y>-32. && abs(P.x)<51. && abs(geomN.z)>.96){
+    // Fine pressed pavers inside the gate fan. Fade the joints before
+    // individual blocks fall below pixel size in the overhead views.
+    bool east=P.x>41.1 && P.x<50.62 && P.y<-9.16 && P.y>-13.8;
+    vec2 st=east?q/vec2(.313,.191):mat2(.98486,-.17334,.17334,.98486)*q/vec2(.461,.277);
+    float nearFade=1.-smoothstep(.27,.88,fwidth(st.y));
+    st.x+=.5*mod(floor(st.y),2.);
+    base*=1.+nearFade*(.083*(noise(floor(st))-.5)-.158*grid(st,.018));
+    base*=.956+.086*fbm(q*.671);
+   }
+  }
   if(kind==5)base*=.855+.24*fbm(q*.12);
  }else if(kind==9){
   vec2 st=q/vec2(.327,.112);

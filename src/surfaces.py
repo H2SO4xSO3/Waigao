@@ -14,7 +14,7 @@ TILES = ('asphalt_07', 'concrete_floor_worn_001', 'granite_tile_03',
          'granite_tile_04', 'grass_ground')
 SCALE = (3.4, 3.8, 2.4, 4.5, 3.15)
 LAYER = {5: 0, 4: 1, 27: 1, 23: 1, 11: 1, 9: 1, 7: 1,
-         28: 2, 8: 3, 3: 4, 30: 0, 31: 4}
+         28: 2, 8: 3, 3: 4, 30: 0, 31: 4, 35: 1, 36: 1}
 FIR = 'fir_tree_01_twig_'
 FIR_UV = (.294, .213, .643, .599)
 

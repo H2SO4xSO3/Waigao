@@ -132,7 +132,12 @@ for i in range(len(leaf_sets)):makeTree(i)
 rng.setstate(_botany_state)
 def tree(x,y,size=1,kind=None,z=0):
     if kind is None:kind=rng.randrange(4)
-    if kind==5:kind=5+int(abs(x*4.117+y*1.713))%3
+    if kind==5:
+        variation=int(abs(x*4.117+y*1.713))
+        # The oblique approach down lane four now looks right over the
+        # boundary. Give the first row the same crowns as the school trees.
+        nearby=(-170<x<-153 or 153<x<222) and -33<y<382
+        kind=(0,1,3)[variation%3] if nearby else 5+variation%3
     ob=add('行道树' if kind<5 or kind==8 else '林带',templates[kind])
     ob.location=(x,y,z);ob.rotation_euler.z=rng.uniform(0,pi*2)
     ob.scale=(size,size,size*rng.uniform(.889,1.183))

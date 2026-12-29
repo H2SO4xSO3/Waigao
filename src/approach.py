@@ -106,7 +106,20 @@ def entrance_base():
         if spheres.materials[poly.material_index].name=='stone_sphere':poly.use_smooth=True
     group('校门前广场 ｜ 浅金铺装 · 深灰横向排水沟')
     # Paving follows both the skew road and the perpendicular line of the campus.
-    face([(-58.7,kerb(-58.7),.042),(55.5,kerb(55.5),.042),(42.26,0,.042),(-40.57,0,.042)],'walk')
+    face([(-58.7,kerb(-58.7),.042),(55.5,kerb(55.5),.042),(42.26,0,.042),(-40.57,0,.042)],'side_pavers')
+    # A half-disc is struck from the skew street edge. Its two radii follow
+    # the kerb and the arc faces the gates, with a thin, darker stone border.
+    street=atan2(.176,1)
+    def fan(angle,r):
+        return (r*cos(angle+street),kerb(0)+r*sin(angle+street),.046)
+    for j in range(84):
+        a,b=pi*j/84,pi*(j+1)/84
+        face([(0,kerb(0),.046),fan(a,17.32),fan(b,17.32)],'gate_fan')
+        for r,R,key in [(17.32,17.41,'D6C3A6'),(17.41,17.985,'gate_slate'),(17.985,18.116,'C3C3BA')]:
+            face([fan(a,r),fan(a,R),fan(b,R),fan(b,r)],key)
+    for j in range(1,12):
+        a=pi*j/12
+        line(*fan(a,2.45)[:2],*fan(a,17.32)[:2],.043,.002,.048,'DFCCB4')
     for s in (-1,1):
         x=23.5*s
         w=9.8
@@ -177,8 +190,8 @@ def entrance_base():
                 [(35.32,-6.85),(35.33,-8.09),(31.92,-8.09)]):
         for a,b in zip(pts,pts[1:]):rail(*a,*b)
     group('商贸路 ｜ 绿岛 · 弧形边界与校外围栏')
-    def boundary(x,y,X,Y,shared_start=False):
-        n=max(1,round(hypot(X-x,Y-y)/4.6))
+    def boundary(x,y,X,Y,shared_start=False,school_side=False):
+        n=max(1,round(hypot(X-x,Y-y)/(4.18 if school_side else 4.6)))
         line(x,y,X,Y,.41,.621,.321,'bond')
         line(x,y,X,Y,.48,.097,.638,shade)
         for z in (.822,1.94,2.105):line(x,y,X,Y,.054,.051,z,dark)
@@ -186,12 +199,25 @@ def entrance_base():
             t=i/(18*n)
             xx,yy=x+(X-x)*t,y+(Y-y)*t
             if i%18:
-                box(xx,yy,1.443,.056,.056,1.667,'3F4A4F')
+                if school_side:
+                    crest=.14*(1-cos(2*pi*(i%18)/18))
+                    box(xx,yy,1.486+crest/2,.041,.041,1.689+crest,'293338')
+                else:
+                    box(xx,yy,1.443,.056,.056,1.667,'3F4A4F')
             else:
                 box(xx,yy,1.311,.541,.558,2.6,'bond')
                 box(xx,yy,2.629,.68,.702,.134,edge)
                 box(xx,yy,2.738,.732,.747,.082,'CDC9BA')
+                if school_side:
+                    for j in range(1,17):
+                        box(xx,yy,j*.151,.553,.568,.014,'9B9993')
     boundary(-153,-34,-68,-34)
+    group('西界 ｜ 教学区围栏、灰砖立柱与浅色压顶')
+    boundary(-153,-34,-153,116,shared_start=True,school_side=True)
+    box(-151.121,41,.057,3.14,149.32,.115,'grass')
+    box(-149.547,41,.082,.16,149.48,.164,'AFAFA5')
+    box(-156.18,41,.019,5.824,149.67,.103,'grass')
+    group('商贸路 ｜ 沿街绿岛与侧院围栏')
     for s in (-1,1):
         pts=entrance_limits(s)
         for a,b in zip(pts,pts[1:]):
@@ -212,16 +238,31 @@ def entrance_base():
         boundary(x,y,X,Y,shared_start=True)
         if X>x:
             face([(x,y,.102),(X,Y,.102),(X,0,.102),(x,0,.102)],'grass')
-    # 独立告示屏放在东门花池的斜角。内容未确认，不替学校编造活动通知。
+    # A low curb, clipped hedge and two tones of brick separate the display
+    # from the vehicle exit. Use the permanent motto in lieu of dated notices.
+    group('商贸路 ｜ 东门斜铺步砖与公告屏花池')
+    for i in range(15):
+        x=41.48+i*.626
+        for j in range(8):
+            y=-9.465-j*.573
+            box(x,y,.046,.625,.572,.011,
+                'press_red' if (i+j)%6 in (0,1) else 'press_gray')
+    box(45.24,-8.439,.163,6.217,1.503,.26,'7F7D76')
+    box(45.24,-8.439,.298,6.261,1.549,.065,'C9C5B6')
+    box(45.24,-8.439,.33,6.069,1.317,.036,'584C3E')
     group('东门外 ｜ 公告屏 · 矩形不锈钢支架')
     for s in (-1,1):
-        box(45.24+s*2.18,-6.996,.852,.229,.261,1.572,steel)
-        box(45.24+s*2.18,-6.996,.194,.421,.444,.273,iron_color)
-    box(45.24,-6.99,2.267,5.51,.309,1.962,'3B4345')
-    box(45.24,-7.161,2.264,5.35,.044,1.793,'69272B')
-    box(45.24,-6.99,3.318,5.75,.622,.114,'A52B31')
-    for i in range(24):
-        box(45.24,-7.189,1.445+i*.071,5.287,.013,.024,'51292D')
+        box(45.24+s*2.18,-8.171,.977,.229,.261,1.348,steel)
+        box(45.24+s*2.18,-8.171,.448,.421,.444,.259,iron_color)
+    box(45.24,-8.17,2.267,5.669,.309,2.127,'23282A')
+    box(45.24,-8.341,2.264,5.36,.044,1.813,'notice_red')
+    box(45.24,-8.17,3.364,5.75,.453,.089,'394043')
+    for z in (1.547,2.98):
+        box(45.24,-8.372,z,4.425,.015,.029,'DB8A51')
+    textmesh('三门峡市外国语高级中学',45.24,-8.381,2.664,3.77,.279,
+             'F6C882','simhei.ttf',depth=.013)
+    textmesh('拒绝平庸  追求卓越',45.24,-8.379,2.032,4.57,.412,
+             'lamp_warm','simhei.ttf',depth=.013)
     group('校门外 ｜ 路灯与沿街展栏')
     for x in [-134,-96,-66,-51,52,77,96,129,148]:
         y=kerb(x)+.86

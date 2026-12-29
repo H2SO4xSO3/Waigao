@@ -1,15 +1,23 @@
 """外高运动区。单位 m，+Y 指向运动场北端。与主场景共用几何批处理器。"""
 
 
+# The lane in front of the washroom points straight at the line dividing
+# running lanes four and five. Translate the site, never rescale the oval.
+SHELTER_AXIS=144.63
+TRACK_RADIUS,TRACK_LANE=36.5,1.22
+TRACK_X=SHELTER_AXIS-TRACK_RADIUS-4*TRACK_LANE
+COURT_ENTRY=75.75+1.5*18.82
+TRACK_DX=TRACK_X-94.  # local origin used by the stand and its painted apron
+
+
 def build_sports():
     from math import pi, sin, cos, hypot, acos
 
     white, china, steel = 'FAF9EC', 'F5F6F1', 'A3B3BB'
     teal, net, blue, shock = '203F43', '344B50', '087F82', 'E76129'
-    mid, pavement = '487442', 'D5CAB7'
-    x, y = 94., 273.
+    x, y = TRACK_X, 273.
     # 内沿半径 36.5 m，离内沿 30 cm 处的 400 m 测量线。
-    radius, lane = 36.5, 1.22
+    radius, lane = TRACK_RADIUS, TRACK_LANE
     straight = (400 - 2 * pi * (radius + .30)) / 2.
     h = straight / 2
     outside = radius + 8 * lane
@@ -61,37 +69,48 @@ def build_sports():
             rod((a, b, foot), (a, b, ht+.10), .047, teal)
         for z in (foot+.12, ht/2, ht):
             rod((ax, ay, z), (bx, by, z), .033, teal)
-        count = int(length/gap)
-        for i in range(1, count):
-            a, b = ax+dx*i/count, ay+dy*i/count
-            u, v = dx*.005/length, dy*.005/length
-            face([(a-u, b-v, foot), (a+u, b+v, foot),
-                  (a+u, b+v, ht), (a-u, b-v, ht)], net)
-        for i in range(1, round((ht-foot)/gap)):
-            z = foot + i*gap
-            face([(ax, ay, z), (bx, by, z), (bx, by, z+.01), (ax, ay, z+.01)], net)
+        # Clip two sets of diagonal wires to the same post-and-rail frame.
+        # The width is exaggerated slightly so the mesh reads at eye height.
+        def wire(u,z):
+            return ax+dx*u/length,ay+dy*u/length,z
+        H=ht-foot
+        for i in range(-int(H/gap),int(length/gap)+1):
+            base=i*gap
+            lo,hi=max(-base,0),min(H,length-base)
+            if hi-lo<.015:continue
+            for sign in (-1,1):
+                z0,z1=(foot+lo,foot+hi) if sign>0 else (ht-lo,ht-hi)
+                A,B=base+lo,base+hi
+                face([wire(A,z0-.004),wire(B,z1-.004),wire(B,z1+.004),wire(A,z0+.004)],net)
 
     group('运动区｜田径场 · 八道塑胶跑道')
-    box(x, y, .02, 95, 177.8, .04, pavement)
-    panel(x, y, 94, 177.4, .045, mid)
+    box(x, y, .02, 95, 177.8, .04, 'side_lane')
+    # The fence, oval and sprint run-outs have different outlines. The
+    # remaining corners are paved, with the planting in district.py.
     # 缓冲带及两端半圆的运动区底色。
     rim(x, y, outside+.02, .63, .052, 'D0896E')
     panel(x, y, 2*radius, straight, .05, 'track_infield')
     for sign in (-1, 1):
         a = 0 if sign > 0 else pi
         arc(x, y+sign*h, radius/2, .052, radius, a, a+pi, 154, 'track_infield')
-    # 西侧百米直道，两端延长。
+    # Both sprints run into the turns. The oval covers the tips of the
+    # straight lane lines where they fan out across the running surface.
+    for side in (-1,1):
+        start,end=(211.8,338.5) if side<0 else (194.4,334.5)
+        centre,run=.5*(start+end),end-start
+        panel(x+side*(radius+4*lane),centre,8*lane+1.382,run+1.08,.053,'track_infield')
+        for i in range(8):
+            panel(x+side*(radius+(i+.5)*lane),centre,lane,run,.055,('track_oxide','track_russet')[i%2])
+        for i in range(9):
+            panel(x+side*(radius+i*lane),centre,.078,run,.058,white)
+        for edge in (start,end):
+            panel(x+side*(radius+4*lane),edge,8*lane,.073,.059,white)
+        for mark in (y+h*side,y+(h-100)*side):
+            panel(x+side*(radius+4*lane),mark,8*lane,.114,.092,white)
     for i in range(8):
-        c = ('track_oxide', 'track_russet')[i%2]
-        xf = x-radius-(i+.5)*lane
-        panel(xf, y+5., lane, 121., .055, c)
-        rim(x, y, radius+(i+.5)*lane, lane, .062, c)
+        rim(x, y, radius+(i+.5)*lane, lane, .062, ('track_oxide','track_russet')[i%2])
     for i in range(9):
-        r = radius+i*lane
-        rim(x, y, r, .078 if i else .14, .077, white)
-        panel(x-r, y+5., .078, 121., .074, white)
-    panel(x-radius-4*lane, y-h, 8*lane, .13, .092, white)
-    panel(x-radius-4*lane, y-h+100, 8*lane, .105, .091, white)
+        rim(x, y, radius+i*lane, .078 if i else .14, .077, white)
     for k in range(8):
         r = radius + k*lane
         # 以西南端终点为基准，用实测线长度差计算各道 400 与 200 米起跑线。
@@ -118,22 +137,25 @@ def build_sports():
              (0,-.59,.54,.10), (-.245,-.30,.10,.61), (-.245,.30,.10,.61),
              (0,0,.54,.10))):
             if part in segments[k+1]:
-                panel(x-r-lane*.5-sx, y-h+1.8-sy, ax, ay, .095, white)
+                for side in (-1,1):
+                    panel(x+side*(r+lane*.5+sx),y+side*(h-1.8+sy),ax,ay,.095,white)
 
     # The apron continues the red coating to the bottom of the stand.
     # Recessed drain at the inner kerb of the home straight.
-    panel(46.364,260.4,2.745,51.534,.051,'track_russet')
-    box(57.684,273,.069,.326,84.36,.018,'583C36')
+    panel(46.364+TRACK_DX,260.4,2.745,51.534,.051,'track_russet')
+    drain_x=x-radius+.184
+    box(drain_x,y,.069,.326,84.36,.018,'583C36')
     for i in range(337):
         grate_y=230.89+i*.25
-        box(57.684,grate_y,.079,.302,.132,.008,'84544A')
-        for j in (-1,0,1):box(57.684+.092*j,grate_y,.084,.018,.244,.007,'9B7366')
+        box(drain_x,grate_y,.079,.302,.132,.008,'84544A')
+        for j in (-1,0,1):box(drain_x+.092*j,grate_y,.084,.018,.244,.007,'9B7366')
 
     group('运动区｜足球场 · 草皮与标线')
     panel(x, y, 69.5, 105.8, .096, '408346')
-    for i in range(18):
-        panel(x, y - 52.5 + (i+.5)*105/18, 68, 105/18, .102,
-              ('football_light','football_dark')[i%2])
+    # Twenty-one bands, with the centre stripe straddling the half-way line.
+    for i in range(21):
+        panel(x, y + (i-10)*5., 68, 5., .102,
+              ('football_dark','football_light')[i%2])
     pen = .125
     for s in (-1,1):
         panel(x+s*34, y, pen, 105., .123, white)
@@ -155,7 +177,17 @@ def build_sports():
     panel(x, y, 68, pen, .121, white)
     arc(x, y, 9.15, .125, pen, n=100)
     arc(x, y, .095, .129, .19, n=16)
-    group('运动区｜球门 · 拦球网与沙坑')
+    group('运动区｜西侧草边 · 中线旗杆')
+    mast=x-35.74
+    for low,high,r,finish in ((.078,.188,.167,'757D7C'),(.188,.47,.125,'9DA49F'),
+                              (.47,4.79,.081,'B9BCB6'),(4.79,8.412,.069,'B9BCB6'),
+                              (8.412,11.38,.055,'C7C8BD'),(11.38,11.46,.091,'A99866')):
+        rod((mast,y,low),(mast,y,high),r,finish,12)
+    for offset in (-.036,.036):
+        rod((mast-.115,y+offset,1.08),(mast-.115,y+offset,11.33),.007,china,5)
+    for z in (1.08,11.33):
+        rod((mast,y,z),(mast-.13,y,z),.021,steel)
+    group('运动区｜球门 · 拦球网')
     for s in (-1, 1):
         yy = y+s*52.5
         for t in (-1,1):
@@ -176,16 +208,47 @@ def build_sports():
             for t in (-1,1):
                 rod((x+t*3.66,yy,z),(x+t*3.66,end,z),.009,china,4)
 
-        # 跳远道在南北两端留出的弓形区域。
-        cy = y+s*64.1
-        panel(x, cy, 51.0, 3.4, .084, '964139')
-        for off in (-.61,.61):
-            panel(x,cy+off,41.6,.08,.096,white)
-        panel(x+s*19.5, cy, .27, 1.22, .099, white)
-        box(x+s*24.1, cy, .088, 6.8, 3.3, .04, 'DBB688')
-        for t in (-1,1):
-            box(x+s*24.1,cy+t*1.64,.125,6.88,.09,.09,china)
-            box(x+s*24.1+t*3.40,cy,.125,.09,3.3,.09,china)
+    # The two runways and the shared blue cover are south of the goal.
+    group('运动区｜南弯 · 并排跳远道和蓝色沙坑盖')
+    cy=y-57.37
+    start,end=x-25.16,x+20.51
+    panel((start+end)/2,cy,end-start,3.273,.073,'track_russet')
+    for c in (-.738,.738):
+        for edge in (-.61,.61):
+            panel((start+end)/2,cy+c+edge,end-start,.056,.085,white)
+        panel(end-1.89,cy+c,.217,1.22,.087,white)
+        panel(end-1.725,cy+c,.091,1.22,.088,'593F38')
+        for j in range(1,10):
+            panel(start+4.5*j,cy+c-.52,.062,.168,.087,china)
+    px=end+4.445
+    box(px,cy,.076,9.048,4.08,.041,'D3C5AE')
+    box(px,cy,.104,8.858,3.864,.025,'28778C')
+    for i in range(8):
+        box(px+(i-3.5)*1.089,cy,.121,1.074,3.688,.014,'458FA5' if i%3 else '4B98AE')
+    for sign in (-1,1):
+        box(px,cy+sign*1.866,.139,8.813,.073,.039,'326377')
+        for i in range(7):box(px+1.364*(i-3),cy+sign*1.891,.151,.103,.207,.019,'ADB3AB')
+
+    group('运动区｜南弯 · 对称投掷扇区')
+    for sign in (-1,1):
+        cx,cy=x+22.61*sign,y-61.77
+        aim=-.369 if sign<0 else pi+.369
+        left,right=aim-pi*.097,aim+pi*.097
+        def sector_edge(a,r):
+            return (cx+r*cos(a),cy+r*sin(a))
+        # Thin, flush edgings avoid invisible steps across the grass.
+        length=21.72
+        arc(cx,cy,(length+1.398)/2,.078,length-1.398,left,right,40,'throw_lawn')
+        arc(cx,cy,length,.084,.117,left,right,40,'C7B899')
+        for angle in (left,right):
+            segment(sector_edge(angle,1.283),sector_edge(angle,length+.044),.094,.086,'E4DCC5')
+        arc(cx,cy,.735,.081,1.47,n=40,mat='C3BBB0')
+        arc(cx,cy,.534,.088,1.068,n=40,mat='ABA89D')
+        arc(cx,cy,1.067,.092,.059,n=40,mat=white)
+        arc(cx,cy,1.159,.142,.142,aim-.593,aim+.593,22,china)
+        for a in (aim-pi/2,aim+pi/2):
+            segment(sector_edge(a,1.08),sector_edge(a,1.91),.068,.093,white)
+    # The northern half-circle is uninterrupted red surfacing.
     group('运动区｜足球场 · 两侧六座训练球门')
     # 小门的门线在边线上，网兜朝跑道，收在缓冲带内。
     def training_goal(side, cy):
@@ -214,21 +277,6 @@ def build_sports():
         for offset in (-32.,0.,32.):
             training_goal(s,y+offset)
 
-    group('运动区｜弯道内侧 · 跳高垫与立柱')
-    for s in (-1,1):
-        a,b=x+6*s,y+70.6*s
-        panel(a,b,10.,6.7,.072,'388575')
-        box(a,b,.145,6.14,4.06,.14,'294657')
-        for i in (-1,0,1):
-            box(a+i*2.01,b,.481,1.995,4.,.54,'499AC4')
-        box(a,b,.817,6.04,4.04,.13,'90CDE4')
-        for t in (-1,1):
-            box(a+t*3.025,b,.735,.035,4.04,.07,china)
-            k=a+t*2.08
-            box(k,b-s*2.36,.145,.37,.72,.14,steel)
-            rod((k,b-s*2.36,.20),(k,b-s*2.36,2.56),.04,china)
-        rod((a-2.06,b-s*2.36,1.68),(a+2.06,b-s*2.36,1.68),.02,'F0C140')
-
     group('运动区｜田径场 · 两侧白色投光灯')
     for sx in (-1,1):
         for offset in (-62.,-31.,0.,31.,62.):
@@ -248,25 +296,27 @@ def build_sports():
             luminaire('田径场 · 投光灯',a-sx*1.18,b,14.02,42.,1.96,(.816,.922,1.),-1)
             rod((a,b,14.84),(a,b,15.6),.025,steel)
 
+    boards=[]
     def hoop(cx, cy, sign):
         """前伸式篮球架，篮圈上沿距地面 3.05 m。"""
         pole, plane = cy + sign*1.14, cy-sign*1.20
-        box(cx, pole, .34, 1.02, 1.44, .56, blue)
-        box(cx, pole-sign*.09, 1.5, .41, .46, 2.43, blue)
-        box(cx, pole-sign*.37, 1.25, .56, .22, 2.1, '19A59B')
-        rod((cx,pole,2.52),(cx,plane,3.40),.165,blue)
-        rod((cx,pole,1.86),(cx,plane+sign*.69,3.10),.078,blue)
+        post='196546'
+        box(cx, pole, .34, 1.02, 1.44, .56, post)
+        box(cx, pole-sign*.09, 1.5, .41, .46, 2.43, post)
+        box(cx, pole-sign*.37, 1.25, .56, .22, 2.1, '288468')
+        rod((cx,pole,2.52),(cx,plane,3.40),.165,post)
+        rod((cx,pole,1.86),(cx,plane+sign*.69,3.10),.078,post)
         for side in (-1,1):
-            rod((cx,pole,2.66),(cx+side*.67,plane,3.91),.049,blue)
-        box(cx,plane,3.55,1.8,.080,1.05,china)
-        box(cx,plane,3.036,1.82,.13,.120,blue)
+            rod((cx,pole,2.66),(cx+side*.67,plane,3.91),.049,post)
+        boards.append((cx,plane))
+        box(cx,plane,3.036,1.82,.13,.114,'117982')
         for yy in (plane-.045, plane+.045):
             for side in (-1,1):
-                box(cx+side*.864,yy,3.575,.055,.014,.945,blue)
-                box(cx+side*.295,yy,3.352,.043,.014,.45,blue)
-            box(cx,yy,4.042,1.80,.014,.055,blue)
+                box(cx+side*.864,yy,3.575,.047,.038,.956,'19777A')
+                box(cx+side*.295,yy,3.352,.038,.014,.45,china)
+            box(cx,yy,4.042,1.80,.037,.047,'297D7F')
             for z in (3.15,3.56):
-                box(cx,yy,z,.61,.014,.045,blue)
+                box(cx,yy,z,.61,.014,.036,china)
         ay = plane-sign*.395
         box(cx,plane-sign*.105,3.107,.20,.20,.067,shock)
         ring(cx,ay,.225,3.114,shock,22,.017)
@@ -326,19 +376,40 @@ def build_sports():
                 arc(ax,end-s*1.575,1.25,.111,.084,a-pi/2,a+pi/2,28)
                 arc(ax,end-s*5.80,1.8,.108,.093,n=52)
                 hoop(ax,end,s)
+    # Keep translucent surfaces in their own batch. The renderer uses the
+    # first material of a batch to select its transparent pass.
+    group('运动区｜篮球场 · 十六块透光篮板')
+    for u,v in boards:
+        face([(u-.88,v,3.034),(u+.88,v,3.034),(u+.88,v,4.048),(u-.88,v,4.048)],'board_glass')
     group('运动区｜篮球场 · 围网及出入口')
     for yy in (118.22,183.78):
-        for a,b in ((51.72,64.25),(66.65,112.1),(114.5,142.28)):
+        for a,b in ((51.72,64.25),(66.65,COURT_ENTRY-1.2),(COURT_ENTRY+1.2,142.28)):
             guard(a,yy,b,yy,3.45)
     for xx in (51.72,142.28):
         for yy in (134.5,167.5):
             guard(xx,yy-15.,xx,yy+15.,3.45)
+    # Four open, hinged leaves on the track side. The frames continue the
+    # fence but stop short of the arc and leave both 2.4 m openings usable.
+    group('运动区｜朝向南弯的双扇网门')
+    for axis in (65.45,COURT_ENTRY):
+        for side in (-1,1):
+            u,v=axis+1.2*side,axis+1.55*side
+            guard(u,183.85,v,184.953,2.41,.153,.152)
+            for z in (.23,2.362):
+                rod((u,183.85,z),(v,184.953,z),.047,'2B5857')
+            for z in (.318,2.217):
+                rod((u,183.811,z-.105),(u,183.811,z+.105),.064,'929F9B')
+            box(v,184.948,1.187,.132,.099,.26,'97A8A2')
+            box(v-.104*side,184.953,1.237,.159,.042,.045,'CAD1C7')
     group('运动区｜分隔网中央 · 校名横牌')
-    box(94.,183.78,3.15,18.8,.22,1.14,'254C7A')
+    # Keep the name plate between courts. The mesh behind each backboard
+    # stays open to the track, including the views from the free throw line.
+    mid=COURT_ENTRY
+    box(mid,183.78,3.08,8.88,.215,.718,'254C7A')
     for s in (-1,1):
-        box(94.,183.78+s*.124,3.15,18.65,.035,1.01,china)
-        textmesh('三门峡市外国语高级中学',94.,183.78+s*.15,3.15,
-                 17.12,.81,'175395','simhei.ttf',depth=.01,angle=pi if s>0 else 0)
+        box(mid,183.78+s*.12,3.08,8.778,.034,.626,china)
+        textmesh('三门峡市外国语高级中学',mid,183.78+s*.15,3.08,
+                 7.58,.47,'175395','simhei.ttf',depth=.01,angle=pi if s>0 else 0)
 
 
 build_sports()

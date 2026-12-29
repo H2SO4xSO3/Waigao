@@ -47,7 +47,7 @@ special={
  'glass2':('465558',1),
  'glass3':('829090',1),
  'river':('61ACB1',2),
- 'yard_grass':('717F49',3),
+ 'yard_grass':('717F49',3), 'throw_lawn':('9C9D51',3),
  'grass':('727F51',3),
  'stone':('BCB9B4',4),
  'tarmac':('575652',5),
@@ -56,20 +56,23 @@ special={
  'brick':('605B56',7),
  'side_pavers':('ABA79F',8),
  'walk':('B6A895',8),
+ 'gate_fan':('C9A98C',8), 'gate_slate':('767775',8),
+ 'press_red':('A56559',8), 'press_gray':('91908A',8),
+ 'notice_red':('991E25',32),
  'courtyard_brick':('515159',9),
  'lobby_tile':('535358',9),
  'bond':('544F4D',9),
  'vault':('CEDCDE',10),
  'E8E5DC':('D6D3CC',11),
  'F1EFE6':('DAD8D3',11),
- 'granite':('AC9F8D',13),
+ 'granite':('AC9F8D',13), 'rose_stone':('AB7969',13), 'wheat_stone':('BCAC91',13),
  'pebbles':('C8C4B9',14),
  'pale_aggregate':('D9D4C5',14),
  'lamp_warm':('FFF0CA',18),
  'lamp_cool':('F1F8FF',19),
  'gate_ruby':('AE242B',20),
  'led_type':('FB6454',21),
- 'canopy_glass':('91AEAA',22),
+ 'canopy_glass':('91AEAA',22), 'board_glass':('89AAA1',22),
  'stone_sphere':('AFADA5',23),
  'brass_letters':('BB8E43',24),
  'lobby_glass':('728589',25),
@@ -81,11 +84,12 @@ special={
  'track_infield':('A34F41',30), 'sport_court':('AD605B',30),
  'court_green':('508775',30), 'court_jade':('548F7D',30), 'court_key':('B96460',30),
  'roof_grass_a':('60783C',31), 'roof_grass_b':('758B41',31),
- 'football_light':('58844C',31), 'football_dark':('427344',31),
+ 'football_light':('568A4D',31), 'football_dark':('39714A',31),
  'membrane':('514F4E',34), 'roof_slab':('B6B0A6',34),
  'stand_green':('458658',30), 'stand_blue':('2384AC',30),
  'stand_red':('AD4540',30), 'rostrum':('A94941',30),
  'side_lane':('B3B2AA',27), 'tt_paving':('A8A19A',27),
+ 'basket_pavers':('A99888',35), 'paver_bond':('9E9388',36),
  'led_panel':('342628',32), 'lobby_strip':('FFEBC1',33),
 }
 def colorcode(key):
@@ -176,6 +180,17 @@ def material(key):
    tex.inputs[k].default_value=i
   for k,i in [('Color1',.93 if typ==9 else .988),('Color2',1.072 if typ==9 else 1.01),('Mortar',1.8 if typ==9 else .84)]:
    tex.inputs[k].default_value=tuple(v*i for v in rgb)+(1.,)
+  links.new(tex.outputs[0],bs.inputs[0])
+ if typ in (35,36):
+  nodes,links=mat.node_tree.nodes,mat.node_tree.links
+  tex=nodes.new('ShaderNodeTexBrick');tex.location=(-1470,-80)
+  uv=nodes.new('ShaderNodeTexCoord');uv.location=(-1740,-80)
+  links.new(uv.outputs['Object'],tex.inputs['Vector'])
+  tex.offset=.5 if typ==36 else 0.
+  for socket,value in (('Scale',1.),('Brick Width',.24),('Row Height',.12),('Mortar Size',.004)):
+   tex.inputs[socket].default_value=value
+  for socket,value in (('Color1',.835),('Color2',1.105),('Mortar',.39)):
+   tex.inputs[socket].default_value=tuple(c*value for c in rgb)+(1.,)
   links.new(tex.outputs[0],bs.inputs[0])
  if typ==14:
   nodes,links=mat.node_tree.nodes,mat.node_tree.links
@@ -467,9 +482,10 @@ for s in [-1,1]:
    if last:line(*last,*pt,.072,.014,.022,'F7F4EA')
    last=pt
   line(17.7*s,last[1],*last,.072,.014,.022,'F7F4EA')
-for side,lo,hi in [(-1,-34,273),(1,0,380)]:
+for side,lo,hi in [(-1,116,273),(1,0,380)]:
  box(153*side,(lo+hi)/2,1.33,.6,hi-lo,2.66,'bond')
  box(153*side,(lo+hi)/2,2.72,.88,hi-lo,.19,ivory)
+exec(compile((src/'garden_edges.py').read_text(encoding='utf-8-sig'),'garden_edges','exec'),globals())
 exec(compile((src/'beds.py').read_text(encoding='utf-8-sig'),'beds','exec'),globals())
 flush()
 exec(compile((src/'table_tennis.py').read_text(encoding='utf-8-sig'),'table_tennis','exec'),globals())
@@ -477,10 +493,15 @@ exec(compile((src/'table_tennis.py').read_text(encoding='utf-8-sig'),'table_tenn
 for _ in range(32):rng.randrange(7)
 section('06C  滨河及校外远景')
 group('校道 · 远景与滨河绿带')
-box(0,-50,-.24,2700,960,.38,'739356')
+box(0,-50,-.24,2700,960,.38,'grass')
 box(0,750,-1.31,3500,660,1.5,'river')
 box(0,1900,-.4,4300,1650,.5,'85A162')
 box(183,140,.038,20,513,.054,'tarmac')
+for s in (-1,1):
+ box(183+s*11.44,186,.009,2.88,393,.153,'side_pavers')
+ box(183+s*10.04,186,.058,.214,393,.183,'B4B3A9')
+ box(183+s*9.34,186,.073,.112,393,.016,'E7E2D7')
+ box(183+s*15.512,186,.013,5.22,393,.087,'grass')
 for j in range(-14,46):
  for s in (-1,1):box(183+s*5,j*8,.078,.18,4,.019,ivory)
 river_edge()
@@ -521,7 +542,8 @@ for s in [-1,1]:
    # Keep both the shed and its roof clear without moving the rest of the tree line.
    rng.random();rng.random()
    continue
-  tree(150*s,y,size,kind)
+  # The east row continues outside the wall alongside the shifted oval.
+  tree(155.674 if s>0 and y>=186 else 150*s,y,size,kind)
 for j in range(1370):
  x=rng.uniform(-505,520);y=rng.uniform(-155,393)
  if abs(x)<158 and -56<y<374:continue
@@ -538,6 +560,7 @@ plant_district()
 courtyard_plants()
 plant_sports()
 square_plants()
+plant_edges()
 section('08  镜头 · 日光')
 exec((src/'shots.py').read_text(encoding='utf-8-sig'),globals())
 sun=add('清晨 · 主光',bpy.data.lights.new('阳光','SUN'));sun.data.energy=3.81

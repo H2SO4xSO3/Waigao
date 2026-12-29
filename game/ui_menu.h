@@ -4,7 +4,7 @@ struct CoverShot{V feet;float yaw,pitch,distance,height,turn,fov;};
 constexpr CoverShot shots[]={
  {{5.8f,9.7f,.09f},.006f,.031f,2.75f,.90f,.23f,62.f},
  {{-98.49f,75.37f,.12f},Pi*.5f,.032f,2.93f,.93f,.25f,57.f},
- {{134.2f,238,.07f},-.38f,.032f,3.04f,.93f,.25f,55.f}
+ {spots[6].spawn,-.38f,.032f,3.04f,.93f,.25f,55.f}
 };
 static_assert(sizeof(shots)/sizeof(*shots)==covers);
 
@@ -130,7 +130,7 @@ void pausePage(){
   float end=side()-tilt*.5f;
   building(end-menuW*.79f,bottom+unit,menuW*.68f);
  }
- wstring footer=L"外高   /   v0.8.0";
+ wstring footer=L"外高   /   v0.8.1";
  if(multiplayer){
   footer=std::to_wstring(online::room.count())+L" / "+std::to_wstring(online::room.limit)+L" 人在线";
   if(online::room.ping>=0)footer+=L"    "+std::to_wstring(online::room.ping)+L" ms";

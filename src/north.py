@@ -269,9 +269,17 @@ def north_shells():
             B(2.204,0,6.683,.532,8.443,1.144,white)
             for k in (-1,1):
                 B(2.449,k*2.144,5.23,.14,.183,1.937,light)
-            # Long narrow trim across the entrance portal, without invented dormitory numbers.
-            B(2.511,0,6.735,.153,4.55,.556,'ACAA9D')
-            B(2.606,0,6.735,.076,4.42,.406,'8E4337')
+            # Ground-level view: a pale fascia with spaced, dark lettering,
+            # two red plaques and small recessed lights under the brow.
+            B(2.529,0,6.678,.204,6.859,.958,'F0EDE4')
+            B(2.561,0,6.149,.295,7.012,.098,'777B78')
+            textmesh('学 生 公 寓',X+side*2.659,middle,6.681,4.992,.526,
+                     '3E403D','simhei.ttf',depth=.019,angle=side*pi/2)
+            for sign in (-1,1):
+                B(3.99,sign*3.404,2.211,.074,.377,2.535,'A2352E')
+                B(4.037,sign*3.404,2.211,.019,.274,2.387,'BF4535')
+                for end in (-1,1):B(4.054,sign*3.404,2.211+end*1.197,.026,.344,.052,'D7AE66')
+                B(3.817,sign*1.721,3.926,.273,.294,.051,'lamp_warm')
             flush()
 
 
@@ -346,6 +354,117 @@ def north_shells():
     repeat(north_back,'错位楼体 · 四组凸窗和深色檐线')
 
 
+    def east_front(x,y,d,h,canteen):
+        # On the west approach to the gym the two silhouettes are quite
+        # different. Keep each set of jambs inside its own end wall.
+        def B(u,v,z,w,t,height,mat):
+            box(x+u,y+v,z,w,t,height,mat)
+        def glazing(c,z,width,height,n,front=.271,mat='glass2',transom=True):
+            B(front-.137,c,z,.273,width+.149,height+.136,navy)
+            for k in range(n):
+                Y=c+width*((k+.5)/n-.5)
+                B(front+.009,Y,z,.055,width/n-.049,height,mat)
+            if transom:B(front+.041,c,z+height*.24,.048,width,.051,thin)
+            B(front-.039,c,z-height*.5-.085,.398,width+.289,.086,rim)
+        # Limestone cladding wraps the dark plinth, including the stair corner.
+        B(.104,0,h*.499,.219,d-.114,h*.997,white)
+        B(.166,0,.332,.211,d-.116,.662,'5E6465')
+        B(.21,0,h+.689,.217,d+.056,.415,'62696C')
+        B(.185,0,h+.939,.338,d+.198,.088,thin)
+        if canteen:
+            # Northern stair tower with a continuous glazed lantern above the parapet.
+            t=d*.5-2.656
+            W=4.91
+            B(-1.974,t,(h+3.706)*.5,4.919,W,h+3.706,chalk)
+            B(.457,t,.318,.163,W+.083,.64,'606565')
+            for z in (4.275,8.398,12.287):
+                B(.484,t,z,.131,W+.04,.128,'848E8D')
+            glazing(t,4.181,2.264,7.412,3,.555)
+            glazing(t,9.593,2.212,1.958,3,.555,'glass3')
+            for a in (-1,1):
+                B(-1.97+a*2.446,t,h+3.077,.14,4.853,1.136,slate)
+                B(-1.97,t+a*2.454,h+3.077,4.779,.141,1.136,slate)
+                for j in range(-2,3):
+                    B(-1.97+a*2.508,t+.925*j,h+3.072,.079,.862,1.016,'glass3')
+                    B(-1.97+.925*j,t+a*2.518,h+3.072,.862,.079,1.016,'glass3')
+            B(-1.97,t,h+3.827,5.483,5.489,.278,'DFE0DB')
+            B(-1.97,t,h+3.993,5.561,5.56,.079,'737D7E')
+            B(-1.97,t,h+4.058,5.172,5.184,.081,'roof_slab')
+            centre=-2.455
+            for i in range(6):
+                c=centre+(i-2.5)*3.752
+                for a in (-1,1):glazing(c+a*.713,10.151,.848,2.277,1,.32)
+            for i in range(4):
+                glazing(centre+(i-1.5)*5.672,6.351,4.921,2.313,5,.32,'glass2',False)
+            for a in (-1,1):glazing(centre+a*9.653,2.038,2.674,2.526,3,.327)
+            width=15.769
+            name='二餐'
+        else:
+            # From south to north: four high windows, a vertical strip of
+            # glass and three recessed square screens at the blind corner.
+            centre=-3.166
+            for i in range(4):
+                glazing(centre+(i-1.5)*1.861,9.137,.966,2.316,1,.325)
+            glazing(centre,5.876,6.659,2.061,6,.318,'glass2',False)
+            glazing(2.023,5.682,2.537,9.076,3,.323)
+            for z in (4.024,7.353):B(.366,2.023,z,.126,2.592,.314,'637077')
+            B(.311,5.567,5.673,.22,4.046,11.287,white)
+            for level in range(3):
+                for j in (-1,0,1):
+                    for k in (-1,0,1):
+                        v=5.587+k*.962
+                        z=2.142+3.522*level+j*.907
+                        B(.432,v,z,.048,.454,.378,'A6ABA9')
+                        B(.465,v,z+.026,.029,.422,.294,'485257')
+                        B(.493,v,z-.15,.083,.477,.054,'DFE2DF')
+            width=7.913
+            name='超市'
+
+        # A full-width stone portal frames a glazed, recessed shopfront.
+        # The canteen threshold spans two bays; the shop has a single one.
+        outer=width+.327
+        depth=2.486 if canteen else 2.043
+        B(.249,centre,1.895,.183,width,3.37,graphite)
+        count=16 if canteen else 8
+        pitch=(width-1.174)/count
+        for j in range(count):
+            v=centre+(j-(count-1)/2)*pitch
+            B(.356,v,1.816,.078,pitch-.052,2.862,'lobby_glass' if j%4 in (0,3) else 'glass')
+            B(.412,v,.392,.081,pitch-.04,.116,thin)
+            if j%4 in (1,2):
+                B(.441,v+(.327 if j%2 else -.327),1.411,.061,.038,.686,thin)
+        B(.428,centre,2.619,.092,width-.729,.073,slate)
+        B(.424,centre,1.075,.061,width-1.178,.048,'DECFAB')
+        for k in range(3 if canteen else 2):
+            B(depth*.5+.09,centre,.091+.127*k,depth+.12-.427*k,
+              outer-.337-.117*k,.131,'9D9B92')
+        cap=4.38 if canteen else 4.259
+        cladding='585F63'
+        for a in (-1,1):
+            v=centre+a*(outer-.728)*.5
+            B(depth*.5,v,1.776,depth,.736,3.545,cladding)
+            B(depth*.5,v,.177,depth+.049,.817,.341,'434B4E')
+            for j in range(1,6):
+                B(depth*.5,v,j*.578,depth+.024,.748,.019,'424A4D')
+            B(depth+.019,v,1.438,.047,.351,.538,'ECEBD9')
+            B(depth+.046,v,1.627,.027,.326,.097,'8D3432')
+            for j in range(3):B(depth+.047,v,1.513-.093*j,.023,.258,.027,'6B7876')
+        if canteen:
+            B(1.375,centre,1.78,1.777,.37,3.56,'746456')
+            B(2.292,centre,1.767,.101,.369,2.444,'966044')
+            for a in (-1,1):B(2.347,centre+a*.162,1.77,.032,.043,2.48,'B39364')
+        B(depth*.5,centre,(cap+3.48)*.5,depth,outer,cap-3.48,cladding)
+        B(depth*.5,centre,cap+.052,depth+.165,outer+.164,.101,rim)
+        B(depth*.5,centre,3.473,depth-.065,outer-.979,.079,'444D52')
+        for j in range(1,count):
+            B(depth+.012,centre+outer*(j/count-.5),(cap+3.48)*.5,.027,.018,cap-3.546,'474F53')
+        textmesh(name,x+depth+.058,y+centre,(cap+3.48)*.5,1.631,.536,
+                 'D3B077','simhei.ttf',depth=.036,angle=pi/2)
+        for a in (-1,1):
+            v=centre+a*width*.239
+            B(1.254,v,3.409,.196,width*.267,.051,'lamp_warm')
+            luminaire(name+' · 门廊',x+1.254,y+v,3.31,7.36 if canteen else 6.23,1.321,(1.,.869,.682),-1)
+
     def side_store(x,y,w,d,h,tag,kind):
         group('西侧低楼 ｜ '+tag)
         if kind==0:
@@ -392,12 +511,18 @@ def north_shells():
             box(x,yy+s*.233,2.657,6.237,.086,.077,thin)
             for j in range(3):
                 box(x,yy+s*1.192,.091+j*.152,7.662-j*.389,3.13-.641*j,.163,'B9BCB6')
-            box(x,yy+s*1.618,3.542,8.22,3.416,.229,'526168')
-            box(x,yy+s*1.609,3.685,8.365,3.558,.098,'BCBFBE')
+            # Only the outer ends have projecting canopies. Leave the gap open.
+            if s==(-1 if kind==0 else 1):
+                box(x,yy+s*1.618,3.542,8.22,3.416,.229,'526168')
+                box(x,yy+s*1.609,3.685,8.365,3.558,.098,'BCBFBE')
+                for k in (-1,1):
+                    rod((x+3.241*k,yy+s*.189,5.326),(x+3.241*k,yy+s*3.069,3.739),.045,slate)
             for k in (-1,1):
-                rod((x+3.241*k,yy+s*.189,5.326),(x+3.241*k,yy+s*3.069,3.739),.045,slate)
                 box(x+k*(w/2-.834),yy+s*.085,h*.57,.68,.419,h*.867,white)
             xx=x+s*w*.5
+            if s>0:
+                east_front(xx,y,d,h,kind==0)
+                continue
             n=max(2,round(d/3.627))
             for j in range(stories):
                 z=(j+.557)*rise
@@ -411,7 +536,6 @@ def north_shells():
         if kind==0:
             for i in (-1,1):
                 for j in range(2):flue(x+i*(w/2-8.),y+(j*2-1)*6.73,h+.254,1.061)
-            roof_box(x+w*.336,y+d*.307,h+.263,4.91,5.049,2.53)
             for j in range(4):
                 xx=x-w*.331+j*2.98
                 box(xx,y+d*.371,h+.896,2.03,2.918,1.259,'B2B9B9')
@@ -423,44 +547,9 @@ def north_shells():
             box(x-w*.362,y+1.16,h+2.816,3.92,5.677,.37,'517990')
             for i in range(6):flue(x-w*.251+4.246*i,y+4.536,h+.259,.668)
         flush()
-    side_store(WEST_LOW_X,WEST_LOW_Y,WEST_LOW_W,WEST_LOW_D,12.225,'南段 · 窄长联窗与出挑雨棚',0)
-    side_store(-90.91,166.88,44.926,15.562,10.904,'北段 · 平屋面与通风帽',1)
+    side_store(WEST_LOW_X,WEST_LOW_Y,WEST_LOW_W,WEST_LOW_D,12.225,'南段 · 二餐',0)
+    side_store(-90.91,166.88,44.926,15.562,10.904,'北段 · 超市',1)
     west_stair()
-    group('西侧低楼 ｜ 错台连桥与东端门廊')
-    south_back=WEST_LOW_Y+WEST_LOW_D/2-.15
-    north_front=166.88-15.562/2+.15
-    middle=(south_back+north_front)/2
-    length=north_front-south_back
-    box(-86.55,middle,3.61,27.764,length,7.225,'798288')
-    box(-86.55,middle,7.376,28.296,length+.131,.358,white)
-    box(-86.55,middle,7.57,27.841,length-.173,.097,'ABB0AE')
-    for s in (-1,1):
-        for i in range(6):
-            for z in (1.926,5.277):
-                box(-86.55+s*13.94,middle+(i-2.5)*(length-.4)/6,z,.214,1.49,2.339,'glass')
-    # The narrow eastern annex follows the moved corner. Keep the north wing fixed.
-    box(-56.17,155.77,3.943,13.97,34.831,7.89,white)
-    box(-56.17,155.77,.843,14.066,34.943,1.688,slate)
-    box(-56.17,155.77,7.967,14.499,35.352,.259,rim)
-    box(-56.17,155.77,8.144,14.067,35.03,.126,'B8B8AF')
-    flashing(-56.17,155.77,8.11,14.296,35.12,.682)
-    for x0,x1,y,dep in [(WEST_LOW_X+WEST_LOW_W/2-.15,-63.01,142.85,7.71),(-68.60,-63.01,166.4,9.271)]:
-        box((x0+x1)*.5,y,3.653,x1-x0,dep,7.31,'566773')
-        box((x0+x1)*.5,y,7.372,x1-x0+.073,dep+.253,.161,rim)
-    for i in range(5):
-        for z in (2.757,5.792):
-            longpane(-61.17+i*2.477,138.315,z,-1,1.415,1.991,False)
-            longpane(-61.17+i*2.477,173.224,z,1,1.415,1.991,False)
-    for j in range(9):
-        Y=141.348+3.655*j
-        box(-49.149,Y,3.946,.173,2.423,5.621,graphite)
-        for k in (-1,1):
-            box(-49.025,Y,3.945+1.392*k,.124,2.238,2.569,'glass2')
-            box(-48.97,Y,3.945+1.392*k,.098,.064,2.569,thin)
-        box(-49.02,Y+1.226,4.238,.447,.227,7.684,white)
-    box(-47.683,154.38,3.864,3.413,10.335,.223,slate)
-    for j in [-1,1]:box(-46.407,154.38+j*4.498,1.918,.198,.254,3.833,slate)
-    flush()
 
 north_shells()
 
@@ -609,6 +698,12 @@ def border_n(x):
     return border_points[0 if x<0 else -1][1]
 def wet(x):
     return border_n(x)+62+6.4*sin(x/28)+3.718*sin(x/16.6)+7.635*cos(x/46.)
+def lake_shore(x):
+    u=(x-14.)/404.
+    width=max(0.,1-u*u)**.624
+    return wet(x)-2.3+width*(215.27+22.7*sin(.022*x)+14.6*cos(.039*x)+4.9*sin(.133*x))
+def river_shore(x):
+    return 806.1+52.4*cos(.007*x)+12.38*sin(.045*x)+5.029*cos(.127*x)-.031*x
 def river_edge():
     group('北侧校界 ｜ 斜向围墙与滨水林带')
     def segment(x,X,lo,hi,z,k):
@@ -631,12 +726,42 @@ def river_edge():
         segment(x,X,lambda a:wet(a)-6,lambda a:wet(a)-1.715,.142,'8AA25C')
         segment(x,X,lambda a:wet(a)-1.719,lambda a:wet(a)+.29,.145,'C5BE91')
         segment(x,X,wet,lambda a:1160,.062,'river')
-        for a,b,c,k in [(-7.143,7.143,.18,'tarmac'),(-.118,.118,.208,'E3C482'),(9.668,13.821,.187,'C2AA8C')]:
+        for a,b,c,k in [(-7.143,7.143,.18,'tarmac'),(-.118,.118,.208,'E3C482'),(9.668,13.821,.187,'A15D4A'),(9.753,9.873,.201,'DADEC7'),(13.571,13.697,.202,'DFE1CC')]:
             segment(x,X,lambda t:towpath(t,a),lambda t:towpath(t,b),c,k)
         for a in (-7.221,7.221):
             line(x,towpath(x,a),X,towpath(X,a),.322,.228,.248,'D5D2BE')
         for a in (-3.586,3.586):
             line(x,towpath(x,a),(x+X)/2,towpath((x+X)/2,a),.113,.017,.188,'F3EBD4')
+    # Near the school the smaller water surface ends in a belt of reeds
+    # and wooded land. The broad river remains visible behind it. This is
+    # indicative landscape massing; the far shore was not surveyed.
+    group('校北远景 ｜ 内湖、浅滩和黄河间的林带')
+    def shore(t,z):
+        lo,hi=lake_shore(t),river_shore(t)
+        return ((t,lo-.6,.04),(t,lo+3+.76*cos(t),.52),
+                (t,lo+7.32+cos(t*.33),.931),(t,lo+14.56,1.73+.419*cos(t*.057)),
+                (t,(lo+hi)*.5,2.73+.87*sin(t*.032)),
+                (t,hi-32.72,1.815+.41*sin(t*.061)),
+                (t,hi-8.49-.98*cos(t*.07),.793),(t,hi+1.29,.048))[z]
+    for x,X in zip(xs,xs[1:]):
+        for j,col in enumerate(('B5A882','889051','6D8648','587643','657B47','9A9C65','B7B088')):
+            face([shore(x,j),shore(X,j),shore(X,j+1),shore(x,j+1)],col)
+    # Brick-red walking strip beside the grey bikeway. Keep these distant
+    # fixtures out of the close-range local light grid.
+    for x in range(-312,332,24):
+        a=towpath(x,8.376)
+        rod((x,a,.12),(x,a,6.112),.103,'D4D6D0',6)
+        rod((x,a,5.743),(x,a-1.18,6.434),.072,'D5DBD7',6)
+        box(x,a-1.488,6.458,.354,1.111,.168,'BEC4C6')
+        box(x,a-1.601,6.341,.277,.914,.077,'lamp_warm')
+    for x in range(-162,150,3):
+        poly=[]
+        for xx in (x,x+3):
+            y=towpath(xx,14.171)
+            rod((xx,y,.184),(xx,y,1.329),.071,'85594A',6)
+            poly.append((xx,y))
+        for z in (.538,1.144):line(*poly[0],*poly[1],.09,.093,z,'895C48')
+    group('校北远景 ｜ 滨河路与校界弯角')
     # Wide triangular embankment at the west bend.
     face([(-153,268,.064),(-133,300.9,.064),(-153,322,.064)],'grass')
     box(0,1450,-.432,2600,586,.754,'7E975C')
@@ -645,8 +770,8 @@ def river_edge():
         y=border_n(x)-12.748
         Y=border_n(X)-12.748
         if x>24:
-            a=max(0.,36.9**2-(x-92)**2)**.5+319.
-            b=max(0.,36.9**2-(X-92)**2)**.5+319.
+            a=max(0.,47.4**2-(x-TRACK_X)**2)**.5+315.22
+            b=max(0.,47.4**2-(X-TRACK_X)**2)**.5+315.22
             if x>142:a,b=335,335
         else:
             a,b=y-5.849,Y-5.849
@@ -727,5 +852,15 @@ def plant_north():
         x=rng.uniform(-559,-157)
         y=rng.uniform(38,border_n(x)-7)
         tree(x,y,rng.uniform(.72,2.215),5)
+    # Keep the wooded strip behind the inner water distinct from the
+    # foreground tree row. Vary density in groups, with long breaks at the flats.
+    for i in range(-66,68):
+        x=i*8.176+rng.uniform(-1.8,1.8)
+        lo,hi=lake_shore(x),river_shore(x)
+        for j in range(4):
+            if j>0 and sin(x*.029+j*.655)<-.52:continue
+            y=lo+16.117+(hi-lo-.57*103.)*(.22*j)+rng.uniform(-4.625,4.723)
+            tree(x+rng.uniform(-3.6,3.6),y,rng.uniform(.831,1.731),5,1.092)
+        if i%6<3:tree(x,hi-23.692,rng.uniform(.81,1.212),5,.744)
     rng.setstate(state)
 

@@ -36,11 +36,16 @@ bed(123.05,126.21,78.33,104.27,5,1,.771)
 bed(129.9,139.667,74.46,104.21,6,0,.974)
 exec(compile((src/'district.py').read_text(encoding='utf-8-sig'),'district.py','exec'),globals())
 district_paving()
+group('运动区 ｜ 围墙与跑道边分段树池')
 for a,b in [(118.68,131.25),(138.9,163.03),(171.41,182.7)]:bed(42.68,46.62,a,b,round((b-a)/5),3,1.)
-# Keep the north and east stands clear. The track continues north past y=356.
-bed(143.53,147.118,189.62,351.93,25,1,1.187)
+# A single narrow verge fits between lane eight and the east boundary.
+# Break it at each floodlight, leaving the whole approach from the washroom clear.
+for i in range(6):
+    a=189.62 if i==0 else 211+31*(i-1)+1.47
+    b=351.93 if i==5 else 211+31*i-1.47
+    bed(TRACK_X+47.293,152.351,a,b,(3,5,5,5,5,2)[i],1,.966)
 for a,b in [(67.72,86.),(86.7,111.),(111.7,139.55)]:
-    bed(a,b,362.19,365.423,round((b-a)/6.3),1,1.504,False)
+    bed(a+TRACK_DX,b+TRACK_DX,362.19,365.423,round((b-a)/6.3),1,1.504,False)
 
 def plant_beds():
     section('07C  校园林荫 ｜ 教学楼与体育馆、运动区')

@@ -79,11 +79,12 @@ const wchar_t* location(){
  // At a destination, prefer the precise named level over the surrounding block.
  if((p-spots[player.last].spawn).xy().len()<2.f&&fabsf(p.z-spots[player.last].spawn.z)<1.55f)return spots[player.last].title;
  if(p.y<-34|| (p.y<2&&fabsf(p.x)<60)||(p.y<11&&fabsf(p.x)<46&&fabsf(p.x)>17))return L"商贸路 · 校门";
- if(p.x>35.5f&&p.x<46.55f&&p.y>234.9f&&p.y<285.9f)
+ if(p.x>44.75f&&p.x<55.8f&&p.y>234.9f&&p.y<285.9f)
   return fabsf(p.y-260.4f)<7.95f?L"田径场 · 主席台":L"田径场 · 西看台";
- if(p.x>26&&p.x<=35.5f&&p.y>=209&&p.y<286)return L"东院 · 看台后路";
- if(p.x>-46&&p.x<35&&p.y>=199&&p.y<209)return L"体育馆 · 北侧校道";
- if(fabsf(p.y-167)<9&&p.x>23&&p.x<38)return L"体育馆 · 东门";
+ if(p.x>26&&p.x<=44.75f&&p.y>=209&&p.y<286)return L"东院 · 看台后路";
+ if(p.x>-46&&p.x<33.78f&&p.y>=199&&p.y<209)return L"体育馆 · 北侧校道";
+ if(fabsf(p.y-167)<9&&p.x>23&&p.x<40.72f)return L"体育馆 · 东门";
+ if(p.x>=33.78f&&p.x<=40.72f&&p.y>=118&&p.y<209)return L"体育馆 · 东侧校道";
  if(fabsf(p.y-167)<9&&p.x< -33&&p.x> -45)return L"体育馆 · 西门";
  if(p.x>142.4f&&p.y>=119&&p.y<184)return p.y<158?L"篮球场 · 雨棚":L"篮球场 · 公厕";
  if(p.x>69&&p.y>106.9f&&p.y<112.9f)return L"球场林荫道";
@@ -101,6 +102,10 @@ const wchar_t* location(){
   if(p.y<101.95f)return p.z>7?L"西教学楼 · 三层":p.z>3?L"西教学楼 · 二层":L"西教学楼 · 穿堂";
   return p.z>7?L"西连廊 · 三层":p.z>3?L"西连廊 · 二层":L"西连廊 · 一层";
  }
+ if(p.x>=-57.55f&&p.x<=-45.f&&p.y>=127&&p.y<184)return L"体育馆 · 西侧校道";
+ if(p.x> -124&&p.x< -57.55f&&p.y>=115&&p.y<150.61f)return L"二餐";
+ if(p.x> -124&&p.x< -57.55f&&p.y>=150.61f&&p.y<=155.93f)return L"二餐与超市之间";
+ if(p.x> -115&&p.x< -57.55f&&p.y>155.93f&&p.y<178)return L"超市";
  if(p.x < -43&&p.x > -88&&p.y>102&&p.y<127)return L"西连廊";
  if(p.y>=62&&p.y<72&&fabsf(p.x)<24&&fabsf(p.x)>7)return p.x<0?L"立德楼 · 西坡":L"立德楼 · 东坡";
  if(p.y>=53.5f&&p.y<104&&fabsf(p.x)<21)return L"立德楼";
@@ -109,11 +114,13 @@ const wchar_t* location(){
  if(p.y<81&&p.x>51)return p.z>7?L"东教学楼 · 高层连廊":L"东教学楼";
  if(p.x>69&&p.y>79&&p.y<110)return L"乒乓球场";
  if(p.x>48&&p.y>=110&&p.y<184)return L"篮球场";
- if(p.x>35&&p.y>=184)return L"田径场";
+ if(p.x>44.75f&&p.y>=184)return L"田径场";
  if(p.y>189&&p.y<263&&p.x>-126&&p.x<-48)return L"学生宿舍 · 西院";
  if(p.y>211&&p.y<285&&p.x>=-48&&p.x<31)return L"学生宿舍 · 东院";
+ if(p.x>=33.78f&&p.x<=40.72f&&p.y>=286&&p.y<347.49f)return L"北侧校道";
  if(p.y>201)return L"北区";
  if(p.y>103&&p.x>-43&&p.x<43)return L"体育馆";
+ if(p.x<-54&&p.y<27.96f)return L"西南教学楼";
  if(p.x<-54&&p.y<113)return L"西教学楼";
  if(p.y<104&&fabsf(p.x)<45)return L"立德楼";
  return L"校园步道";

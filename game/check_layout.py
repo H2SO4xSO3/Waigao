@@ -40,6 +40,9 @@ with (wd/'world.bin').open('rb') as fp:
             glass=v[v[:,19]==1,15].reshape(-1,3)
             assert np.all(glass>0) and np.all(glass==glass[:,0:1])
         m=np.frombuffer(fp.read(k*48),'f').reshape(k,3,4)
+        if '十六块透光篮板' in name:
+            assert flags&1 and len(v)==16*6 and np.all(v[:,19]==22) and k==1
+            print('All sixteen basketball backboards are in the transparent pass')
         if '对称分色台阶' in name:
             # Recover the actual painted steps in exported game coordinates.
             for rgb in ('458658','2384AC','AD4540'):
@@ -57,10 +60,10 @@ with (wd/'world.bin').open('rb') as fp:
                                 verts=pos@M[:,:3].T+M[:,3]
                                 radius=np.hypot((verts[:,0]-ax)*d-.704,verts[:,1]-ay)
                                 assert radius.min()>3.387,('shrub over fan landing',x,y,name)
-                    if 31<x<35.82 and 234<y<286 and stand_samples:
+                    if 40.25<x<45.07 and 234<y<286 and stand_samples:
                         verts=pos@M[:,:3].T+M[:,3]
                         side=np.abs(verts[:,1]-260.4)
-                        intrudes=(verts[:,0]>36.435)&(side<=23.6)&(verts[:,2]<np.where(side<7.95,5.18,4.81))
+                        intrudes=(verts[:,0]>45.685)&(side<=23.6)&(verts[:,2]<np.where(side<7.95,5.18,4.81))
                         assert not intrudes.any(),('foliage through stand',x,y,name)
             continue
         if flags&4:continue
@@ -109,13 +112,18 @@ print('Plant centres under the selected building roofs and bridges:',len(over))
 roads=[('lower west ramp',-24.16,-20.94,63.45,67.04),('lower east ramp',20.94,24.16,63.45,67.04),
        ('stone / guard',-44,44,2.18,12.16),('central path',-9.094,9.094,12.54,46.2),
        ('lawn / entrance',-44,44,58.691,63.409),('table tennis',74.86,119.12,82,103),
-       ('running track',47.48,140.32,184.68,361.29),('basketball court',51.71,142.29,118.2,183.8),
+       ('western sprint',56.73,67.12,211.26,339.1),('eastern sprint',139.11,149.57,193.86,335.1),
+       ('basketball court',51.71,142.29,118.2,183.8),
        ('north door path',-3.5,3.5,101,119),('north exit lane',-44.0,33.55,201.625,208.18),
-       ('dorm to stand',27.5,33.51,208.19,327),('east dorm portal',23.5,35.7,244.41,251.89),
-       ('stand flights',36.9,46.54,235.24,285.581),('stand apron',45.116,47.26,241.1,280.41),
+       ('gym to river',33.8,40.7,119,347),('east dorm portal',23.5,44.93,244.41,251.89),
+       ('open east-west lane',-123.4,-45,150.67,155.91),('former annex',-57.31,-50.67,119,181),
+       ('canteen entrance',-62.55,-45.12,128.469,132.45),('shop entrance',-66.86,-46.13,161.86,165.568),
+       ('washroom to track',142.73,146.41,182.5,316),
+       ('stand flights',46.15,55.79,235.24,285.581),('stand apron',54.366,56.51,241.1,280.41),
        ('shelter lane',142.61,146.44,118.12,183.89),('shed',146.73,151.78,119,182.98),
        ('tennis avenue',51.62,145.95,107.01,112.72),('tennis forecourt',75.03,119.86,77.01,82.3),
        ('gym access',-10.07,-5.26,101,134),('gym west doors',-42.9,-34,158,176),('gym east doors',24,35,158,176),
+       ('south garden steps',-74.8,-54,-1.37,2.11),('court to track',102.93,105.03,109.84,193.76),
        ('east avenue',46.06,53.21,10.5,89.22),('west avenue',-52.81,-46.06,10.5,89.22)]
 if any('西区连廊' in n for n,g in geometry):
     roads.extend([('western link',-78.12,-73.86,90.7,120),('under gallery',-86.47,-65.8,108.18,112.32)])
@@ -134,6 +142,11 @@ for x,y in [(-88,225.85),(-8,248.15)]:
             h=3.923*(.5+.5*np.cos(np.pi*j))
             d=y+s*h+.47*np.sin(np.pi*q/8.86)*(1-j)
             roads.append(('dormitory',x+q-.29,x+q+.29,d-.746,d+.746))
+# Include the tangents and all eight lanes, excluding the planted corners
+# outside the curved boundary. Sprint extensions are covered separately.
+dy=np.maximum(0,np.abs(p[:,1]-273)-(400-2*np.pi*36.8)*.25)
+dist=np.hypot(p[:,0]-103.25,dy)
+assert dist.min()>46.65, p[dist<=46.65]
 fail=0
 for label,a,b,c,d in roads:
     hit=(p[:,0]>=a)&(p[:,0]<=b)&(p[:,1]>=c)&(p[:,1]<=d)
@@ -155,7 +168,49 @@ if stand_samples:
     print('Stand, both wings: green, blue, red, seven risers in each block. No foliage through rear wall.')
     # The field centre must remain on the halfway line when details are added to the track.
     grass=mesh('足球场 · 草皮与标线').reshape(-1,3)
-    assert np.allclose(.5*(grass.max(0)+grass.min(0))[:2],[94.,273.],atol=.03)
+    assert np.allclose(.5*(grass.max(0)+grass.min(0))[:2],[103.25,273.],atol=.03)
+    bands=grass[abs(grass[:,2]-.102)<.0002]
+    assert len(bands)==21*6 and np.allclose(np.unique(bands[:,1].round(3)),np.arange(220.5,326,5))
+    staff=mesh('中线旗杆')
+    assert 67.3<staff[:,:,0].min()<staff[:,:,0].max()<67.8 and abs(staff[:,:,1].mean()-273)<.001
+    assert staff[:,:,2].max()>11
+    oval=mesh('八道塑胶跑道')
+    stripes=oval[np.all(abs(oval[:,:,2]-.077)<.0002,axis=1)&(np.ptp(oval[:,:,1],axis=1)>80)]
+    edges=np.unique(((stripes[:,:,0].max(1)+stripes[:,:,0].min(1))*.5).round(3))
+    assert len(edges)==18 and np.allclose(np.diff(edges.reshape(2,9)),1.22,atol=.0001)
+    assert abs(edges[9]-edges[8]-73)<.0002
+    length=np.ptp(stripes[:,:,1])+np.pi*(36.5+.3)
+    assert abs(2*length-400.)<.001
+    lane=mesh('场边通路与排水沟')
+    joints=lane[(np.abs(np.ptp(lane[:,:,0],axis=1)-4.03)<.001)]
+    axis=.5*(joints[:,:,0].min()+joints[:,:,0].max())
+    assert abs(axis-edges[13])<.001
+    sprints=oval[np.all(abs(oval[:,:,2]-.058)<.0002,axis=1)&(np.ptp(oval[:,:,1],axis=1)>120)]
+    assert len(sprints)==36
+    for side,lo,hi in ((-1,211.8,338.5),(1,194.4,334.5)):
+        lines=sprints[(sprints[:,:,0].mean(1)-103.25)*side>0]
+        assert len(lines)==18 and np.allclose([lines[:,:,1].min(),lines[:,:,1].max()],[lo,hi],atol=.001)
+        assert np.allclose(np.unique(((lines[:,:,0].min(1)+lines[:,:,0].max(1))*.5).round(3)),edges[9 if side>0 else 0:18 if side>0 else 9],atol=.0001)
+    sectors=mesh('对称投掷扇区')
+    blades=sectors[np.all(abs(sectors[:,:,2]-.078)<.0001,axis=1)]
+    assert len(blades)==160 and blades[:,:,1].max()<212 and blades[:,:,1].min()>196
+    assert np.isclose(blades[:,:,0].min()+blades[:,:,0].max(),206.50,atol=.001)
+    pit=mesh('并排跳远道')
+    assert 213<pit[:,:,1].min() and pit[:,:,1].max()<218 and pit[:,:,0].max()>132
+    assert not any('跳高垫' in name for name,g in geometry)
+    print('Both sprint extensions, mirrored southern sectors and the double long-jump runway checked')
+    road=mesh('看台后校道')
+    north=road[(np.ptp(road[:,:,1],axis=1)>220)&(np.ptp(road[:,:,0],axis=1)>6.9)]
+    assert len(north) and np.allclose([north[:,:,0].min(),north[:,:,0].max()],[33.78,40.72],atol=.001)
+    print('400 m track, 8 x 1.22 m. Washroom axis %.3f m on lane 4/5. Straight gym road to y %.2f'%(axis,north[:,:,1].max()))
+    sites=[name for name,g in geometry if name.startswith('西侧低楼')]
+    assert set(sites)=={'西侧低楼 ｜ 南段 · 二餐','西侧低楼 ｜ 北段 · 超市'}
+    def walls(key):
+        t=mesh(key)
+        return t[(np.ptp(t[:,:,2],axis=1)>10)&(np.ptp(t[:,:,0],axis=1)>8)]
+    gap=walls('北段 · 超市')[:,:,1].min()-walls('南段 · 二餐')[:,:,1].max()
+    assert abs(gap-11.659)<.002
+    print('Separate dining hall and supermarket, %.3f m between walls'%gap)
     for name,center in [('西教学楼',74.3725),('东教学楼',35.8725),('西南教学楼',.3725)]:
         terrace=mesh(name+' · 三层后楼 · 条纹草坪')
         roof=terrace[np.all(abs(terrace[:,:,2]-12.1195)<.001,axis=1)]

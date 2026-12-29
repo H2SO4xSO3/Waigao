@@ -67,6 +67,21 @@ def _smx_gate():
             a=max(a,-6.05)
             if b-a>.017:box((a+b)*.5,.493,(10+j+.5)*step,b-a-.007,.03,step-.009,local.choice(shades))
 
+    # Looking from the quad towards the street reverses X. Both courses
+    # of square openings must remain clear of the two lines of raised type.
+    group('校名墙 ｜ 内侧低草带与路缘')
+    box(0,1.152,.043,35.274,1.32,.109,'grass')
+    for i in range(40):
+        box((i-19.5)*.887,1.875,.063,.882,.156,.158,'B5B3A8')
+    for s in (-1,1):
+        box(s*17.682,1.151,.063,.148,1.295,.158,'B5B3A8')
+    for x,line_text in ((3.257,'拒绝平庸'),(-3.257,'追求卓越')):
+        for i,ch in enumerate(line_text):
+            textmesh(ch,x+(1.5-i)*1.51,.541,2.004,1.063,.893,
+                     'A21A28','simhei.ttf',depth=.037,angle=pi)
+    textmesh('Off mediocrity; for brilliance.',0,.536,1.111,9.478,.557,
+             '961F28','timesbd.ttf',depth=.031,angle=pi)
+
     group('校名墙 ｜ 伞形庭灯与白石洗墙光')
     for s in (-1,1):
         for x,h in ((6.58,.28),(8.13,.49),(16.462,.442)):

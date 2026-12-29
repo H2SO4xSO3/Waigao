@@ -67,9 +67,12 @@ def west_stand():
     for z in (1.679,4.006):box(36.457,y0,z,.066,edge*2,.072,'A7574B')
     box(36.493,y0,4.607,.204,14.82,1.075,'A3A6A1')
     box(36.619,y0,4.607,.076,14.724,.996,'led_panel')
-    textmesh('三门峡市外国语高级中学',36.676,y0,4.589,12.745,.578,'led_type','simhei.ttf',depth=.01,angle=pi/2)
+    # Retain the historic athletics motto as the current LED message. The
+    # recent stand has a single screen and an unlettered terracotta wall.
+    textmesh('2000米都拿不下  将来怎能闯天下',36.676+TRACK_DX,y0,4.589,
+             13.29,.56,'led_type','simhei.ttf',depth=.01,angle=pi/2)
     for i in (-1,0,1):
-        luminaire('西看台 · 显示屏反光',36.97,y0+i*4.6,4.57,4.8,.348,(1.,.108,.062),-1)
+        luminaire('西看台 · 显示屏反光',36.97+TRACK_DX,y0+i*4.6,4.57,4.8,.348,(1.,.108,.062),-1)
     # Side stairs rise parallel to the track. Leave the front landing open to
     # the stage and the coloured tiers, with no rail across the walking line.
     for s in (-1,1):
@@ -91,6 +94,7 @@ def west_stand():
         box(43.325,Y(edge+1.431),.792,.171,2.864,1.584,'B65A4D')
         box(44.999,Y(edge-.089),.805,.146,.185,1.559,'CB6A60')
 
+    podium=flush()
     group('田径场 ｜ 西看台 · 对称分色台阶与不锈钢栏杆')
     for s in (-1,1):
         def Y(u):return y0+s*u
@@ -142,7 +146,8 @@ def west_stand():
                 x=43.38+j*.397
                 z=level-.503*j*.397
                 rod((x,Y(u),z-.106),(x,Y(u),z+1.039),.024,chrome,6)
-    flush()
+    tiers=flush()
+    podium.location.x=tiers.location.x=TRACK_DX
 
 
 def side_shelter():
@@ -150,7 +155,7 @@ def side_shelter():
     group('篮球场东侧 ｜ 场边通路与排水沟')
     box(147.486,151,.029,10.185,67.98,.058,'side_lane')
     for y in range(120,185,4):
-        box(144.655,y,.059,4.03,.021,.004,'92938D')
+        box(SHELTER_AXIS,y,.059,4.03,.021,.004,'92938D')
         box(142.603,y,.057,.223,3.986,.019,'505959')
         for k in range(24):
             box(142.603,y-1.91+k/6,.07,.221,.069,.014,'898F8A')

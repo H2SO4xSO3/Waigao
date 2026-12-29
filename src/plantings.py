@@ -182,6 +182,8 @@ def plant_border():
         for j in range(21 if s>0 else 0):
             a=j*pi/20
             hedge(s*(29.884+7.609*cos(a)),56.339-2.018*sin(a),.364,0,.754,.288,.496)
+    for j in range(11):
+        hedge(42.593+j*.531,-8.693,.638,0,.419,.342,.394)
     rng.setstate(seed)
     return hedge
 plant_hedge=plant_border()
