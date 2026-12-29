@@ -1,0 +1,6 @@
+# These shaders are embedded as raw bytes by game/pack.py.
+*.vert text eol=lf
+*.frag text eol=lf
+*.mesh binary
+*.npz binary
+*.png binary
