@@ -6,11 +6,11 @@ wd=root/'work/play'
 game=root/'game'
 dist=root/'outputs/外高'
 dist.mkdir(parents=True,exist_ok=True)
-files=['world.vert','world.frag','post.frag','map.frag','naiwa.mesh','family.mesh']
+files=['world.vert','world.frag','post.frag','glow.frag','map.frag','naiwa.mesh','family.mesh','lights.bin','surfaces.bin']
 pack=lambda *items:struct.pack('<'+'I'*len(items),*items)
 data=bytearray(pack(len(files)))
 for name in files:
-    text=(game/name).read_bytes()
+    text=((wd if name.endswith('.bin') else game)/name).read_bytes()
     data+=pack(len(name),len(text))+name.encode('ascii')+text
 data+=(wd/'world.bin').read_bytes()
 lib=c.WinDLL('cabinet',use_last_error=True)

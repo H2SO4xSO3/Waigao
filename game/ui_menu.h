@@ -31,7 +31,7 @@ void drawCover(int w,int h){
   lens=2.f*fit;
   eye=player.p+up*(size*.515f)-f*(size*1.93f);
   scene.draw(w,h,{eye,f,r,lens,1.f},tall?0.f:side()/W,tall?1.f-fit:0.f);
- }else scene.draw(w,h,{eye,f*cosf(s.pitch)-up*sinf(s.pitch),r,lens,mode==Mode::Entry?1.f:0.f});
+ }else scene.draw(w,h,{eye,f*cosf(s.pitch)-up*sinf(s.pitch),r,lens,mode==Mode::Entry?1.f:0.f,mode==Mode::Entry});
  localSkin=savedSkin;firstPerson=wasFirst;player=saved;
 }
 void building(float x,float y,float size){
@@ -77,8 +77,9 @@ void startPage(){
  // Preserve the text-only opening. The next click chooses a game mode.
  constexpr auto prompt=L"CLICK TO START";
  float x=W*.5f,y=H*startY;
- if(cover==1)text(prompt,x,y+pen,startSize,deep,true,.5f,.95f,true);
- text(prompt,x,y,startSize,cover==1?white:deep,true,.5f,1,true);
+ bool dark=cover==1||campusTime.solar().z<.14f;
+ if(dark)text(prompt,x,y+pen,startSize,deep,true,.5f,.95f,true);
+ text(prompt,x,y,startSize,dark?white:deep,true,.5f,1,true);
 }
 struct MenuLayout{
  float left=tall?(W-menuW*2-gap)*.5f:(side()-menuW)*.5f-small;
@@ -129,7 +130,7 @@ void pausePage(){
   float end=side()-tilt*.5f;
   building(end-menuW*.79f,bottom+unit,menuW*.68f);
  }
- wstring footer=L"外高   /   v0.6.2";
+ wstring footer=L"外高   /   v0.7.0";
  if(multiplayer){
   footer=std::to_wstring(online::room.count())+L" / "+std::to_wstring(online::room.limit)+L" 人在线";
   if(online::room.ping>=0)footer+=L"    "+std::to_wstring(online::room.ping)+L" ms";
@@ -152,11 +153,11 @@ void editBox(compose::Field& e,Box box,const wchar_t* hint,int size,bool dark);
 struct SettingsLayout{
  Box page{(W-pageW)*.5f,(H-pageH)*.5f,pageW,pageH};
  Box setting(int i)const{
-  return {page.x+inset,page.y+air*2+small+i*optionsStep+(i>=CameraRow?pad:0),page.w-2*inset,row};
+  return {page.x+inset,page.y+air*2+small+i*optionsStep+(i>=TimeRow?group:0),page.w-2*inset,optionH};
  }
  Box mousePanel()const{
   auto last=setting(SoundRow);
-  return {last.x,last.bottom()+group,last.w,sensitivityH};
+  return {last.x,last.bottom()+related,last.w,sensitivityH};
  }
  Box adjust(bool plus)const{
   auto b=mousePanel();
@@ -223,15 +224,16 @@ void sensitivityPanel(const SettingsLayout& m){
 void settingsPage(){
  SettingsLayout m;auto b=m.page;
  paperPage(b);pageTitle(b,L"游戏设置",Glyph::Tune,settingCount);
- const wchar_t* names[]={L"画面质量",L"显示模式",L"垂直同步",L"显示帧率与耗时",L"漫游视角",L"漫游界面",L"脚步声"};
- const Glyph icons[]={Glyph::Landscape,Glyph::Monitor,Glyph::Sync,Glyph::Chart,Glyph::Eye,Glyph::Hud,Glyph::Sound};
- const wchar_t* values[]={profileName(),full?L"无边框全屏":L"窗口",nullptr,nullptr,cameraPreference()?L"第一人称":L"第三人称",nullptr,nullptr};
- bool flags[]={false,false,syncOn,showPerf,false,!hideHud,!::muted};
+ const wchar_t* names[]={L"画面质量",L"显示模式",L"垂直同步",L"显示帧率与耗时",L"校园时间",L"漫游视角",L"漫游界面",L"脚步声"};
+ const Glyph icons[]={Glyph::Landscape,Glyph::Monitor,Glyph::Sync,Glyph::Chart,Glyph::Clock,Glyph::Eye,Glyph::Hud,Glyph::Sound};
+ wstring clockText=campusTime.display()+(campusTime.paused?L"   ·   已暂停":L"   ·   自动");
+ const wchar_t* values[]={profileName(),full?L"无边框全屏":L"窗口",nullptr,nullptr,clockText.c_str(),cameraPreference()?L"第一人称":L"第三人称",nullptr,nullptr};
+ bool flags[]={false,false,syncOn,showPerf,false,false,!hideHud,!::muted};
  for(int i=0;i<SensitivityRow;i++){
   auto r=m.setting(i);
   bool available=i!=SyncRow||swapInterval;
   bool selected=available&&!draggingSensitivity&&hot(i,r);
-  if(i==CameraRow)ruleAt(r.x+small,r.y-related-pen,r.w-group);
+  if(i==TimeRow)ruleAt(r.x+small,r.y-small-pen,r.w-group);
   if(selected){
    rounded(r,rSmall,foam);
    rounded({r.x,r.cy()-related,unit,pad},pen,sea);
@@ -283,5 +285,5 @@ void guidePage(){
  }
  ruleAt(x,b.bottom()-air*2,b.w-2*margin);
  iconAt(Glyph::Tune,x+related,b.bottom()-air,iconLarge,sea);
- text(online::room.live()?L"回车发送消息，Esc 取消。视角和鼠标灵敏度可在游戏设置中调整。":L"在游戏设置中切换视角、显示帧率或调整鼠标灵敏度。",x+margin,b.bottom()-air,body,mutedInk);
+ text(online::room.live()?L"回车发送消息，Esc 取消。游戏设置里的校园时间只影响自己的画面。":L"在游戏设置中调整校园时间、暂停昼夜变化，也能切换视角和调整鼠标灵敏度。",x+margin,b.bottom()-air,body,mutedInk);
 }

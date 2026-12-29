@@ -1,0 +1,19 @@
+{
+  "asphalt_07_diff_1k.jpg": "ac1dd04834e969f76c63773fd3ce7fba75727e36abd4bddb2fbeb06098e0f810",
+  "asphalt_07_nor_gl_1k.jpg": "63543f5c0cee136adfb748622227a11ce53d4de0bf65eb23098a0711de353893",
+  "asphalt_07_rough_1k.jpg": "6030181a0b84cd405e88b1ae6d9e69b3fbc88c608633d79f5dd2000b9c55b6cc",
+  "concrete_floor_worn_001_diff_1k.jpg": "6e40c0fc908f4d66431836f5abe203f3a4eb064e88824378a91a46a26e2f464c",
+  "concrete_floor_worn_001_nor_gl_1k.jpg": "523bd94a1be5dd2f11c2ae2b7d7c77445cf5bd9e41604db515a7c8364dcba067",
+  "concrete_floor_worn_001_rough_1k.jpg": "069efe4ca018e0ef61fd8cc9964395ba8272284ae239da68d7f87988e2e9f488",
+  "granite_tile_03_diff_1k.jpg": "bdb28bea17413f1a05b0498b43e9f61f253bb72d753d3bf6b555cbf5f3c9b1b4",
+  "granite_tile_03_nor_gl_1k.jpg": "016a678038f885f58fdb2ab642835dddd5a4d1302dbec8cb656e37ddd17dbbff",
+  "granite_tile_03_rough_1k.jpg": "2ba3725af246e0f4a07ca7c23500fbc05f2f7961bdb055dfb95442f2d99a4a84",
+  "granite_tile_04_diff_1k.jpg": "b9398f9d9a2b0aa66cb869bbcff4582a686f90aaefb1b03dea872db15369de61",
+  "granite_tile_04_nor_gl_1k.jpg": "985ee06cbf14c8cfdcead64761bc8eaeebe489a5b5572f846d4d5de60407a075",
+  "granite_tile_04_rough_1k.jpg": "657b6a1c7c96a9b9cf43e02bd32c46acfa7fdc4fc44e20ef1bc5be7d9df84656",
+  "grass_ground_diff_1k.jpg": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
+  "grass_ground_nor_gl_1k.jpg": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826",
+  "grass_ground_rough_1k.jpg": "111341f948b7e073edf7ac6add8777e1bf10df8959400df3863243e89bbc8c08",
+  "fir_tree_01_twig_diff_1k.png": "76f6d0c0044d76bac08fbbd3d2ac1c9b66bb046de7d0b1a22aa9b319308f3833",
+  "fir_tree_01_twig_alpha_1k.png": "3f399629337e7ac3af27a01b08ffb9c0d60224a9dd374a1427761a5c2eea9d6e"
+}

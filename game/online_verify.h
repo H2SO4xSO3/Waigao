@@ -106,6 +106,14 @@ void onlineCheck(bool remote){
  check(!firstPerson&&hideHud&&sensitivity.turn==chosenSpeed&&chosenSpeed>MouseSensitivity::original,"room retains camera, HUD and sensitivity choices");
  testSetting(CameraRow);testSetting(InterfaceRow);
  tap('O');testClick(SettingsLayout{}.reset());tap(VK_ESCAPE);
+ const auto beforeTimeChange=room.me;
+ tap('O');press(SettingsLayout{}.setting(TimeRow));
+ press(TimeLayout{}.preset(3));press(TimeLayout{}.toggle());frame(887);
+ check(mode==Mode::Time&&campusTime.paused&&campusTime.value()==1260,"local night preview in multiplayer");
+ tap('O');for(int i=0;i<150;i++)walkTick(1.f/120);
+ check(room.live()&&beforeTimeChange==room.me&&mode==Mode::Walk&&campusTime.value()==1260,"frozen campus clock keeps multiplayer running");
+ tap('O');press(SettingsLayout{}.setting(TimeRow));press(TimeLayout{}.toggle());tap('O');
+ campusTime.set(570);
  verifySettingsKeys();
  tap('O');verifySettingsKeys();tap(VK_ESCAPE);
  if(swapInterval){
@@ -192,10 +200,10 @@ void onlineCheck(bool remote){
  compose::testClipboard.clear();
 }
 // Run two separate standalone game processes against a dedicated empty room.
-void duo(bool visitor){
+void duo(bool visitor,bool loopback){
  begin();size(1600,900);
  choose(visitor?L"青柠":L"小满",visitor?4:1);
- if(visitor){
+ if(visitor&&!loopback){
   check(online::localHost.publicLink.valid(),"guest has valid public invitation");
   if(!online::localHost.publicLink.valid())return;
   compose::testClipboard=online::localHost.publicLink.encode();
@@ -207,6 +215,10 @@ void duo(bool visitor){
  int other=visitor?1:2;
  ok=wait([&]{return room.people[other].visible;},40);
  check(ok,"other client visible");if(!ok){room.leave();return;}
+ if(loopback&&!visitor){
+  tap('O');press(SettingsLayout{}.setting(TimeRow));
+  press(TimeLayout{}.preset(3));press(TimeLayout{}.toggle());tap('O');
+ }
  if(visitor){
   tap('T');type(L"到啦，你在哪儿？");tap(VK_RETURN);
   check(wait([&]{return got(room,other,L"往前看，我在这！");}),"duo receives host reply");
@@ -216,6 +228,8 @@ void duo(bool visitor){
   key('A',false);pollOnline();
   check((player.p-p).len()>.6f,"native guest moved");
   check(wait([&]{return got(room,other,L"看见你了");}),"host confirms movement");
+  if(loopback)check(!campusTime.paused&&campusTime.minute>570.&&campusTime.minute<572.,
+                   "guest clock advances in daylight during host night");
   testSetting(CameraRow);frame(892);tap('M');frame(893);
   tap(VK_ESCAPE);tap(VK_ESCAPE);press(MenuLayout{}.buttonAt(6));
  }else{
@@ -226,6 +240,7 @@ void duo(bool visitor){
   tap('T');type(L"看见你了");tap(VK_RETURN);
   testSetting(CameraRow);frame(892);tap('M');frame(893);
   check(wait([]{return room.count()==1;}),"clear guest marker after disconnect");
+  if(loopback)check(campusTime.paused&&campusTime.minute==1260.,"host stays at night through live guest chat and movement");
  }
  room.leave();
 }

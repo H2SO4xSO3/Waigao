@@ -5,6 +5,20 @@ root=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve(
 wd=root/'work/play'
 meta=json.loads((wd/'world.json').read_text(encoding='utf-8-sig'))
 assert meta['sha256'].lower()==hashlib.sha256((root/'outputs'/meta['source']).read_bytes()).hexdigest()
+def check_lighting():
+    lamps=np.fromfile(wd/'lights.bin',dtype='<f4').reshape(-1,8)
+    assert lamps.shape[0]==meta['lights']>0 and np.isfinite(lamps).all()
+    assert np.all((lamps[:,:2]>=(-192,-84))&(lamps[:,:2]<(192,396)))
+    assert np.all(lamps[:,3:7]>0) and np.all(lamps[:,3]<256)
+    assert set(lamps[:,7])=={-1.,0.,1.}
+    atlas=np.memmap(wd/'surfaces.bin',dtype=np.uint8,mode='r').reshape(6,1024**2,4)
+    # The albedo of every stone and turf map should retain its full contrast.
+    assert np.all(np.abs(atlas[:5,:,0].mean(axis=1)-127.5)<1)
+    assert np.all(atlas[:5,:,0].std(axis=1)>[10,4,15,12,10])
+    assert atlas[5,:,3].min()==0 and atlas[5,:,3].max()==255
+    print('Verified light grid sources',len(lamps),'and surface layers',atlas.shape[0])
+if 'lights' in meta:check_lighting()
+kinds=set()
 plants=[]
 geometry=[]
 with (wd/'world.bin').open('rb') as fp:
@@ -15,6 +29,15 @@ with (wd/'world.bin').open('rb') as fp:
         assert (n,k,flags)==(faces*3,occ,cls)
         v=np.frombuffer(fp.read(n*20),np.uint8).reshape(n,20)
         pos=v[:,:12].copy().view('f').reshape(n,3)
+        if 'lights' in meta:
+            kinds.update(map(int,np.unique(v[:,19])))
+            if flags&8:
+                twigs=v[v[:,19]==26,16:18]
+                assert (flags&2) and np.all(np.ptp(twigs,axis=0)>64),name
+            if name.startswith('园艺 ｜ 花木 · 立德楼平剪'):
+                assert flags&4 and np.all(v[:,19]==29)
+            glass=v[v[:,19]==1,15].reshape(-1,3)
+            assert np.all(glass>0) and np.all(glass==glass[:,0:1])
         m=np.frombuffer(fp.read(k*48),'f').reshape(k,3,4)
         if name.startswith(('乔木样本','灌丛样本')):
             for M in m:
@@ -27,6 +50,7 @@ with (wd/'world.bin').open('rb') as fp:
             xyz=pos@M[:,:3].T+M[:,3]
             geometry.append((name,xyz.reshape(-1,3,3)))
     assert not fp.read(1)
+if 'lights' in meta:assert set(range(18,34))<=kinds,sorted(kinds)
 print('Model SHA256',meta['sha256'],'triangles',meta['triangles'])
 for side,sign in [('东',1),('西',-1)]:
     boom=side+'门 ｜ 黄色道闸'

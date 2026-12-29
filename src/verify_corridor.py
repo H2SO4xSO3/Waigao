@@ -10,7 +10,7 @@ assert len([o for o in tour.objects if o.type=='CAMERA'])==15
 dg=bpy.context.evaluated_depsgraph_get()
 assert len(s.timeline_markers)==8 and s.frame_end==960
 assert len([o for o in s.objects if o.type=='CAMERA'])==8
-assert not bpy.utils.blend_paths(absolute=True)
+assert not bpy.utils.blend_paths(absolute=True,packed=False)
 names=[o.name for o in s.objects]
 cars=[o for o in s.objects if o.name.startswith('商贸路外侧')]
 assert cars and all(o.location.y<-6.5 for o in cars)
@@ -62,7 +62,7 @@ for k in (1,120,121,218,239,241,301,361,391,427,480,490,593,612,714,732,842,960)
  s.frame_set(k)
  assert s.camera.name.startswith('%02d'%((k-1)//120+1))
 print('VIEW',[(a.spaces.active.region_3d.view_perspective,list(a.spaces.active.region_3d.view_location)) for a in bpy.context.screen.areas if a.type=='VIEW_3D'])
-print('CLEAN',bpy.utils.blend_paths(absolute=True))
+print('CLEAN',bpy.utils.blend_paths(absolute=True,packed=False))
 print('CORRIDOR & CENTRAL ROOF VERIFIED')
 
 # Check visible entrance geometry and new residential courtyards in the saved file.

@@ -31,7 +31,8 @@ void benchmark(bool chase=false){
   for(int i=0;i<26;i++){render(1.f/60,i==0);SwapBuffers(dc);}
   glFinish();
   for(int i=0;i<N;i++){
-   V cell=scene.cell;double start=now();
+   unsigned shadows=scene.shadowPasses;double start=now();
+   campusTime.advance(1./60);
    player.yaw=r.yaw+r.turn*sinf(Tau*i/N);player.pitch=r.pitch+.053f*sinf(2*Tau*i/N);
    player.update({true,false,false,false,true,i==72},1.f/120);
    player.update({true,false,false,false,true},1.f/120);
@@ -42,7 +43,7 @@ void benchmark(bool chase=false){
    double dt=(now()-start)*1000;
    physics.push_back((sim-start)*1000);cpu.push_back((finish-sim)*1000);
    all.push_back(dt);latency.push_back(dt);
-   ((cell-scene.cell).len2()>0?light:regular).push_back(dt);
+   (shadows!=scene.shadowPasses?light:regular).push_back(dt);
   }
   stats(r.id,latency);
  }

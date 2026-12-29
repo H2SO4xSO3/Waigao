@@ -30,6 +30,13 @@ def gallery(title,p,q,supports,width=4.48,writing=False):
                 part(t,d,z+.176,.128,.12,.099,'505B64')
         for i in range(1,int(L/1.6)):
             part(i*1.6,0,z+.002,.016,width-.46,.004,'9B9D99')
+    # Keep each fixture below its own slab, midway between the cross beams.
+    for left,right in zip([0]+supports,supports+[L]):
+        t=(left+right)/2
+        for z in (3.789,7.909):
+            part(t,0,z-.041,.383,1.278,.082,'80848A')
+            part(t,0,z-.091,.328,1.187,.025,'lamp_cool')
+            luminaire('风雨廊 · 双管顶灯',*point(t,0,z-.143),7.34,1.48,(1.,.938,.808),-1)
     for t in supports:
         for side in [-1,1]:
             d=(r-.23)*side

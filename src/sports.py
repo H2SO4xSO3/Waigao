@@ -76,13 +76,13 @@ def build_sports():
     panel(x, y, 94, 177.4, .045, mid)
     # 缓冲带及两端半圆的运动区底色。
     rim(x, y, outside+.02, .63, .052, 'D0896E')
-    panel(x, y, 2*radius, straight, .05, 'AE493B')
+    panel(x, y, 2*radius, straight, .05, 'track_infield')
     for sign in (-1, 1):
         a = 0 if sign > 0 else pi
-        arc(x, y+sign*h, radius/2, .052, radius, a, a+pi, 154, 'AD4B39')
+        arc(x, y+sign*h, radius/2, .052, radius, a, a+pi, 154, 'track_infield')
     # 西侧百米直道，两端延长。
     for i in range(8):
-        c = ('C85A43', 'C2533F')[i%2]
+        c = ('track_oxide', 'track_russet')[i%2]
         xf = x-radius-(i+.5)*lane
         panel(xf, y+5., lane, 121., .055, c)
         rim(x, y, radius+(i+.5)*lane, lane, .062, c)
@@ -124,7 +124,7 @@ def build_sports():
     panel(x, y, 69.5, 105.8, .096, '408346')
     for i in range(18):
         panel(x, y - 52.5 + (i+.5)*105/18, 68, 105/18, .102,
-              ('569E59','357D4C')[i%2])
+              ('football_light','football_dark')[i%2])
     pen = .125
     for s in (-1,1):
         panel(x+s*34, y, pen, 105., .123, white)
@@ -234,7 +234,8 @@ def build_sports():
                 for i in range(2):
                     yy, zz = b + .69*(j-1.5), 13.9 + .75*i
                     box(a-sx*.23, yy, zz, .35,.60,.48,'596874')
-                    box(a-sx*.42, yy, zz-.035, .06,.53,.41,'EDF3F5')
+                    box(a-sx*.42, yy, zz-.035, .06,.53,.41,'lamp_cool')
+            luminaire('田径场 · 投光灯',a-sx*1.18,b,14.02,42.,1.96,(.816,.922,1.),-1)
             rod((a,b,14.84),(a,b,15.6),.025,steel)
 
     def hoop(cx, cy, sign):
@@ -268,7 +269,7 @@ def build_sports():
                     .007, white, 4)
 
     group('运动区｜篮球场 · 红色安全区')
-    box(97,151,.029,91,66,.058,'C76657')
+    box(97,151,.029,91,66,.058,'sport_court')
     group('运动区｜西侧排球场 · 双场白网')
     for ay in (136.5,165.5):
         ax=59.

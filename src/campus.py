@@ -35,8 +35,53 @@ def section(title):
  scene.collection.children.link(coll)
 def add(name,data):
  obj=bpy.data.objects.new(name,data);coll.objects.link(obj);return obj
+sys.path.insert(0,str(src))
+from surfaces import load_surfaces, surface_nodes, FIR_UV
+load_surfaces(src/'surfaces')
 mats={}
-special={'side_pavers':('C9BFB0',8),'plaza_lane':('B9BCBA',5),'courtyard_brick':('515159',9),'gym_paving':('959999',5),'yard_grass':('52773E',3),'pebbles':('C8C4B9',14),'pale_aggregate':('D9D4C5',14),'coolwindow':('536D71',1),'lobby_tile':('60656D',9),'granite':('AC9F8D',13),'bond':('454C62',9),'vault':('CEDCDE',10),'E8E5DC':('EBEAE4',11),'F1EFE6':('F1F0EB',11),'glass':('4C7188',1),'glass2':('385769',1),'glass3':('78929E',1),'river':('61ACB1',2),'grass':('69994C',3),'stone':('DEDCD3',4),'tarmac':('7B8182',5),'flag':('DF1D23',6),'star':('FFDB35',6),'brick':('565862',7),'walk':('D3BEA6',8)}
+# IDs 15..17 are reserved for playable characters. Distinguish fixtures
+# from white masonry so only the actual light sources emit after dusk.
+special={
+ 'coolwindow':('636F6D',1),
+ 'glass':('667676',1),
+ 'glass2':('465558',1),
+ 'glass3':('829090',1),
+ 'river':('61ACB1',2),
+ 'yard_grass':('717F49',3),
+ 'grass':('727F51',3),
+ 'stone':('BCB9B4',4),
+ 'tarmac':('575652',5),
+ 'flag':('DF1D23',6),
+ 'star':('FFDB35',6),
+ 'brick':('605B56',7),
+ 'side_pavers':('ABA79F',8),
+ 'walk':('B6A895',8),
+ 'courtyard_brick':('515159',9),
+ 'lobby_tile':('535358',9),
+ 'bond':('544F4D',9),
+ 'vault':('CEDCDE',10),
+ 'E8E5DC':('D6D3CC',11),
+ 'F1EFE6':('DAD8D3',11),
+ 'granite':('AC9F8D',13),
+ 'pebbles':('C8C4B9',14),
+ 'pale_aggregate':('D9D4C5',14),
+ 'lamp_warm':('FFF0CA',18),
+ 'lamp_cool':('F1F8FF',19),
+ 'gate_ruby':('AE242B',20),
+ 'led_type':('FB6454',21),
+ 'canopy_glass':('91AEAA',22),
+ 'stone_sphere':('AFADA5',23),
+ 'brass_letters':('BB8E43',24),
+ 'lobby_glass':('728589',25),
+ 'needles':('344B34',26),
+ 'plaza_lane':('A8A7A2',27),
+ 'gym_paving':('979995',27),
+ 'landing':('AAA59F',28), 'rose_granite':('AD8F8C',28),
+ 'track_oxide':('AE5749',30), 'track_russet':('AC5243',30),
+ 'track_infield':('A34F41',30), 'sport_court':('B96253',30),
+ 'football_light':('58844C',31), 'football_dark':('427344',31),
+ 'led_panel':('342628',32), 'lobby_strip':('FFEBC1',33),
+}
 def colorcode(key):
  return special.get(key,(key,0))
 def srgb(k):
@@ -51,18 +96,56 @@ def material(key):
  bs=mat.node_tree.nodes.get('Principled BSDF')
  bs.inputs['Base Color'].default_value=rgb+(1.,)
  bs.inputs['Roughness'].default_value={1:.22,2:.24,6:.56}.get(typ,.75)
- if typ==1:bs.inputs['Metallic'].default_value=.56
+ if typ in (1,22,24,25):
+  bs.inputs['Metallic'].default_value=.72 if typ==24 else .38
+  bs.inputs['Roughness'].default_value=.27 if typ==24 else .18
+ if typ in (18,19,20,21):
+  bs.inputs['Emission Color'].default_value=rgb+(1.,)
+  bs.inputs['Emission Strength'].default_value={18:.5,19:.4,20:.65,21:1.4}[typ]
+ if typ==25:
+  # The inner jambs and lights are visible through the panes in Cycles.
+  bs.inputs['Alpha'].default_value=.119
+  bs.inputs['Roughness'].default_value=.095
+  mat.diffuse_color=rgb+(.321,)
+ if typ==33:
+  bs.inputs['Emission Color'].default_value=rgb+(1.,)
+  bs.inputs['Emission Strength'].default_value=9.5
+ if typ==22:
+  bs.inputs['Alpha'].default_value=.55
+  mat.diffuse_color=rgb+(.55,)
  if typ in (1,6):
   bs.inputs['Emission Color'].default_value=rgb+(1.,)
   bs.inputs['Emission Strength'].default_value=.32
- if typ in (2,3,4,5,7,8,12,13):
+ if typ in (2,3,4,5,7,8,12,13,29):
   nodes=mat.node_tree.nodes;links=mat.node_tree.links
-  tex=nodes.new('ShaderNodeTexNoise');tex.location=(-560,0);tex.inputs['Scale'].default_value={2:1.1,3:.7,4:3.,5:6.,7:3.,8:6.,12:7.5,13:14.}[typ]
+  tex=nodes.new('ShaderNodeTexNoise');tex.location=(-560,0);tex.inputs['Scale'].default_value={2:1.1,3:.7,4:3.,5:6.,7:3.,8:6.,12:7.5,13:14.,29:8.9}[typ]
   uv=nodes.new('ShaderNodeTexCoord');uv.location=(-810,0);links.new(uv.outputs['Object'],tex.inputs[0])
   ramp=nodes.new('ShaderNodeValToRGB');ramp.location=(-290,0)
-  ramp.color_ramp.elements[0].color=tuple(v*(.43 if typ==3 else .58 if typ==12 else .79) for v in rgb)+(1.,)
+  ramp.color_ramp.elements[0].color=tuple(v*(.43 if typ==3 else .58 if typ in (12,29) else .79) for v in rgb)+(1.,)
   ramp.color_ramp.elements[1].color=tuple(v*1.14 for v in rgb)+(1.,)
   links.new(tex.outputs[0],ramp.inputs[0]);links.new(ramp.outputs[0],bs.inputs[0])
+ if typ in (12,29):
+  # Fine colour and relief on the compacted crowns and clipped hedge.
+  smalltex=nodes.new('ShaderNodeTexVoronoi');smalltex.location=(-790,362)
+  smalltex.inputs['Scale'].default_value=22.7
+  links.new(uv.outputs['Object'],smalltex.inputs[0])
+  leaf=nodes.new('ShaderNodeValToRGB');leaf.location=(-561,396)
+  leaf.color_ramp.elements[0].position=.188
+  leaf.color_ramp.elements[0].color=(1.318,1.281,1.165,1.)
+  leaf.color_ramp.elements[1].position=.699
+  leaf.color_ramp.elements[1].color=(.312,.39,.232,1.)
+  links.new(smalltex.outputs['Distance'],leaf.inputs[0])
+  foliage=nodes.new('ShaderNodeMixRGB');foliage.location=(-240,362)
+  foliage.blend_type='MULTIPLY';foliage.inputs[0].default_value=.819
+  links.new(ramp.outputs['Color'],foliage.inputs[1])
+  links.new(leaf.outputs['Color'],foliage.inputs[2])
+  links.new(foliage.outputs[0],bs.inputs['Base Color'])
+  bump=nodes.new('ShaderNodeBump');bump.location=(-280,-298)
+  bump.inputs['Distance'].default_value=.021
+  bump.inputs['Strength'].default_value=.762
+  links.new(leaf.outputs[0],bump.inputs['Height'])
+  links.new(bump.outputs[0],bs.inputs['Normal'])
+  bs.inputs['Roughness'].default_value=.576
  if key in ('BBCECF','A2BFC0'):
   bs.inputs['Emission Color'].default_value=rgb+(1.,)
   bs.inputs['Emission Strength'].default_value=.724
@@ -98,7 +181,31 @@ def material(key):
   for i,pos in enumerate((.027,.076)):
    e=ramp.color_ramp.elements[i];e.position=pos;e.color=tuple(v*(.36 if not i else 1.074) for v in rgb)+(1.,)
   links.new(tex.outputs['Distance'],ramp.inputs[0]);links.new(ramp.outputs[0],bs.inputs[0])
+ surface_nodes(mat,bs,typ,rgb)
  mats[key]=mat;return mat
+# These point sources share positions and colours with the exported light grid.
+# Keep the film's daytime sun and camera tracks intact. Photometric values
+# are artistic estimates. The night gain/throw are editable custom properties.
+lighting=bpy.data.collections.new('06D  夜景 · 灯位')
+scene.collection.children.link(lighting)
+def luminaire(name,x,y,z,reach,gain,tint=(1.,.815,.578),aim=0):
+ data=bpy.data.lights.new(name,'POINT')
+ data.color=tint
+ data.energy=reach*reach*gain*.52
+ data.shadow_soft_size=min(1.,reach*.064)
+ data.use_custom_distance=True
+ data.cutoff_distance=reach
+ ob=bpy.data.objects.new(name,data)
+ ob.location=(x,y,z)
+ # Fixture meshes supply the reflections. An invisible helper light should
+ # not leave a white reflection of its spherical source in the entrance.
+ ob.visible_glossy=False
+ data.specular_factor=0.
+ ob['night_gain']=gain
+ ob['vertical_aim']=aim  # 1 = upwards, -1 = downwards, 0 = diffuse
+ lighting.objects.link(ob)
+ return ob
+
 V=[];F=[];C=[];label='';owner=None
 def flush():
  global V,F,C
@@ -214,6 +321,17 @@ for i in [-1,0,1]:
 for x in [-9.22,-3.12,3.12,9.22]:
  box(x,75.6,13.6,.74,3.5,27.2,base)
 box(0,74.27,26.69,19.6,1.66,1.42,ivory)
+# The pair of broad, dark fins between the three glazed bays continues
+# above the entry. Smaller sill sections and drain lines break up the glazing.
+group('主楼 ｜ 深色竖梃与排水立管')
+for sign in (-1,1):
+ box(sign*3.48,73.855,16.611,1.218,.248,18.824,'514D50')
+ for offset in (-.57,.57):
+  box(sign*3.48+offset,73.704,16.611,.04,.058,18.824,'746D6B')
+ for u in (10.012,22.22):
+  x=sign*u
+  rod((x,73.673,4.323),(x,73.673,27.4),.049,'807D75',9)
+  for k in range(6):box(x,73.69,4.777+k*4.041,.15,.18,.041,'6B6C68')
 exec(compile((src/'lidelou.py').read_text(encoding='utf-8-sig'),'lidelou','exec'),globals())
 exec(compile((src/'roof.py').read_text(encoding='utf-8-sig'),'roof','exec'),globals())
 section('03  教学区 · 连廊与方塔')

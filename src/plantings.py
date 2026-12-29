@@ -4,6 +4,8 @@ def plant_border():
     rng.seed(2081)
     leaves=[('567426','75942B','8BA536','A7B848'),('6F3230','984035','AB4E3D','CC6C45'),
             ('20462D','2B592C','386731','4F7F36'),('1E4B3B','34664A','528046','5E8B38')]
+    for palette in leaves:
+        for hue in palette:special.setdefault(hue,(hue,12))
     forms=[]
     for t,col in enumerate(leaves):
         group('灌丛样本')
@@ -38,11 +40,89 @@ def plant_border():
         sprig(mid[0],mid[1],mid[2]+.167,.866,.856,.429,leaf_sets[1],7,0,28)
     sprig(0,0,2.656,1.216,1.214,.474,leaf_sets[1],9,0,52)
     source_tree=flush()
-    def row(x0,y0,x1,y1,t,w,h,d=None):
-        n=max(1,round(hypot(x1-x0,y1-y0)/(w*1.297)))
-        for j in range(n+1):
-            u=j/n
-            hedge(x0+(x1-x0)*u,y0+(y1-y0)*u,.158+h*.765,t,w,h,d)
+    # A single specimen shared by the two alleys. The twigs hang off long
+    # horizontal boughs, with gaps between the higher whorls.
+    detail=random.Random(11817)
+    group('乔木样本 · 立德楼雪松')
+    rod((0,0,0),(0,0,4.21),.125,'6D5540',8)
+    rod((0,0,4.16),(0,0,8.17),.064,'6D5540',6)
+    for tier in range(17):
+        radius=2.365*(1-tier/17)**.823
+        z=1.146+.429*tier
+        for j in range(9):
+            a=tier*.869+j*2*pi/9+detail.uniform(-.18,.18)
+            r=radius*detail.uniform(.77,1.167)
+            h=z+detail.uniform(-.194,.194)
+            def twig(t,w,d):
+                return (r*(t*cos(a)-w*sin(a)),r*(t*sin(a)+w*cos(a)),
+                        h+(1.-t)*.38+d+.12*sin(5.4*t))
+            rod(twig(0,0,0),twig(.853,0,-.035),.018*(1.-tier*.032),'6D5540',3)
+            # Layered sprays in different planes, with the stem attached to a
+            # bough and lifted tips. Their cutout is used in both shadow maps.
+            for k in range(4):
+                t=.077+.187*k
+                span=.212-.014*k
+                dz=detail.uniform(.02,.126)
+                for side in (-1,1):
+                    low=Vector(twig(t,0,0))
+                    high=Vector(twig(t+.468,side*span,.178+dz))
+                    axis=Vector((-sin(a),cos(a),.83*side))*(r*.146+.095)
+                    face([low-axis,low+axis,high+axis,high-axis],'needles')
+    for j in range(8):
+        a=j*pi/4
+        d=Vector((cos(a)*.197,sin(a)*.197,0))
+        p=Vector((0,0,7.656));q=Vector((.063,0,8.419+detail.random()*.257))
+        face([p-d,p+d,q+d,q-d],'needles')
+    ob=flush();cedar=ob.data;bpy.data.objects.remove(ob,do_unlink=True)
+    layer=cedar.uv_layers.new(name='枝梢')
+    u,v,U,W=FIR_UV
+    for polygon in cedar.polygons:
+        if cedar.materials[polygon.material_index].name!='needles':continue
+        for idx,uv in zip(polygon.loop_indices,[(u,v),(U,v),(U,W),(u,W)]):
+            layer.data[idx].uv=uv
+    # The clipped hedge is a continuous planted strip, not individual spheres.
+    # Chamfered top edges and sparse leaf tips break its silhouette.
+    for hue in ('39572E','546E36','60793C','496C37','354D2A','4F6B3B','65824B','354B2D',
+                '748F4E','657B41','58753A','405B35'):
+        special.setdefault(hue,(hue,29))
+    group('园艺 ｜ 花木 · 立德楼平剪冬青')
+    for sign in (-1,1):
+        x0,x1=24.982,42.621
+        section=((64.084,.182),(63.855,1.161),(64.065,1.347),
+                 (65.441,1.36),(65.649,1.167),(65.539,.182))
+        for j in range(72):
+            a=x0+(x1-x0)*j/72
+            b=x0+(x1-x0)*(j+1)/72
+            def strip(x,i):
+                y,z=section[i]
+                return (sign*x,y+.024*cos(11.1*x),z+.022*sin(4.24*x)+.029*cos(1.41*x))
+            for i in range(5):
+                face([strip(a,i),strip(b,i),strip(b,i+1),strip(a,i+1)][::sign],
+                     ('39572E','546E36','60793C','496C37','354D2A')[i])
+            # Attach folded leaf blades to the actual surface. Interpolate
+            # the same corners used by the hedge core so their roots stay tucked in.
+            for _ in range(22):
+                t=detail.uniform(.012,.988)
+                u=detail.uniform(.03,.97)
+                k=detail.choice((0,0,0,1,1,2,2,2))
+                start=Vector(strip(a,k)).lerp(Vector(strip(b,k)),t)
+                end=Vector(strip(a,k+1)).lerp(Vector(strip(b,k+1)),t)
+                cross=(end-start).normalized()
+                normal=Vector((0,-cross.z,cross.y))
+                stem=start.lerp(end,u)-.006*normal
+                angle=detail.uniform(-1.47,1.47)
+                tangent=Vector((cos(angle),0,0))+sin(angle)*cross
+                length=detail.uniform(.057,.106)
+                tip=stem+length*tangent+normal*detail.uniform(.017,.051)
+                side=normal.cross(tangent)*length*detail.uniform(.19,.327)
+                mid=stem.lerp(tip,.52)+normal*detail.uniform(.004,.011)
+                rim=mid-normal*.007
+                hue=detail.choice(('4F6B3B','65824B','354B2D','58753A') if k==0
+                                  else ('748F4E','657B41','58753A','65824B'))
+                solid([stem,rim+side,tip,rim-side,mid],
+                      [(0,4,1),(1,4,2),(2,4,3),(3,4,0)],hue)
+        for x in (x0,x1):face([strip(x,j) for j in range(6)],'405B35')
+    flush()
     for s in (-1,1):
         # Main lawn: open grass all along the inner paving. The curved double border
         # follows the outer side and turns back to the junction at the building.
@@ -66,6 +146,12 @@ def plant_border():
         o=source_tree if s<0 else add('景石旁 · 垂枝树',source_tree.data)
         o.location=(18.809*s,17.923,.161)
         o.rotation_euler.z=1.92*s
+        # In the view across the road these two crowns just clear the gate wall.
+        o.scale=(1.46,1.41,1.715)
+        x=18.809*s
+        box(x,16.096,.207,.338,.301,.093,'635E54')
+        box(x,16.096,.257,.271,.239,.024,'lamp_warm')
+        luminaire('景石旁 · 树下埋地灯',x,16.096,.335,9.818,2.946,(1.,.945,.754),1)
         # Specimen trees follow the very outside edge; never plant trunks on the main walk.
         for j,y in enumerate([19.351,25.13,31.992,38.831,45.572,51.907]):
             if s<0 and j>3:continue
@@ -77,10 +163,16 @@ def plant_border():
             hedge((x+1.006)*s,y,.781,2,.96,.71,.78)
         # The straight dark hedge sits directly in front of the two wings,
         # behind the cross street. The ramps are clear from x=-21.15 to x=21.15.
-        row(25.753*s,65.092,41.38*s,65.092,2,.902,.694,.866)
-        row(25.468*s,64.286,40.762*s,64.286,0,.693,.342,.439)
-        for i,x in enumerate([15.625,20.63,25.69,30.456,35.659,40.26]):
-            tree(s*x,max(69.991-(i%2)*.86,ramp_bed_edge(x)+1.255),[.865,.95,.78,.903,.748,.943][i],1 if i in (0,4) else 4,.148)
+        # Continue the old random sequence for unrelated trees and shrubs.
+        for length,r in ((41.38-25.753,.902),(40.762-25.468,.693)):
+            for _ in range(round(length/(r*1.297))+1):rng.random()
+        for _ in range(12):rng.random()
+        for i,x in enumerate([15.625,19.43,23.61,27.81,32.16,36.51,40.98]):
+            ob=add('立德楼前 · 雪松',cedar)
+            ob.location=(s*x,max(69.745+.41*cos(i),ramp_bed_edge(x)+1.255),.148)
+            ob.rotation_euler.z=detail.uniform(-pi,pi)
+            r=detail.uniform(.829,1.031)
+            ob.scale=(r,r,[.816,.925,.889,.965,.938,.877,1.049][i])
         for x in (13.75,18.634,22.77,27.85,32.33,37.618,41.683):
             hedge(s*x,69.106 if x>24 else max(70.141,ramp_bed_edge(x)+1.402),1.024,2,1.398,1.097,1.267)
         # The pair of rounded shrubs at the foot of the eight steps are placed on pots.

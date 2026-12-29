@@ -33,6 +33,15 @@ __pycache__/
 !/outputs/外高/界面截图/08 操作指南.png
 !/outputs/外高/界面截图/13 输入灵敏度.png
 !/outputs/外高/界面截图/14 拖动滑杆.png
+!/outputs/外高/界面截图/15 校园时间.png
+
+!/outputs/外高/昼夜光影/
+/outputs/外高/昼夜光影/*
+!/outputs/外高/昼夜光影/立德楼门厅.png
+!/outputs/外高/昼夜光影/楼前黄昏.png
+!/outputs/外高/昼夜光影/校门夜景.png
+!/outputs/外高/昼夜光影/东连廊日照.png
+!/outputs/外高/昼夜光影/田径场日落.png
 
 # Machine-local room data must never be committed.
 room-v1.txt

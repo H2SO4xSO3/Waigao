@@ -163,7 +163,13 @@ def normal_chat(state):
         navigate('O')
         settings_click(292,250)  # decimal input
         navigate('0',0xbe,'3','5',13)
-        settings_click(0,22)  # third-person row
+        settings_click(0,-4)  # campus clock
+        def clock_click(dx,from_bottom):
+            click(client,.5+dx*scale/w,1-from_bottom*scale/height)
+        clock_click(291,78)   # night preset
+        clock_click(198,218)  # pause campus time
+        navigate(ESC)
+        settings_click(0,48)  # third-person row
         navigate(ESC)
         for _ in range(8):
             view=pose()
@@ -173,7 +179,7 @@ def normal_chat(state):
         view=pose()
         assert not view[-1]&2 and view[:2]==before[:2]
         assert u.GetWindowLongW(h,-16)&0x00c00000  # F11 did not remove the window caption
-        print('menu-only camera and regular numeric entry passed')
+        print('menu-only camera, time controls and regular numeric entry passed')
         navigate('T')
         for ch in '广场见！':post(0x102,ord(ch))
         navigate(13)

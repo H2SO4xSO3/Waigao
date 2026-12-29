@@ -7,9 +7,12 @@ out=root/'outputs/外高'
 exe=out/'外高.exe' if 'release' in sys.argv else wd/'walk.exe'
 preview='ui' in sys.argv
 party='party' in sys.argv
-proc=sp.Popen([str(exe),'--test','--party-movie' if party else '--preview' if preview else '--tour','--high'],cwd=root,stdout=sp.PIPE,stderr=sp.DEVNULL,stdin=sp.DEVNULL,creationflags=sp.CREATE_NO_WINDOW)
+day='day' in sys.argv
+if sum([party,preview,day])>1: raise ValueError('Choose a single recording mode')
+proc=sp.Popen([str(exe),'--test','--day-movie' if day else '--party-movie' if party else '--preview' if preview else '--tour','--high'],cwd=root,stdout=sp.PIPE,stderr=sp.DEVNULL,stdin=sp.DEVNULL,creationflags=sp.CREATE_NO_WINDOW)
 target=out/'漫游演示.mp4' if 'release' in sys.argv else wd/'demo.mp4'
 if preview:target=(out if 'release' in sys.argv else wd)/'界面演示.mp4'
+if day:target=(out if 'release' in sys.argv else wd)/'昼夜光影演示.mp4'
 if party:target=(out if 'release' in sys.argv else wd)/'联机演示.mp4'
 enc=sp.Popen(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgra','-s','1600x900','-r','60','-i','pipe:0',
  '-vf','vflip,scale=1600:900:out_color_matrix=bt709:out_range=tv,format=yuv420p',

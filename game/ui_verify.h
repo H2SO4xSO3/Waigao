@@ -62,6 +62,55 @@ void uiCheck(){
   tap('O');check(mode==Mode::Settings,"settings shortcut");
   verifySettingsKeys();frame(index+2);
   SettingsLayout opts;
+  press(opts.setting(TimeRow));
+  check(mode==Mode::Time&&onCover()&&!campusTime.paused,"time dock preserves title preview");
+  TimeLayout dial;
+  double previewStart=campusTime.minute;
+  for(int step=0;step<35;step++)menuTick(1.f/35);
+  check(fabs(campusTime.minute-previewStart-1.)<.00001,"clock runs on the time page");
+  campusTime.set(570);
+  auto track=dial.rail();
+  check(dial.page.y>0&&dial.page.bottom()<=H&&dial.page.x>0&&dial.page.end()<=W&&
+        dial.rate().end()<dial.toggle().x&&dial.toggle().end()<dial.back().x&&
+        dial.adjust(false).end()<track.x&&track.end()<dial.adjust(true).x&&
+        track.bottom()<dial.preset(0).y&&dial.preset(3).end()<dial.page.end(),"time dock fits viewport");
+  press(dial.rate());check(campusTime.period()==60,"one-hour cycle");
+  press(dial.rate());check(campusTime.period()==6,"fast six-minute cycle");
+  press(dial.rate());check(campusTime.period()==24,"restore 24-minute cycle");
+  press(dial.toggle());menuTick(.5f);
+  check(campusTime.paused&&campusTime.minute==570.,"time freeze by pointer");
+  for(int i=0;i<4;i++){
+   press(dial.preset(i));
+   check(campusTime.value()==CampusClock::presets[i]&&campusTime.paused,"preset keeps pause");
+  }
+  frame(index+7);
+  auto timeDrag=[&](UINT msg,float fraction){
+   SendMessageW(window,msg,msg==WM_LBUTTONUP?0:MK_LBUTTON,point({track.x+track.w*fraction,track.cy()}));
+  };
+  timeDrag(WM_LBUTTONDOWN,.5f);
+  check(draggingTime&&abs(campusTime.value()-720)<=3,"time scrub");
+  timeDrag(WM_MOUSEMOVE,-.5f);check(campusTime.value()==0,"midnight clamp");
+  timeDrag(WM_LBUTTONUP,1.7f);
+  check(!dragging()&&campusTime.display()==L"23:59","last minute clamp and release");
+  press(dial.adjust(true));check(campusTime.display()==L"00:00","plus wraps");
+  press(dial.adjust(false));check(campusTime.display()==L"23:59","minus wraps");
+  timeDrag(WM_LBUTTONDOWN,.76f);SendMessageW(window,WM_CAPTURECHANGED,0,0);
+  check(!dragging(),"capture loss releases time slider");
+  timeDrag(WM_LBUTTONDOWN,.37f);SendMessageW(window,WM_ACTIVATEAPP,FALSE,0);
+  check(!dragging()&&mode==Mode::Time,"focus loss releases time slider");
+  SendMessageW(window,WM_ACTIVATEAPP,TRUE,0);
+  press(dial.preset(2));frame(index+8);
+  press(dial.back());check(mode==Mode::Settings,"back from time dock");
+  press(opts.setting(TimeRow));tap(VK_ESCAPE);check(mode==Mode::Settings,"Esc returns one level");
+  press(opts.setting(TimeRow));timeDrag(WM_LBUTTONDOWN,.38f);tap('O');
+  check(mode==Mode::Entry&&!dragging()&&campusTime.paused,"O returns to title and releases time slider");
+  tap('O');press(opts.setting(TimeRow));press(dial.toggle());tap(VK_ESCAPE);
+  check(!campusTime.paused,"resume time");campusTime.set(570);
+  menuTick(1.f);check(campusTime.minute==570.,"other menus keep the clock still");
+  press(opts.setting(TimeRow));timeDrag(WM_LBUTTONDOWN,.31f);
+  double heldMinute=campusTime.minute;menuTick(.35f);
+  check(draggingTime&&campusTime.minute==heldMinute,"dragging holds the live clock");
+  timeDrag(WM_LBUTTONUP,.31f);tap(VK_ESCAPE);campusTime.set(570);
   auto q=quality;press(opts.setting(QualityRow));check(q!=quality,"quality button");
   verifySettingsKeys();
   press(opts.setting(QualityRow));press(opts.setting(QualityRow));check(q==quality,"quality round trip");
@@ -146,6 +195,18 @@ void uiCheck(){
   check(mode==Mode::Walk&&player.last==0&&!hideHud&&!showPerf,"title enters plaza");
   verifySettingsKeys();
   frame(index+4);
+  tap('O');press(opts.setting(TimeRow));press(dial.preset(3));press(dial.toggle());
+  tap('O');
+  auto savedPosition=player;
+  SendMessageW(window,WM_KEYDOWN,'W',0);
+  for(int i=0;i<120;i++)walkTick(1.f/120);
+  SendMessageW(window,WM_KEYUP,'W',0);
+  check((player.p-savedPosition.p).len()>1&&campusTime.minute==1260.&&mode==Mode::Walk,"walk while night is frozen");
+  frame(index+9);tap('O');press(opts.setting(TimeRow));press(dial.toggle());tap('O');
+  for(int i=0;i<120;i++)walkTick(1.f/120);
+  check(campusTime.display()==L"21:01","restored running time advances during gameplay");
+  tap('2');check(campusTime.display()==L"21:01","teleport does not change time");
+  player=savedPosition;noticeLeft=0;campusTime.set(570);
   for(auto sample:{std::pair{L".35",24.5f},std::pair{L"1.25",87.5f}}){
    tap('O');enter(sample.first);tap(VK_RETURN);tap(VK_ESCAPE);
    auto savedPlayer=player;
@@ -257,7 +318,7 @@ void uiPreview(){
    for(int j=0;j<2;j++)walkTick(dt*.5f);
    helpLeft=max(0.f,helpLeft-dt);noticeLeft=max(0.f,noticeLeft-dt);
   }else{
-   hud::clockUI+=dt;
+   menuTick(dt);
   }
   render(mode==Mode::Walk?dt:0,snapNext);snapNext=false;
   sendFrame(pixels,stream);

@@ -2,6 +2,28 @@
 
 游戏成品在 [outputs/外高](../outputs/外高/)。程序运行时只需要 `外高.exe`。操作和范围见 [操作说明](../outputs/外高/操作说明.txt)。
 
+## v0.7.0 校园昼夜
+
+[时间面板](../outputs/外高/界面截图/15%20校园时间.png)　·　[门厅](../outputs/外高/昼夜光影/立德楼门厅.png)　·　[黄昏](../outputs/外高/昼夜光影/楼前黄昏.png)　·　[校门夜景](../outputs/外高/昼夜光影/校门夜景.png)
+
+- 按 **O → 校园时间**，或按 **Esc → 游戏设置 → 校园时间**。点击时刻预设、拖动时间轴或用两侧按钮微调。暂停与恢复只影响本机时钟。打开时间面板时可观察实时变化，在按住滑杆期间停表。按 Esc 回上层，O 关闭设置。重新启动恢复到 09:30 和 24 分钟一天。
+- [daylight.h](daylight.h) 独立管理一天中的分钟数、周期和光源方向。东为 +X，北为 +Y，取春秋分附近的简化太阳轨道，约 06:00 日出、18:00 日落。月亮在太阳对面。这里的时间不对应现实日期、经度或天气。时间暂停后仍可活动和聊天，联机包中没有新增时钟字段。
+- [scene.h](scene.h) 为校区和近景分别生成阴影深度图。改变时刻立即刷新，正常走时按角度和位置复用。角色使用独立动态阴影。校门前投光灯单独生成石球和车辆的固定投影。夜灯按每格 6 m 的平面网格筛选，距离和方向在片元着色器计算。其余局部灯没有逐盏绘制阴影图。小地图保留白天底色以便辨认道路。
+- [world.frag](world.frag) 处理天色、云层、月亮、玻璃、地面、植被和灯具。室内仅模拟从外部可见的浅景。游戏门厅用视线求交近似玻璃后的纵深，Blender 工程内有相应灯带、立柱和隔扇。室内没有新增可行走空间。
+- 彩色缓冲使用 RGBA16F。[glow.frag](glow.frag) 提取高亮和可见天空，[post.frag](post.frag) 叠加环境遮蔽、柔光、逆光散射并压低高光溢出。流畅档跳过光束采样，保留昼夜和局部灯光。
+- [材质来源与用途](../src/surfaces/README.md) 列出六组 CC0 资源。校园文件内含 17 张原始贴图。灯具和辅助光放在同一工程里，灯光在两个动画场景共享。游戏昼夜控制由客户端执行，原有两段 Blender 摄影机动画保留白天照明。
+
+### 验证与录制
+
+- `--test --lights --high` 和 `--test --lights --fast` 检查调时、跨日、暂停像素稳定性、阴影复用及夜间照明，输出同机位的多个时段。`--test --reference --high` 按 4∶3 输出三处外观细节。
+- `--test --ui` 在六种尺寸下测试时间面板、拖动、失焦、预设、暂停漫游和恢复。`--test --bench --1440 --night` 测试夜间帧耗时。执行 `python -X utf8 game/check_layout.py` 核实网格、灯位、贴图通道和植物通行区域。
+- `python -X utf8 game/movie.py release day` 用 FFmpeg 记录 32.5 秒实机画面。前 23.5 秒加速时间展示光影，最后 9 秒使用真实菜单和漫游输入。文件写入 `outputs/外高/昼夜光影演示.mp4`。
+- 两个客户端都加 `--test --duo --loopback`，访客另加 `--visitor`，用独立的工作目录和相同的 `WAIGAO_TEST_DIR` 连接专用空房间。房主停在夜间，访客白天移动，双方检查聊天、位置同步及各自时钟。省略 `--loopback` 时仍沿用以前的公网测试方式。
+
+### 光影参考
+
+日月方向与世界时间的关系可参阅 [Iris 的时间与方向参数](https://shaders.properties/current/reference/uniforms/world/)，从光源方向生成深度图的原理见 [Iris 阴影阶段](https://shaders.properties/current/reference/programs/shadow/)。将阴影精度集中在近处的思路参考了 [Microsoft 的级联阴影说明](https://learn.microsoft.com/en-us/windows/win32/dxtecharts/cascaded-shadow-maps)。从可见天空朝太阳采样的原理见 [NVIDIA GPU Gems 3 第 13 章](https://developer.nvidia.com/gpugems/gpugems3/part-ii-light-and-shadows/chapter-13-volumetric-light-scattering-post-process)。代码使用项目原生 OpenGL 渲染器实现。
+
 ## v0.6.2 输入与设置
 
 - 游戏设置只能在设置页更改。O 或暂停菜单打开页面。画质、窗口与无边框全屏、垂直同步、帧率显示、视角、漫游界面和脚步声使用鼠标点击。多人漫游时，T 和回车进入聊天。角色正面观察仍用 C，和第一、第三人称偏好分开。
@@ -37,7 +59,7 @@ Get-Content -LiteralPath 'work/play/test.txt' -Tail 5
 python -X utf8 game/movie.py release ui
 ```
 
-六组视口截图分别从 screen300、320、340、360、380、400 开始。每组依次是开始画面、地图、设置、操作指南、漫游界面、奶蛙视角和暂停。另有 screen310 至 315 的起点、楼层、暂停悬停与空白状态、站立姿态。screen316 和 317 分别展示拖动滑杆和输入灵敏度。测试里帧率显示采用固定帧间隔样本，仅用于检查排版及计算。独立启动测试对 `work/play/独立运行测试/外高.exe` 的副本执行 `python -X utf8 game/smoke.py`。加上 `--online` 可在临时目录中启动独立回环服务器，使用正式消息循环检查起名、选择、灵敏度输入、视角切换、两种聊天入口和离开，再运行原有检查。需要当前 Python 环境已安装 server/requirements.txt 中的依赖。
+六组视口截图分别从 screen300、320、340、360、380、400 开始。每组依次是开始画面、地图、设置、操作指南、漫游界面、奶蛙视角、暂停、夜晚和傍晚时间面板、定时漫游。另有 screen310 至 315 的起点、楼层、暂停悬停与空白状态、站立姿态。screen316 和 317 分别展示拖动滑杆和输入灵敏度。测试里帧率显示采用固定帧间隔样本，仅用于检查排版及计算。独立启动测试对 `work/play/独立运行测试/外高.exe` 的副本执行 `python -X utf8 game/smoke.py`。加上 `--online` 可在临时目录中启动独立回环服务器，使用正式消息循环检查起名、选择、灵敏度输入、视角切换、两种聊天入口和离开，再运行原有检查。需要当前 Python 环境已安装 server/requirements.txt 中的依赖。
 
 修改前的 v0.5 程序和源码保留在 `work/ui051/before`。可直接运行其中的 `outputs/外高/外高.exe`。需要恢复工程时，先另存后续改动，再按相对路径取回 v0.5 版本。更早的 v0.4 版本保留在 `work/ui05/before`。
 
@@ -52,7 +74,7 @@ python -X utf8 game/movie.py release ui
 ```
 
 - `-Export` 在后台以只读方式打开还原到 `outputs/` 的[校园工程](../models/三门峡市外国语高级中学.blend)，读取第一个场景的共享网格、实例变换和材质。生成物写入 `work/play`。仅游戏副本收起东侧伸缩门。工程变更后重新导出。
-- `-Release` 编译优化版，把网格和着色器打包到成品程序。调试时可以省略这个参数，从项目根目录运行 `work/play/walk.exe`，它直接读取开发目录中的着色器和网格。
+- `-Release` 编译优化版，把网格、灯位、纹理和着色器打包到成品程序。调试时可以省略这个参数，从项目根目录运行 `work/play/walk.exe`，它直接读取开发目录中的着色器和网格。
 - `game/extract.py` 使用 `src/campus.py` 的材质表。两侧入口都没有黄色升降栏杆。东门伸缩门按网格名称压缩，保留原来的出入口方向。
 - `game/motion.h` 控制 120 Hz 固定步长模拟、分层地面、障碍物和相机碰撞。`game/base.h` 的 `spots` 数组定义十七个出发点。单位采用米，Z 轴向上，Y 正方向指向校园内部。
 - `game/input.h` 接收 Win32 消息和鼠标相对位移。`game/scene.h` 和着色器完成图形绘制。`game/avatar.h` 解算关节并把变换传给显卡。`game/steps.h` 本地合成短促脚步声，无外部音频依赖。

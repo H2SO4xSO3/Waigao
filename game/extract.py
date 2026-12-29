@@ -1,10 +1,13 @@
 """Run via blender -b campus.blend --python-exit-code 1 --python game/extract.py."""
 import bpy, numpy as np
 from pathlib import Path
-import struct,json,hashlib
+import struct,json,hashlib,sys
 root=Path(__file__).resolve().parents[1]
 wd=root/'work'/'play'
 wd.mkdir(exist_ok=True,parents=True)
+sys.path.insert(0,str(root/'src'))
+from surfaces import export_surfaces
+export_surfaces(wd/'surfaces.bin')
 scene=bpy.data.scenes.get('01  校园宣传片') or next(s for s in bpy.data.scenes if s.name.startswith('01'))
 meshes={}
 for ob in scene.objects:
@@ -40,21 +43,73 @@ with (wd/'world.bin').open('wb') as out:
             # Botanical palettes are created after the general material table.
             # Only leaves, never the whitewashed bark or timber, use foliage shading.
             for mi,slot in enumerate(me.materials):
+                if slot.name=='needles':continue
                 if not label.startswith('乔木') or slot.name not in {'615142','6D5540','665440','E0E0D3','6C5744'}:
                     pal[mi,3]=12
+        if label.startswith('园艺 ｜ 花木 · 立德楼平剪'):
+            pal[:,3]=29  # dense clipped holly, retain the solid hedge core
         p=np.zeros((len(t),3,20),np.uint8)
         p[:,:,:12]=v.view(np.uint8)
         p[:,:,12:15]=np.rint(n[:,None,:]*127).astype(np.int8).view(np.uint8)
+        # One occupancy value per glass polygon, shared by both triangles.
+        # The spare signed byte after the normal avoids cut-off half-lit panes.
+        glass=pal[mat,3]==1
+        if glass.any():
+            poly=np.empty(len(t),'i')
+            t.foreach_get('polygon_index',poly)
+            seed=((poly[glass].astype('int64')*2654435761>>17)%127)+1
+            if '车辆' in label:seed[:]=127
+            p[glass,:,15]=seed[:,None]
         p[:,:,16:]=pal[mat,None,:]
+        spheres=pal[mat,3]==23
+        if spheres.any():
+            normals=np.empty_like(verts)
+            me.vertices.foreach_get('normal',normals)
+            corners=normals.reshape(-1,3)[idx].reshape(-1,3,3)
+            p[spheres,:,12:15]=np.rint(corners[spheres]*127).astype(np.int8).view(np.uint8)
+        foliage=pal[mat,3]==12
+        if foliage.any():
+            # Shape the diffuse lobes around the crown instead of lighting each
+            # coarse triangle as a flat plate. The silhouette stays unchanged.
+            verts_leaf = v[foliage]
+            extent = np.ptp(verts_leaf, axis=(0,1))
+            offset = verts_leaf-(verts_leaf.min(axis=(0,1))+.5*extent)
+            radial = offset/np.maximum(.01,extent)
+            radial /= np.maximum(.001,np.linalg.norm(radial,axis=2,keepdims=True))
+            face_n = n[foliage,None,:]
+            normal = radial+.52*face_n*np.sign((radial*face_n).sum(axis=2,keepdims=True))
+            normal /= np.maximum(.001,np.linalg.norm(normal,axis=2,keepdims=True))
+            p[foliage,:,12:15]=np.rint(normal*127.).astype(np.int8).view(np.uint8)
+        needles=pal[mat,3]==26
+        if needles.any():
+            # Store the atlas UVs in RG. B stays available for the tint.
+            loops=np.empty_like(idx)
+            t.foreach_get('loops',loops)
+            uv=np.empty(len(me.loops)*2,'f')
+            me.uv_layers.active.data.foreach_get('uv',uv)
+            corners=uv.reshape(-1,2)[loops].reshape(-1,3,2)
+            p[needles,:,16:18]=np.rint(corners[needles]*255.).astype(np.uint8)
         tf=np.asarray(transforms,'f')
         assert np.isfinite(v).all() and np.isfinite(tf).all()
-        flags=(1 if (pal[mat[0],3]==10) else 0) | (2 if label.startswith('乔木样本') else 0) | (4 if label.startswith(('灌丛样本','门前庭荫','园艺 ｜ 花木')) else 0)
+        flags=(1 if (pal[mat[0],3] in (10,22)) else 0) | (2 if label.startswith('乔木样本') else 0) | (4 if label.startswith(('灌丛样本','门前庭荫','园艺 ｜ 花木')) else 0)
+        if needles.any():flags|=8
         if '伸缩门' in label or '入口防撞短柱' in label or '样本' in label:print(label,flags)
         out.write(struct.pack('<III',len(v)*3,len(tf),flags))
         out.write(p.tobytes())
         out.write(tf.tobytes())
         manifest['meshes'].append([label,len(t),len(tf),flags])
         total+=len(t)*len(tf)
+# Locations, range and colour belong to the Blender project. Pack a separate
+# list to keep the existing mesh format and geometry validation byte-compatible.
+lights=[]
+for ob in scene.objects:
+    if ob.type!='LIGHT' or 'night_gain' not in ob:continue
+    rgb=np.array(ob.data.color)*ob['night_gain']
+    lights.append([*ob.matrix_world.translation,ob.data.cutoff_distance,*rgb,ob['vertical_aim']])
+assert lights and np.isfinite(lights).all()
+(wd/'lights.bin').write_bytes(np.array(lights,dtype='<f4').tobytes())
+manifest['lights']=len(lights)
+print('Night lights',len(lights))
 manifest['triangles']=total
 (wd/'world.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=1),encoding='utf-8')
 print('Exported',len(meshes),'meshes and',total,'triangles from',scene.name,flush=True)

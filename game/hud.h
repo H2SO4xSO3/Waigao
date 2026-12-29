@@ -2,7 +2,7 @@
 #include "scene.h"
 #include "ui_tokens.h"
 #include "compose.h"
-enum class Mode {Walk,Pause,Map,Entry,Settings,Guide,Choice,Name,Skin,Room};
+enum class Mode {Walk,Pause,Map,Entry,Settings,Time,Guide,Choice,Name,Skin,Room};
 bool isSetup(Mode at){
  return at==Mode::Choice||at==Mode::Name||at==Mode::Skin||at==Mode::Room;
 }
@@ -37,9 +37,11 @@ bool keyboard=true,tall=false;
 float W=1600,H=900,scale=1,mouseX=-1,mouseY=-1,clockUI=0;
 constexpr int coverSpots[]={0,14,6};
 constexpr int covers=sizeof(coverSpots)/sizeof(*coverSpots);
-enum Setting { QualityRow, WindowRow, SyncRow, PerformanceRow, CameraRow, InterfaceRow, SoundRow,
-               SensitivityRow, settingCount, minusSens, addSens, resetSens, slideSens, numberSens };
-bool draggingSensitivity=false;
+enum Setting { QualityRow, WindowRow, SyncRow, PerformanceRow, TimeRow, CameraRow, InterfaceRow, SoundRow,
+               SensitivityRow, settingCount, minusSens, addSens, resetSens, slideSens, numberSens,
+               timeToggle, timeRate, timeBack, timeRail, timeDown, timeUp, timePreset };
+bool draggingSensitivity=false,draggingTime=false;
+bool dragging(){return draggingSensitivity||draggingTime;}
 int pauseItems(){return online::room.live()?8:7;}
 bool onCover(){return mode==Mode::Entry||isSetup(mode)||(mode!=Mode::Walk&&mode!=Mode::Pause&&parent==Mode::Entry);}
 #include "ui_paint.h"
@@ -105,6 +107,7 @@ const wchar_t* location(){
  return L"校园步道";
 }
 
+#include "ui_time.h"
 #include "ui_menu.h"
 #include "ui_party.h"
 #include "ui_map.h"
@@ -124,6 +127,7 @@ void draw(int w,int h){
  case Mode::Pause:pausePage();break;
  case Mode::Map:mapPanel();break;
  case Mode::Settings:settingsPage();break;
+ case Mode::Time:timePage();break;
  case Mode::Guide:guidePage();break;
  case Mode::Walk:walkOverlay();break;
  }

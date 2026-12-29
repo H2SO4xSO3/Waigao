@@ -24,28 +24,29 @@ void lockPointer(bool capture){
  ClipCursor(&rc);
  SetCursorPos((rc.left+rc.right)/2,(rc.top+rc.bottom)/2);
 }
-void endSensitivityDrag(){
- if(!hud::draggingSensitivity)return;
- hud::draggingSensitivity=false;
+void endSliderDrag(){
+ if(!hud::dragging())return;
+ hud::draggingSensitivity=hud::draggingTime=false;
  if(GetCapture()==window)ReleaseCapture();
 }
 // Keep the point grabbed on the knob under the cursor, even in small windows.
-void updateSensitivity(bool begin=false){
+void updateSlider(bool begin=false){
  using namespace hud;
  static float offset=0;
- auto rail=SettingsLayout{}.rail();
+ auto rail=draggingTime?TimeLayout{}.rail():SettingsLayout{}.rail();
  if(begin){
-  float gap=mouseX-(rail.x+rail.w*sensitivity.fraction());
+  float gap=mouseX-(rail.x+rail.w*(draggingTime?campusTime.fraction():sensitivity.fraction()));
   offset=fabsf(gap)<=thumbR?gap:0.f;
  }
- sensitivity.slide(mouseX<=rail.x?0.f:mouseX>=rail.end()?1.f:(mouseX-rail.x-offset)/rail.w);
+ float value=mouseX<=rail.x?0.f:mouseX>=rail.end()?1.f:(mouseX-rail.x-offset)/rail.w;
+ if(draggingTime)campusTime.slide(value);else sensitivity.slide(value);
 }
 void changeMode(Mode to){
- endSensitivityDrag();
+ endSliderDrag();
  if(sensitivity.editing)sensitivity.finish(false);
  if(auto field=editField())field->preedit.clear();
  if(compose::typing){compose::typing=false;compose::chat.clear();compose::scroll=0;}
- mode=to;syncEditor();pendingJump=false;hud::keyboard=true;hud::focus=to==Mode::Settings?-1:0;
+ mode=to;syncEditor();pendingJump=false;hud::keyboard=true;hud::focus=(to==Mode::Settings||to==Mode::Time)?-1:0;
  if(to==Mode::Pause)hud::clearPauseSelection();
  if(to==Mode::Walk||to==Mode::Entry||to==Mode::Pause)hud::parent=to;
  hud::viewport(width,height);
@@ -125,6 +126,7 @@ void adjustSetting(int action){
   break;
  case PerformanceRow:
   showPerf=!showPerf;frameSample(0.f);averageMs=tailMs=0;break;
+ case TimeRow:changeMode(Mode::Time);break;
  case CameraRow:photo.close();firstPerson=!firstPerson;snapNext=true;break;
  case InterfaceRow:hideHud=!hideHud;break;
  case SoundRow:muted=!muted;break;
@@ -138,8 +140,25 @@ void adjustSetting(int action){
  case slideSens:
   draggingSensitivity=true;
   if(!testing)SetCapture(window);
-  updateSensitivity(true);break;
+  updateSlider(true);break;
  case settingCount:backPage();break;
+ }
+}
+void adjustTime(int action){
+ using namespace hud;
+ if(mode!=Mode::Time)return;
+ switch(action){
+ case timeBack:changeMode(Mode::Settings);break;
+ case timeToggle:campusTime.toggle();break;
+ case timeRate:campusTime.rate=(campusTime.rate+1)%3;break;
+ case timeDown:campusTime.set(campusTime.value()-1);break;
+ case timeUp:campusTime.set(campusTime.value()+1);break;
+ case timeRail:
+  draggingTime=true;
+  if(!testing)SetCapture(window);
+  updateSlider(true);break;
+ default:
+  if(action>=timePreset&&action<timePreset+4)campusTime.set(CampusClock::presets[action-timePreset]);
  }
 }
 void editSensitivity(int k,bool repeat){
@@ -152,6 +171,11 @@ bool navigate(int k){
  using namespace hud;
  if(mode==Mode::Walk)return false;
  if(setupKey(k))return true;
+ if(mode==Mode::Time){
+  if(k==VK_ESCAPE)changeMode(Mode::Settings);
+  if(k=='O')backPage();
+  return true;
+ }
  if(mode==Mode::Entry){
   if(k==VK_RETURN||k==VK_SPACE||k==VK_ESCAPE){lobby(Mode::Choice);return true;}
   if(k==VK_LEFT||k==VK_RIGHT){
@@ -243,6 +267,7 @@ void click(int action){
   if(action<nSpots)teleport(action);
   else if(action==nSpots)backPage();
  }else if(mode==Mode::Settings)adjustSetting(action);
+ else if(mode==Mode::Time)adjustTime(action);
  else if(mode==Mode::Guide)backPage();
 }
 void cursorUI(int x,int y){
@@ -250,14 +275,14 @@ void cursorUI(int x,int y){
 }
 LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
  switch(msg){
- case WM_CLOSE:endSensitivityDrag();done=true;lockPointer(false);return 0;
+ case WM_CLOSE:endSliderDrag();done=true;lockPointer(false);return 0;
  case WM_ERASEBKGND:return 1;
  case WM_GETMINMAXINFO:
   ((MINMAXINFO*)lp)->ptMinTrackSize={hud::ui::minOuterW,hud::ui::minOuterH};return 0;
  case WM_ACTIVATEAPP:
   active=wp!=0;
   if(ready&&!active){
-   endSensitivityDrag();
+   endSliderDrag();
    memset(down,0,sizeof down);pendingJump=false;
    hud::mouseX=hud::mouseY=-1;hud::hover=-1;hud::keyboard=true;
    if(mode==Mode::Walk)changeMode(Mode::Pause);
@@ -266,11 +291,11 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
   }
   return 0;
  case WM_KILLFOCUS:
-  endSensitivityDrag();
+  endSliderDrag();
   if(ready&&!testing&&mode==Mode::Walk)changeMode(Mode::Pause);
   lockPointer(false);return 0;
  case WM_SIZE:
-  endSensitivityDrag();
+  endSliderDrag();
   minimized=wp==SIZE_MINIMIZED;
   if(!testing&&!minimized&&LOWORD(lp)>0&&HIWORD(lp)>0){width=LOWORD(lp);height=HIWORD(lp);}
   if(ready&&!minimized){hud::viewport(width,height);hud::hover=-1;hud::keyboard=true;if(mode==Mode::Pause)hud::clearPauseSelection();}
@@ -314,15 +339,15 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
   }
   return 0;
  case WM_KEYUP:if(wp<256)down[wp]=false;return 0;
- case WM_CANCELMODE:endSensitivityDrag();break;
- case WM_CAPTURECHANGED:hud::draggingSensitivity=false;break;
+ case WM_CANCELMODE:endSliderDrag();break;
+ case WM_CAPTURECHANGED:hud::draggingSensitivity=hud::draggingTime=false;break;
  case WM_LBUTTONUP:
-  if(hud::draggingSensitivity){
-   cursorUI(GET_X_LPARAM(lp),GET_Y_LPARAM(lp));updateSensitivity();endSensitivityDrag();
+  if(hud::dragging()){
+   cursorUI(GET_X_LPARAM(lp),GET_Y_LPARAM(lp));updateSlider();endSliderDrag();
   }
   return 0;
  case WM_MOUSELEAVE:
-  if(hud::draggingSensitivity)return 0;
+  if(hud::dragging())return 0;
   if(mode==Mode::Pause)hud::clearPauseSelection();
   else if(!hud::keyboard){hud::mouseX=hud::mouseY=-1;hud::hover=-1;}
   return 0;
@@ -330,9 +355,9 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
   if(ready&&active&&mode!=Mode::Walk){
    TRACKMOUSEEVENT tracking{sizeof(tracking),TME_LEAVE,w,0};TrackMouseEvent(&tracking);
    int x=GET_X_LPARAM(lp),y=GET_Y_LPARAM(lp);
-   if(hud::draggingSensitivity){
-    if(!(wp&MK_LBUTTON)){endSensitivityDrag();return 0;}
-    cursorUI(x,y);updateSensitivity();return 0;
+   if(hud::dragging()){
+    if(!(wp&MK_LBUTTON)){endSliderDrag();return 0;}
+    cursorUI(x,y);updateSlider();return 0;
    }
    if(fabsf(hud::mouseX*hud::scale-x)>.5f||fabsf(hud::mouseY*hud::scale-y)>.5f){cursorUI(x,y);hud::hover=-1;}
   }
@@ -361,7 +386,7 @@ LRESULT CALLBACK handle(HWND w,UINT msg,WPARAM wp,LPARAM lp){
   }
   return 0;
  case WM_ENTERSIZEMOVE:
-  endSensitivityDrag();
+  endSliderDrag();
   if(ready&&mode==Mode::Walk)changeMode(Mode::Pause);
   return 0;
  }
@@ -372,7 +397,14 @@ Input keys(){
  return {down['W']||down[VK_UP],down['A']||down[VK_LEFT],down['S']||down[VK_DOWN],down['D']||down[VK_RIGHT],
          down[VK_SHIFT]||down[VK_LSHIFT]||down[VK_RSHIFT],pendingJump};
 }
+// Only the dedicated preview advances while a menu is visible. Scrubbing
+// owns the clock until release. App deactivation skips both tick paths.
+void menuTick(float dt){
+ hud::clockUI+=dt;
+ if(mode==Mode::Time&&!hud::draggingTime)campusTime.advance(dt);
+}
 void walkTick(float dt){
+ campusTime.advance(dt);
  Input input=keys();
  if(photo.active&&(input.w||input.s||input.a||input.d||input.jump))photo.close();
  player.update(input,dt);
@@ -444,7 +476,7 @@ void play(){
    timeLeft+=dt;
    while(timeLeft>=1./120){previous=player;walkTick(1.f/120);timeLeft-=1./120;}
   }else{
-   hud::clockUI+=dt;
+   menuTick(dt);
    timeLeft=0;previous=player;
   }
   // Blend the last two fixed ticks for smooth motion on high-refresh displays.

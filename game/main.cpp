@@ -57,6 +57,7 @@ void render(float dt,bool snap){
 #include "testing.h"
 #include "benchmark.h"
 #include "ui_verify.h"
+#include "daylight_verify.h"
 #include "street_verify.h"
 #include "family_verify.h"
 #include "online_verify.h"
@@ -86,14 +87,19 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR cmd,int){
  testing=wcsstr(cmd,L"--test")!=nullptr;
  if(testing)report=_wfopen(L"work/play/test.txt",L"wb");
  if(testing&&wcsstr(cmd,L"--bench")){width=1920;height=1080;if(wcsstr(cmd,L"--1440")){width=2560;height=1440;}}
+ if(testing&&wcsstr(cmd,L"--reference")){width=1440;height=1080;}
  double t=now();initWindow(h);scene.init();player.warp(0);hud::preloadWalk();
  if(testing&&wcsstr(cmd,L"--high"))scene.setQuality(Quality::High);
  if(testing&&wcsstr(cmd,L"--fast"))scene.setQuality(Quality::Fast);
  logline("Startup %.3f seconds",now()-t);
  if(testing){
   auto test=[&](const wchar_t* flag){return wcsstr(cmd,flag)!=nullptr;};
-  if(test(L"--online"))nettest::onlineCheck(test(L"--public"));
-  else if(test(L"--duo"))nettest::duo(test(L"--visitor"));
+  if(test(L"--night"))campusTime.set(1260);
+  if(test(L"--day-movie"))daylightMovie();
+  else if(test(L"--reference"))referenceViews();
+  else if(test(L"--lights"))daylightCheck();
+  else if(test(L"--online"))nettest::onlineCheck(test(L"--public"));
+  else if(test(L"--duo"))nettest::duo(test(L"--visitor"),test(L"--loopback"));
   else if(test(L"--party-movie"))nettest::movie();
   else if(test(L"--group"))nettest::groupCheck();
   else if(test(L"--family"))familyCheck();

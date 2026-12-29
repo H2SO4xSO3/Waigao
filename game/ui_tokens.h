@@ -15,7 +15,7 @@ constexpr float hair=1,pen=2,bold=3,rSmall=8,rMid=12,rLarge=20,
   minW=1080,minH=760,idealH=900,idealW=1440,mapMinW=1200,mapMinH=816,
   portraitRatio=1.12f,tallW=728,tallH=1560,tallMenuH=1080,
   edge=32,menuW=336,sideW=544,tilt=116,menuStep=64,menuFoot=548,startY=.844f,startTracking=3,
-  pageW=828,pageH=712,helpW=896,helpH=624,optionsStep=56,cap=68,
+  pageW=828,pageH=712,helpW=896,helpH=624,optionsStep=52,optionH=48,cap=68,
   sensitivityH=112,resetW=124,thumbR=12,trackH=6,sensValueW=132,
   mapPageW=1152,mapPageH=768,mapTallH=1512,mapTallW=672,chartW=560,chartH=736,mapSide=560,
   spotStep=48,spotHit=46,pinR=16,pinHot=18,pinHit=20,
@@ -23,6 +23,12 @@ constexpr float hair=1,pen=2,bold=3,rSmall=8,rMid=12,rLarge=20,
   perfW=392,dot=2.4f,bar=6,ring=4,
   brief=9.f,noticeTime=1.8f,fade=.28f,
   glyphBias=-.55f,miniZoom=.85f,mapSpan=468.f;
+// Local time panel and the time readout on the walking HUD.
+constexpr float timePageH=224,timeRateW=164,timeActionW=136,timeBackW=108,
+  timeDigitsW=108,timeBandH=10,timeRowY=96,timeLabelY=126,
+  timeDigitAdvance=11,timeColonAdvance=6,timeReadoutW=96;
+constexpr u32 nightBlue=0x233D6C,blueHour=0x5479A2,apricot=0xE88451,
+  daylightBlue=0x67BCD4,noonGold=0xF4BC55,duskViolet=0x7564A9;
 // Title flow, player markers and chat. Sizes below use the same logical pixels.
 constexpr float setupW=396,setupH=440,choiceH=92,choiceGap=16,fieldH=64,
   skinChip=68,skinGap=14,skinDisc=29,buttonH=60,setupTitle=44,setupY=100,

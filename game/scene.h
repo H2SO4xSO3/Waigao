@@ -3,9 +3,17 @@
 #include "gl.h"
 #include "avatar.h"
 #include "online.h"
+#include "daylight.h"
+#include "surfaces.h"
 struct Scene{
- Program stage,figure,sky,shadow,actorDepth,post,chart;
- Target wide,close,actor,map,screen;
+ Program stage,figure,sky,shadow,actorDepth,post,chart,glow;
+ Target wide,close,actor,map,screen,forecourt,halo,scratch;
+ LightGrid lamps;
+ SurfaceArray surfaces;
+ Program foliage,leafShadow;
+ Mat plazaLight;
+ unsigned clockRevision=0,shadowPasses=0;
+ V wideSun{},nearSun{};
  GLuint noise=0,empty=0;
  Target portraits[characterCount];
  Mat large,detail,body;
@@ -48,7 +56,7 @@ struct Scene{
    avatar::draw(program,depthOnly||ds>sq(52.f),m.skin);
   }
  }
- V sun=V{.51f,-.59f,.73f}.unit(),cell{-9999,-9999,-9999};
+ V sun=campusTime.solar(),cell{-9999,-9999,-9999};
  vector<Mesh> meshes;
  int samples=4;
  bool reduced=false;
@@ -71,7 +79,18 @@ void main(){
  screen=p;
  gl_Position=vec4(p,depthAt,1);
 })";
+  lamps.init(shaders.at("lights.bin"));shaders.erase("lights.bin");
+  surfaces.init(shaders.at("surfaces.bin"));shaders.erase("surfaces.bin");
+  glow.build(quad,shaders.at("glow.frag"));
   stage.build(vs,fs);
+  foliage.build(vs,string("#version 430\n#define CUTOUT\n")+fs.substr(fs.find('\n')));
+  leafShadow.build(vs,R"(#version 430
+  in vec2 leafUV;
+  flat in vec4 vColor;
+  uniform sampler2DArray materials;
+  void main(){
+   if(vColor.a>25.5&&vColor.a<26.5&&texture(materials,vec3(leafUV,5.)).a<.245)discard;
+  })");
   auto actorVertex=string("#version 430\n#define ACTOR\n")+vs.substr(vs.find('\n'));
   actorDepth.build(actorVertex,"#version 430\nvoid main(){}");
   figure.build(actorVertex,string("#version 430\n#define FIGURE\n")+fs.substr(fs.find('\n')));
@@ -107,12 +126,17 @@ void main(){
   wide.init(reduced?4096:8192,reduced?4096:8192,1,true);
   close.init(reduced?2048:3072,reduced?2048:3072,1,true);
   actor.init(1024,1024,1,true);
-  large=lightSpace({0,152,8},541,535);
+  // Static shadows cast by the gate floodlights on the roadside stone spheres.
+  forecourt.init(1536,1536,1,true);
+  plazaLight=lightSpace({0,-17,1},57,86,V{-.654f,.827f,.273f}.unit());
+  depthPass(forecourt,plazaLight,false);
+  wideSun=sun;
+  large=lightSpace({0,152,8},541,535,sun);
   depthPass(wide,large,false);
   map.init(2048,2048);
   map.use();glClearColor(.305,.423,.435,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
   Mat top;top.row(0,{1.f/256,0,0},0);top.row(1,{0,1.f/256,0},-165.f/256);top.row(2,{0,0,-1.f/128},0);top.a[3][3]=1;
-  chart.use();chart.set("mvp",top);chart.set("light",large);chart.set("depth",1);bind(1,wide.z);
+  chart.use();chart.set("hoist",1.f);chart.set("mvp",top);chart.set("light",large);chart.set("depth",1);bind(1,wide.z);
   Frustum all(top);
   for(auto& m:meshes){chart.set("foliage",float((m.flags&6)!=0));m.draw(all);}
   glBindFramebuffer(GL_FRAMEBUFFER,0);
@@ -152,19 +176,24 @@ void main(){
   }
   glBindVertexArray(0);glBindTexture(GL_TEXTURE_2D,0);glUseProgram(0);
  }
- Mat lightSpace(V center,float span,float extent){
+ Mat lightSpace(V center,float span,float extent,V dir){
   Mat ortho;ortho.a[0][0]=ortho.a[1][1]=2.f/span;ortho.a[2][2]=-1.f/extent;ortho.a[3][3]=1;
-  return ortho*view(center,-sun,cross(-sun,up).unit());
+  return ortho*view(center,-dir,cross(-dir,up).unit());
  }
  void depthPass(Target& target,const Mat& m,bool actorPass){
   target.use();glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LESS);glClearDepth(1);glClear(GL_DEPTH_BUFFER_BIT);
   auto& program=actorPass?actorDepth:shadow;
-  program.use();program.set("mvp",m);program.set("clockTime",player.clock);
+  program.use();program.set("mvp",m);program.set("clockTime",player.clock);program.set("hoist",campusTime.hoist());
   if(actorPass){
    avatar::draw(program,firstPerson&&quality!=Quality::High,localSkin);
    drawGuests(program,Frustum(m),true);
   }
-  else{Frustum f(m);for(auto& ob:meshes)if(!(ob.flags&1))ob.draw(f);}
+  else{
+   ++shadowPasses;Frustum f(m);
+   for(auto& ob:meshes)if(!(ob.flags&9))ob.draw(f);
+   leafShadow.use();leafShadow.set("materials",7);leafShadow.set("mvp",m);
+   for(auto& ob:meshes)if(ob.flags&8)ob.draw(f);
+  }
  }
  void draw(int w,int h,Player::View cam,float shiftX=0,float shiftY=0){
   camera=cam;heads.clear();
@@ -175,14 +204,28 @@ void main(){
    sw=int(w*k+.5f);sh=int(h*k+.5f);
   }
   if(sw!=screen.w||sh!=screen.h||bufferSamples!=samples){
-   screen.init(sw,sh,samples);bufferSamples=samples;
+   screen.init(sw,sh,samples,false,GL_RGBA16F);bufferSamples=samples;
+   int divisor=quality==Quality::Fast?6:4;
+   int gw=max(1,sw/divisor),gh=max(1,sh/divisor);
+   halo.init(gw,gh,1,false,GL_RGBA16F,true);
+   scratch.init(gw,gh,1,false,GL_RGBA16F,true);
   }
   glDisable(GL_BLEND);glDisable(GL_TEXTURE_2D);
   V p=player.p;
   V center{floorf((p.x+5)/10)*10,floorf((p.y+5)/10)*10,8};
-  // Retain the cached shadow tile across a narrow boundary band.
-  if(fabsf(cell.x-p.x)>7.f||fabsf(cell.y-p.y)>7.f){
-   cell=center;detail=lightSpace(cell,74,380);
+  Daylight day;
+  sun=day.key;
+  // The distant tile can tolerate a wider angular step. A manual time jump
+  // always reprojects both tiles on this frame, even when the player stands still.
+  bool jump=clockRevision!=campusTime.revision;
+  clockRevision=campusTime.revision;
+  if(jump||(sun-wideSun).len2()>sq(quality==Quality::Fast?.0044f:.0026f)){
+   large=lightSpace({0,152,8},541,535,sun);wideSun=sun;
+   depthPass(wide,large,false);
+  }
+  if(jump||(sun-nearSun).len2()>sq(quality==Quality::Fast?.00156f:quality==Quality::High?.000189f:.000391f)||
+     fabsf(cell.x-p.x)>7.f||fabsf(cell.y-p.y)>7.f){
+   cell=center;detail=lightSpace(cell,74,380,sun);nearSun=sun;
    depthPass(close,detail,false);
   }
   avatar::pose(player,localSkin);
@@ -190,8 +233,11 @@ void main(){
   actorSpan=party?32.f:4.75f;
   int shadowSize=party&&!reduced?2048:1024;
   if(actor.w!=shadowSize)actor.init(shadowSize,shadowSize,1,true);
-  body=lightSpace(p+up*.83f,actorSpan,party?56.f:6.f);
-  depthPass(actor,body,true);
+  body=lightSpace(p+up*.83f,actorSpan,party?56.f:6.f,sun);
+  // Title overlays hide the avatar. Do not leave its silhouette on the
+  // paving. In first person the player's body still casts a shadow.
+  bool actorVisible=cam.hasActor||party;
+  if(actorVisible)depthPass(actor,body,true);
   screen.use();glDisable(GL_DEPTH_TEST);
   bool reverse=glClipControl!=nullptr;
   if(reverse){glClipControl(GL_LOWER_LEFT,GL_ZERO_TO_ONE);glDepthFunc(GL_GREATER);glClearDepth(0);}
@@ -209,20 +255,22 @@ void main(){
     if(member.visible&&member.id!=online::room.me)
      projectName(member.id,member.skin,member.pose.p,cam,xs);
   }
-  bind(1,wide.z);bind(2,close.z);bind(3,noise);bind(4,actor.z);
+  bind(1,wide.z);bind(2,close.z);bind(3,noise);bind(4,actor.z);bind(5,lamps.data);bind(6,forecourt.z);
   glEnable(GL_DEPTH_TEST);
   auto surface=[&](Program& material){
-  material.use();material.set("sun",sun);material.set("noiseTex",3);material.set("avatarDepth",4);material.set("avatarLight",body);
-  material.set("light",large);material.set("closer",detail);material.set("depth",1);material.set("detail",2);
-  material.set("mvp",m);material.set("clockTime",player.clock);material.set("eye",cam.eye);material.set("feet",p);
-  material.set("opacity",cam.alpha);material.set("actorSpan",actorSpan);
+   material.use();day.set(material);
+   material.set("materials",7);material.set("campusLights",5);material.set("plazaDepth",6);material.set("plazaLight",plazaLight);
+   material.set("noiseTex",3);material.set("avatarDepth",4);material.set("avatarLight",body);
+   material.set("light",large);material.set("closer",detail);material.set("depth",1);material.set("detail",2);
+   material.set("mvp",m);material.set("clockTime",player.clock);material.set("eye",cam.eye);material.set("feet",p);
+   material.set("opacity",cam.alpha);material.set("actorSpan",actorVisible?actorSpan:0.f);
    material.set("quality",int(quality));
   };
   surface(stage);
   Frustum f(m);
   // Feed nearby opaque architecture to depth testing before the large tree batches.
   order.clear();
-  for(auto& ob:meshes)if(!(ob.flags&1)&&ob.bounds.size()==1&&f.hit(ob.bounds.front())){
+  for(auto& ob:meshes)if(!(ob.flags&7)&&ob.bounds.size()==1&&f.hit(ob.bounds.front())){
    const auto& b=ob.bounds.front();
    float d=(vmin(b.hi,vmax(cam.eye,b.lo))-cam.eye).len2();
    order.push_back({d,&ob});
@@ -230,14 +278,16 @@ void main(){
   std::sort(order.begin(),order.end(),[](const DrawJob& a,const DrawJob& b){return a.key<b.key;});
   for(auto job:order){auto& ob=*job.item;glBindVertexArray(ob.vao);glDrawArraysInstanced(GL_TRIANGLES,0,ob.count,1);}
   float lod2=quality==Quality::High?0.f:sq(std::clamp(ys/1.408f,.67f,1.85f)*(quality==Quality::Fast?.72f:1.f));
-  for(auto& ob:meshes)if(!(ob.flags&1)&&ob.bounds.size()>1)ob.draw(f,lod2,cam.eye);
+  for(auto& ob:meshes)if(!(ob.flags&7)&&ob.bounds.size()>1)ob.draw(f,lod2,cam.eye);
+  surface(foliage);
+  for(auto& ob:meshes)if(ob.flags&6)ob.draw(f,lod2,cam.eye);
   if(online::room.live()){
    surface(figure);
    drawGuests(figure,f,false);
    avatar::pose(player,localSkin);
   }
   bool lookDown=firstPerson&&player.pitch>.19f;
-  if(cam.alpha>.001f||lookDown){
+  if(cam.hasActor&&(cam.alpha>.001f||lookDown)){
    surface(figure);
    figure.set("firstView",int(firstPerson));
    figure.set("viewAxis",face(player.yaw));
@@ -247,7 +297,7 @@ void main(){
   }
   // Reject sky pixels hidden by architecture and foliage before computing clouds.
   glDepthFunc(reverse?GL_GEQUAL:GL_LEQUAL);glDepthMask(GL_FALSE);
-  sky.use();sky.set("depthAt",reverse?0.f:1.f);sky.set("sun",sun);sky.set("noiseTex",3);sky.set("clockTime",player.clock);
+  sky.use();sky.set("depthAt",reverse?0.f:1.f);day.set(sky);sky.set("noiseTex",3);
   V columns[]={cam.r/xs,cross(cam.r,cam.f)/ys,cam.f};
   columns[2]=cam.f-columns[0]*shiftX-columns[1]*shiftY;
   glUniformMatrix3fv(sky.loc("ray"),1,GL_FALSE,(float*)columns);
@@ -257,8 +307,26 @@ void main(){
   for(auto& ob:meshes)if(ob.flags&1)ob.draw(f);
   glDisable(GL_BLEND);glDisable(GL_DEPTH_TEST);
   if(reverse)glClipControl(GL_LOWER_LEFT,GL_NEGATIVE_ONE_TO_ONE);
-  screen.resolve();glBindFramebuffer(GL_FRAMEBUFFER,0);
+  screen.resolve();
+  // Keep the HDR and depth inputs away from the framebuffers being written.
+  glBindVertexArray(empty);
+  glow.use();glow.set("src",0);glow.set("zbuf",1);glow.set("reverseZ",int(reverse));
+  glow.set("evening",day.evening);
+  bind(1,screen.z);
+  auto glowPass=[&](Target& dst,GLuint input,int pass){
+   dst.use();bind(0,input);glow.set("passIndex",pass);glDrawArrays(GL_TRIANGLES,0,3);
+  };
+  glowPass(halo,screen.col,0);
+  glowPass(scratch,halo.col,1);
+  glowPass(halo,scratch.col,2);
+  glBindFramebuffer(GL_FRAMEBUFFER,0);
   glViewport(0,0,w,h);post.use();post.set("src",0);post.set("zbuf",1);
+  float facing=dot(day.solar,cam.f);
+  V disc={dot(day.solar,cam.r)*xs/max(.01f,facing)+shiftX,
+          dot(day.solar,cross(cam.r,cam.f))*ys/max(.01f,facing)+shiftY,
+          ease((facing-.28f)/.41f)*ease(day.solar.z/.10f)};
+  bind(2,halo.col);post.set("glowTex",2);post.set("disc",disc);
+  post.set("evening",day.evening);post.set("gold",day.gold);
   post.set("samplesAO",quality==Quality::Fast?4:quality==Quality::Standard?8:18);
   post.set("nearZ",zNear);post.set("focal",xs*.5f);post.set("reverseZ",reverse?1.f:0.f);
   bind(1,screen.z);bind(0,screen.col);glBindVertexArray(empty);glDrawArrays(GL_TRIANGLES,0,3);

@@ -75,6 +75,35 @@ def entrance_base():
         for q in (-1,1):roadline(x-2.3,x+2.3,-8.91+8.32*q,.23,col)
     for x,X in [(-850,-83.24),(-83.24,-58.7),(55.5,EAST_BEND),(EAST_BEND,850)]:
         line(x,kerb(x)-.03,X,kerb(X)-.03,.342,.213,.098,shade)
+    # The low stone separators follow the skew curb. Both vehicle approaches
+    # stay open and the gap between the middle pair is walkable.
+    group('商贸路 ｜ 校门前花岗岩球墩与双层圆座')
+    for i in range(12):
+        x=(i-5.5)*1.904
+        y=kerb(x)+.356
+        for z,r,h,mat in ((.042,.319,.069,'999992'),(.11,.298,.036,'C6C5BD'),
+                          (.143,.241,.028,'94948B'),(.169,.208,.024,'B4B3AB')):
+            rod((x,y,z),(x,y,z+h),r,mat,24)
+        # A lathed sphere, without doubled cap vertices or zero-area faces.
+        n=28
+        rings=[]
+        for k in range(13):
+            a=-pi*.333+k*pi*(.333+.438)/12
+            rings.append([(x+.308*cos(a)*cos(j*2*pi/n),y+.308*cos(a)*sin(j*2*pi/n),
+                           .446+.308*sin(a)) for j in range(n)])
+        start=len(V)
+        for ring in rings:V.extend(ring)
+        tip=len(V);V.append((x,y,.754))
+        for j in range(n):
+            k=(j+1)%n
+            for t in range(len(rings)-1):
+                a=start+t*n
+                F.append((a+j,a+k,a+k+n,a+j+n))
+                C.append('stone_sphere')
+            F.append((tip-n+j,tip-n+k,tip));C.append('stone_sphere')
+    spheres=flush().data
+    for poly in spheres.polygons:
+        if spheres.materials[poly.material_index].name=='stone_sphere':poly.use_smooth=True
     group('校门前广场 ｜ 浅金铺装 · 深灰横向排水沟')
     # Paving follows both the skew road and the perpendicular line of the campus.
     face([(-58.7,kerb(-58.7),.042),(55.5,kerb(55.5),.042),(42.26,0,.042),(-40.57,0,.042)],'walk')
@@ -202,7 +231,8 @@ def entrance_base():
             rod((x,y,8.96),(x,y+a*1.324,10.025),.053,steel)
             rod((x,y+a*1.324,10.025),(x,y+a*2.414,10.21),.067,steel)
             box(x,y+a*2.416,10.206,.417,1.109,.157,shade)
-            box(x,y+a*2.416,10.118,.331,.932,.061,col)
+            box(x,y+a*2.416,10.118,.331,.932,.061,'lamp_cool')
+            luminaire('商贸路 · 双臂路灯',x,y+a*2.416,10.02,21.5,1.55,(.89,.939,1.),-1)
     board=street_frame(end_x,end_y,atan2(bend_y-end_y,EAST_BEND-end_x))
     for i in range(5):
         u=3.6+4.61*i

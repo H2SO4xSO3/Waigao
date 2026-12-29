@@ -34,6 +34,7 @@ PFNGLUNIFORMMATRIX3FVPROC glUniformMatrix3fv;
 PFNGLUNIFORMMATRIX4FVPROC glUniformMatrix4fv;
 PFNGLACTIVETEXTUREPROC glActiveTexture;
 PFNGLGENERATEMIPMAPPROC glGenerateMipmap;
+PFNGLTEXIMAGE3DPROC glTexImage3D;
 PFNGLGENRENDERBUFFERSPROC glGenRenderbuffers;
 PFNGLBINDRENDERBUFFERPROC glBindRenderbuffer;
 PFNGLRENDERBUFFERSTORAGEMULTISAMPLEPROC glRenderbufferStorageMultisample;
@@ -84,6 +85,7 @@ void loadGL(){
  glUniformMatrix3fv=(decltype(glUniformMatrix3fv))get("glUniformMatrix3fv");
  glUniformMatrix4fv=(decltype(glUniformMatrix4fv))get("glUniformMatrix4fv");
  glActiveTexture=(decltype(glActiveTexture))get("glActiveTexture");
+ glTexImage3D=(decltype(glTexImage3D))get("glTexImage3D");
  glGenerateMipmap=(decltype(glGenerateMipmap))get("glGenerateMipmap");
  glGenRenderbuffers=(decltype(glGenRenderbuffers))get("glGenRenderbuffers");
  glBindRenderbuffer=(decltype(glBindRenderbuffer))get("glBindRenderbuffer");
@@ -134,7 +136,7 @@ void complete(){if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMP
 struct Target{
  GLuint fb=0,col=0,z=0,aa=0,rc=0,rz=0;
  int w=0,h=0;
- void init(int width,int height,int samples=1,bool shadow=false){
+ void init(int width,int height,int samples=1,bool shadow=false,GLint format=GL_RGBA8,bool colorOnly=false){
   if(fb){
    glDeleteTextures(1,&col);glDeleteTextures(1,&z);glDeleteFramebuffers(1,&fb);
    glDeleteFramebuffers(1,&aa);glDeleteRenderbuffers(1,&rc);glDeleteRenderbuffers(1,&rz);
@@ -145,9 +147,10 @@ struct Target{
   if(shadow){
    glDrawBuffer(GL_NONE);glReadBuffer(GL_NONE);
   }else{
-   col=texture(w,h);
+   col=texture(w,h,format);
    glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,col,0);
   }
+  if(colorOnly){complete();return;}
   z=texture(w,h,shadow?GL_DEPTH_COMPONENT24:GL_DEPTH_COMPONENT32F,GL_DEPTH_COMPONENT,nullptr,shadow?GL_LINEAR:GL_NEAREST);
   if(shadow){
    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_COMPARE_MODE,GL_COMPARE_REF_TO_TEXTURE);
@@ -162,7 +165,7 @@ struct Target{
     glRenderbufferStorageMultisample(GL_RENDERBUFFER,samples,format,w,h);
     glFramebufferRenderbuffer(GL_FRAMEBUFFER,dest,GL_RENDERBUFFER,id);
    };
-   rb(rc,GL_RGBA8,GL_COLOR_ATTACHMENT0);rb(rz,GL_DEPTH_COMPONENT32F,GL_DEPTH_ATTACHMENT);
+   rb(rc,format,GL_COLOR_ATTACHMENT0);rb(rz,GL_DEPTH_COMPONENT32F,GL_DEPTH_ATTACHMENT);
    complete();
   }
  }
@@ -213,7 +216,7 @@ struct Mesh{
    farther.reserve(k);lodRange.reserve(k);
   }else glBufferData(GL_ARRAY_BUFFER,sizeof(Vertex)*n,data,GL_STATIC_DRAW);
   glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,20,(void*)0);
-  glVertexAttribPointer(1,3,GL_BYTE,GL_TRUE,20,(void*)12);
+  glVertexAttribPointer(1,4,GL_BYTE,GL_TRUE,20,(void*)12);
   glVertexAttribPointer(2,4,GL_UNSIGNED_BYTE,GL_TRUE,20,(void*)16);
   glGenBuffers(1,&instances);glBindBuffer(GL_ARRAY_BUFFER,instances);
   glBufferData(GL_ARRAY_BUFFER,sizeof(Affine)*k,matrices,k>1?GL_STREAM_DRAW:GL_STATIC_DRAW);

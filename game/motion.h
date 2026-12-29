@@ -264,7 +264,9 @@ struct Player {
   dist=mix(dist,wantDist,follow(10,dt));
   zoomRun=mix(zoomRun,running,follow(4.5f,dt));
  }
- struct View{V eye,f,r;float yscale,alpha;};
+ // A free camera has no physical character. A first-person or wall-faded
+ // character can be invisible to the camera but still present in the world.
+ struct View{V eye,f,r;float yscale,alpha;bool hasActor=true;};
  View camera(float dt,bool snap=false){
   V f=face(yaw)*cosf(pitch)-up*sinf(pitch),r=right(yaw);
   float relative=bodyHeight[localSkin]/bodyHeight[0];

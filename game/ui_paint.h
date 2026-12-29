@@ -138,7 +138,7 @@ void key(const wstring& s,float x,float y,float w=keyWidth,bool dark=false,float
  rounded(b.grow(-hair),rSmall-hair,dark?deep:paper,dark?.9f*a:a);
  text(s,x,y,tiny,dark?white:ink,true,.5f,a);
 }
-enum class Glyph {Play,Map,Tune,Book,Exit,Pin,Back,Forward,Reset,Close,Pause,Eye,Sound,Monitor,Key,Minus,Plus,Check,Person,Group,Copy,Home,Landscape,Sync,Chart,Hud,Mouse,Pencil};
+enum class Glyph {Play,Map,Tune,Book,Exit,Pin,Back,Forward,Reset,Close,Pause,Eye,Sound,Monitor,Key,Minus,Plus,Check,Person,Group,Copy,Home,Landscape,Sync,Chart,Hud,Clock,Mouse,Pencil};
 void iconAt(Glyph g,float x,float y,float size,u32 c,float a=1){
  glPushMatrix();glTranslatef(x,y,0);glScalef(size/24,size/24,1);
  auto draw=[&](std::initializer_list<V> pts){path(pts,c,pen,a);};
@@ -169,6 +169,7 @@ void iconAt(Glyph g,float x,float y,float size,u32 c,float a=1){
  case Glyph::Hud:for(float i:{-1.f,1.f})for(float j:{-1.f,1.f})draw({{i*4,j*8},{i*10,j*8},{i*10,j*2}});
   ringAt(0,0,3);break;
  case Glyph::Pencil:draw({{-9,9},{-8,4},{5,-9},{9,-5},{-4,8},{-9,9}});draw({{2,-6},{6,-2}});break;
+ case Glyph::Clock:ringAt(0,0,10);draw({{0,-6},{0,0},{5,3}});break;
  case Glyph::Mouse:draw({{-7,3},{-7,-3},{-6,-7},{-3,-10},{3,-10},{6,-7},{7,-3},{7,3},{6,7},{3,10},{-3,10},{-6,7},{-7,3}});
   draw({{0,-6},{0,-1}});break;
  case Glyph::Monitor:draw({{-10,-8},{10,-8},{10,5},{-10,5},{-10,-9}});draw({{0,5},{0,9}});draw({{-6,9},{6,9}});break;

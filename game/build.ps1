@@ -2,7 +2,7 @@ param([string]$Zig = "zig", [switch]$Export, [switch]$Release, [string]$Blender=
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 if (-not (Test-Path -LiteralPath work\play)) {New-Item -ItemType Directory -Path work\play | Out-Null}
-if ($Export -or -not (Test-Path -LiteralPath work\play\world.bin)) {
+if ($Export -or -not (Test-Path -LiteralPath work\play\world.bin) -or -not (Test-Path -LiteralPath work\play\lights.bin) -or -not (Test-Path -LiteralPath work\play\surfaces.bin)) {
     & $Blender --factory-startup --disable-autoexec --background (Resolve-Path -LiteralPath 'outputs\三门峡市外国语高级中学.blend').Path --python-exit-code 1 --python (Resolve-Path -LiteralPath 'game\extract.py').Path
     if($LASTEXITCODE -ne 0) {throw 'Blender export failed'}
 }

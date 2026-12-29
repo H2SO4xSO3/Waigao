@@ -50,7 +50,8 @@ def plaza():
                 box(x+.14*side,y,1.427,.021,.271,2.156,'B6C1BC')
             for z in (.68,1.069,1.46,1.85,2.239,2.435):
                 box(x,y,z,.306,.306,.028,'99A19D')
-            for z,w,h,col in [(2.50,.365,.134,'B5B4AA'),(2.601,.529,.084,'D0CFC4'),(2.673,.722,.067,'E5E7E2')]:
+            luminaire('卓越广场 · 步道灯',x,y,2.488,9.72,1.674)
+            for z,w,h,col in [(2.50,.365,.134,'B5B4AA'),(2.601,.529,.084,'lamp_warm'),(2.673,.722,.067,'E5E7E2')]:
                 box(x,y,z,w,w,h,col)
         for y in (16.83,30.48,44.13,55.24):
             x=s*44.98
@@ -58,7 +59,8 @@ def plaza():
             rod((x,y,5.7),(x+s*.32,y,6.117),.062,al)
             rod((x+s*.32,y,6.117),(x+s*.81,y,6.26),.066,al)
             box(x+s*1.12,y,6.246,.756,.312,.159,'386A9B')
-            box(x+s*1.126,y,6.165,.622,.24,.063,'F1F2ED')
+            box(x+s*1.126,y,6.165,.622,.24,.063,'lamp_cool')
+            luminaire('广场 · 侧路灯',x+s*1.126,y,6.044,14.1,1.72,(.893,.926,1.),-1)
         x=s*17.621
         y=61.56
         rod((x,y,0),(x,y,5.212),.117,'7E775D',12)
@@ -68,7 +70,11 @@ def plaza():
             rod((x,y,3.831),(x+dx,y+dy,4.663),.037,'C3AF7D')
             rod((x+dx,y+dy,4.663),(x+dx,y+dy,5.949),.044,'D6CEAD')
             rod((x+dx,y+dy,5.949),(x,y,6.672),.034,'BCA164')
-        rod((x,y,4.573),(x,y,6.05),.185,'F0EDDF',12)
+        rod((x,y,4.573),(x,y,6.05),.185,'lamp_warm',12)
+        luminaire('广场 · 花灯',x,y,5.13,13.7,1.79)
+        for u in (13.7,31.5):
+            luminaire('立德楼 · 外墙投光',s*u,55.15,3.619,56.,1.085,(1.,.842,.658),1)
+        luminaire('立德楼 · 檐口照明',s*18.55,66.23,29.1,34.,1.347,(1.,.853,.723),1)
         # Return beds keep a clear strip in front of the building and a cross street
         # between y=58.5 and y=63.5; the narrow parts are set back from the ramps.
         ramp_bed(s)

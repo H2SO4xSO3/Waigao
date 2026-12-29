@@ -5,8 +5,8 @@ GUARD_SETBACK=2.65  # 保卫厅、通道和深挑檐整体向商贸路外移
 def _smx_gate():
     from random import Random
     local = Random(70315)
-    mortar, trim = '858D92', 'F4F0E3'
-    shades = ('4B535D','515965','4D5661','505864','535D67','49535D')
+    mortar, trim = '767170', 'F4F0E3'
+    shades = ('514D4C','544F4E','504A49','544F50','595452','4D4848')
     steel, shine, iron = 'A3AEB2', 'E0E5E6', '414951'
     step = .093
     pitch = .33
@@ -67,6 +67,19 @@ def _smx_gate():
             a=max(a,-6.05)
             if b-a>.017:box((a+b)*.5,.493,(10+j+.5)*step,b-a-.007,.03,step-.009,local.choice(shades))
 
+    group('校名墙 ｜ 伞形庭灯与白石洗墙光')
+    for s in (-1,1):
+        for x,h in ((6.58,.28),(8.13,.49),(16.462,.442)):
+            xx=s*x
+            bottom=(26 if x>15 else 30)*step+.19
+            rod((xx,0,bottom),(xx,0,bottom+h),.075,'918F7C',12)
+            for dz,rad,t,mat in ((.008,.151,.046,trim),(.068,.157,.082,steel),
+                                 (h,.185,.084,'lamp_warm'),(h+.064,.281,.056,'lamp_warm'),
+                                 (h+.103,.349,.038,trim),(h+.132,.249,.027,'A49D8B')):
+                rod((xx,0,bottom+dz),(xx,0,bottom+dz+t),rad,mat,16)
+            luminaire('校名墙 · 伞形灯',xx,-.39,bottom+h+.054,4.7,.64)
+        luminaire('校名墙 · 题字洗墙灯',s*2.83,-3.06,.12,10.2,1.185,(1.,.874,.675),1)
+        luminaire('校名墙 · 侧面投光',s*12.32,-6.47,5.17,17.6,1.093,(1.,.923,.718),-1)
     for s, name in ((-1,'西'),(1,'东')):
         group(name+'门 ｜ 三根砖柱 · 退台与矮翼墙')
         for a,b,n in ((12.4,13.13,32),(14.13,14.86,32),(15.86,17.75,26)):
@@ -77,10 +90,19 @@ def _smx_gate():
             x=s*pos
             courses(x-.5,x+.5,1.394,40)
             cap(x,1.,1.394,40*step)
+        # Recessed illuminated strips span the two lower bays, not the piers.
+        group(name+'门 ｜ 红色横格灯箱')
+        for cx in (12.765,14.495):
+            box(s*cx,0,3.362,.75,.901,.557,'642930')
+            for k in range(9):
+                box(s*cx,-.47,3.128+k*.058,.726,.077,.041,'gate_ruby')
+            for z in (3.08,3.655):
+                box(s*cx,0,z,.753,1.04,.049,trim)
+            luminaire('校门 · 灯箱反光',s*cx,-.607,3.371,2.47,.69,(1.,.055,.042))
         x=s*13.63
         box(x,-.707,2.003,.369,.049,1.82,'51585C')
-        box(x,-.738,2.01,.338,.024,1.79,'CCAD68')
-        box(x,-.755,2.01,.296,.008,1.74,'DCC58A')
+        box(x,-.738,2.01,.338,.024,1.79,'CDCAC1' if s>0 else 'CCAD68')
+        box(x,-.755,2.01,.296,.008,1.74,'E8E7DE' if s>0 else 'DCC58A')
         for k in (-1,1):
             for z in (1.16,2.86):rod((x+.136*k,-.768,z),(x+.136*k,-.751,z),.012,iron)
         def b(x,y,z,w,d,h,m):
@@ -114,7 +136,8 @@ def _smx_gate():
             for x in (lo+.58,hi-.58):
                 b(x,cy,3.535,.199,length-.81,.171,'CDD1CE')
             for a in (-1,0,1):
-                b(u+a*1.46,cy,3.59,.144,4.97,.045,trim)
+                b(u+a*1.46,cy,3.59,.144,4.97,.045,'lamp_cool')
+            luminaire(name+'门 · 值班厅筒灯',s*u,cy-1.51,3.36,8.72,1.63,(.92,.965,1.),-1)
         if s>0:
             b(fin-3.19,front+.42,4.67,2.61,.23,.71,'9F2131')
             b(fin-3.19,front+.292,4.68,2.46,.025,.572,'BA3030')

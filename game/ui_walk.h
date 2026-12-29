@@ -12,7 +12,7 @@ void preloadWalk(){
              L"西南教学楼 · 内院",L"西教学楼 · 三层",L"西教学楼 · 二层",L"西教学楼 · 内院",
              L"西教学楼 · 南院",L"西教学楼 · 四层",L"西教学楼 · 穿堂",L"西连廊",
              L"西连廊 · 一层"})raster(t,item,true);
- for(wchar_t c:L"0123456789.")if(c)raster(wstring(1,c),label,true);
+ for(wchar_t c:L"0123456789.:")if(c)raster(wstring(1,c),label,true);
  raster(L"FPS",tiny,true);raster(L"ms",tiny,false);raster(L"P95",tiny,false);
  raster(L"校园地图",label,true);raster(L"M",tiny,true);
  for(auto t:{L"流畅",L"均衡",L"精细"}){
@@ -94,7 +94,7 @@ void meter(){
 #include "ui_chat.h"
 
 Box locationBox(){
- float w=raster(location(),body,true).w+menuStep;
+ float w=raster(location(),body,true).w+menuStep+timeReadoutW;
  return {edge+2*hudMapR+miniLocGap,H-edge-miniLocH,w,miniLocH};
 }
 void walkOverlay(){
@@ -105,6 +105,14 @@ void walkOverlay(){
  rounded(loc,rMid,deep,.9f);
  iconAt(Glyph::Pin,loc.x+gap,loc.cy(),icon,yellow);
  text(location(),loc.x+keyWidth,loc.cy(),body,white,true);
+ float x=loc.end()-timeReadoutW;
+ rect({x-small,loc.cy()-related,hair,pad},white,.37f);
+ iconAt(campusTime.paused?Glyph::Pause:Glyph::Clock,x+small,loc.cy(),iconSmall,campusTime.paused?yellow:mint);
+ x+=pad;
+ for(wchar_t c:campusTime.display()){
+  text(wstring(1,c),x,loc.cy(),label,white,true);
+  x+=c==L':'?timeColonAdvance:timeDigitAdvance;
+ }
  chatLog();
  if(showPerf)meter();
  float y=edge+hudBar*.5f;

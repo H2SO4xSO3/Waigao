@@ -4,7 +4,7 @@ root=Path(__file__).resolve().parent.parent
 s=bpy.context.scene
 print("Length",s.frame_end,"shots",[(i.frame,i.camera.name) for i in s.timeline_markers])
 print("Fonts",[(i.name,i.users,i.filepath) for i in bpy.data.fonts])
-print("Missing",bpy.utils.blend_paths(absolute=True))
+print("Missing",bpy.utils.blend_paths(absolute=True,packed=False))
 for t in (1,4,7,19,36,37,180,240,243,301,414,511,623,748,871,960):
  s.frame_set(t);print('shot',t,s.camera.name,'flag',[round(i.value,2) for i in bpy.data.shape_keys[0].key_blocks[1:]])
 if 'test' in sys.argv or 'poster' in sys.argv:
