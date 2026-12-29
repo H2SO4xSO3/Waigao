@@ -1,0 +1,115 @@
+# 外高
+
+游戏成品在 [outputs/外高](../outputs/外高/)。程序运行时只需要 `外高.exe`。操作和范围见 [操作说明](../outputs/外高/操作说明.txt)。
+
+## v0.5.2 商贸路东段
+
+东教学楼外沿用原有围栏，转折点随路缘，展板跟随围栏。`src/approach.py` 中的 `east_tree_site` 同时定位树干和树池。改动后运行 `--test --street --high` 检查通行和碰撞。画面 600 至 611 包括[东向西](../outputs/外高/商贸路东段/东向西.png)、[展栏](../outputs/外高/商贸路东段/沿街展栏.png)及[俯视](../outputs/外高/商贸路东段/俯视.png)。
+
+## v0.5.1 界面
+
+[设计规范](../DESIGN.md)与 [UI 令牌](ui_tokens.h)控制原生界面。开场、暂停和设置见 `ui_menu.h`，地图的绘制、列表和命中共用 `ui_map.h`，漫游界面见 `ui_walk.h`。原来的 Windows 输入、离线资源包和 OpenGL 渲染路径继续使用。单击画面或按回车开始，按 M 选择地图地点，O 调设置，I 查按键。
+
+构建后从项目根目录运行以下两组测试。第二组需要 FFmpeg，录制过程会更新 [18 秒界面演示](../outputs/外高/界面演示.mp4)。两组共用测试日志，请按顺序执行并保留需要的日志。
+
+```powershell
+$exe = (Get-Item -LiteralPath 'outputs/外高/外高.exe').FullName
+$p = Start-Process -FilePath $exe -ArgumentList '--test','--ui' -WorkingDirectory (Get-Location).Path -WindowStyle Hidden -Wait -PassThru
+if ($p.ExitCode -ne 0) {throw 'UI validation failed'}
+Get-Content -LiteralPath 'work/play/test.txt' -Tail 5
+python -X utf8 game/movie.py release ui
+```
+
+六组视口截图分别从 screen300、320、340、360、380、400 开始。每组依次是开始画面、地图、设置、操作指南、漫游提示、奶蛙视角和暂停。另有 screen310 至 315 的起点、楼层、暂停悬停与空白状态、站立姿态。测试里帧率显示采用固定帧间隔样本，仅用于检查排版及计算。独立启动测试对 `work/play/独立运行测试/外高.exe` 的副本执行 `python -X utf8 game/smoke.py`。
+
+修改前的 v0.5 程序和源码保留在 `work/ui051/before`。可直接运行其中的 `outputs/外高/外高.exe`。需要恢复工程时，先另存后续改动，再按相对路径取回 v0.5 版本。更早的 v0.4 版本保留在 `work/ui05/before`。
+
+## 重新构建
+
+在项目根目录用 PowerShell 运行。当前版本使用 Zig 0.14.1 的 C++ 驱动、Windows 系统库、Python 3.14、Pillow 和 Blender 5.3.1。把下方两个程序名换成本机可执行文件路径，或使用 PATH 里的同名命令。
+
+```powershell
+.\game\build.ps1 -Zig zig -Blender blender -Export -Release
+```
+
+- `-Export` 在后台只读打开 [外高工程](../outputs/三门峡市外国语高级中学.blend)，读取第一个场景的共享网格、实例变换和材质。生成物写入 `work/play`。仅游戏副本收起东侧伸缩门。工程变更后重新导出。
+- `-Release` 编译优化版，把网格和着色器打包到成品程序。调试时可以省略这个参数，从项目根目录运行 `work/play/walk.exe`，它直接读取开发目录中的着色器和网格。
+- `game/extract.py` 使用 `src/campus.py` 的材质表。两侧入口都没有黄色升降栏杆。东门伸缩门按网格名称压缩，保留原来的出入口方向。
+- `game/motion.h` 控制 120 Hz 固定步长模拟、分层地面、障碍物和相机碰撞。`game/base.h` 的 `spots` 数组定义十七个出发点。单位采用米，Z 轴向上，Y 正方向指向校园内部。
+- `game/input.h` 接收 Win32 消息和鼠标相对位移。`game/scene.h` 和着色器完成图形绘制。`game/avatar.h` 解算关节并把变换传给显卡。`game/steps.h` 本地合成短促脚步声，无外部音频依赖。
+
+## 检查与录制
+
+```powershell
+$p = Start-Process -FilePath '.\outputs\外高\外高.exe' -WorkingDirectory (Get-Location).Path -ArgumentList '--test' -WindowStyle Hidden -Wait -PassThru
+$p.ExitCode
+Get-Content -LiteralPath 'work\play\test.txt'
+python game/movie.py release
+```
+
+加上 `--stress` 会将 42 组线路上的起跳时机从 17 个扩到 149 个。加上 `--review` 只输出几何对照机位。
+
+测试生成 `work/play/screen01.bmp` 等帧，覆盖各出发点、地图、暂停与第三人称。测试退出码应为 0。录制需要本机的 FFmpeg 和 libx264。录制与测试共用诊断日志，请依次运行。成品程序在普通模式下不写日志。独立启动测试脚本 `game/smoke.py` 仅对放在 `work/play/独立运行测试` 下的程序副本运行，向自己的隐藏窗口投递按键消息并正常退出。
+
+## 复核模型
+
+在工程根目录执行下列命令。第一条读取游戏实际使用的三角形和实例坐标，需要 NumPy。其余命令在 Blender 后台分别检查建筑通道和两个场景的摄影机轨迹。
+
+```powershell
+python -X utf8 game/check_layout.py
+blender --factory-startup -b '.\outputs\三门峡市外国语高级中学.blend' --python-exit-code 1 --python src/verify_corridor.py
+blender --factory-startup -b '.\outputs\三门峡市外国语高级中学.blend' --python-exit-code 1 --python src/validate_shots.py
+```
+
+`src/campus.py` 是 Blender 场景生成入口。该脚本会写入同目录下工程的 `outputs` 和 `work/north`，重建前要保留手工改动。立德楼、草坪边界、教学区树池和宿舍分别在 `src/lidelou.py`、`src/plaza.py`、`src/beds.py` 和 `src/north.py` 中，乔木、花篱和校门外植物另见 `src/plantings.py` 和 `src/approach.py`。
+
+
+## v0.4 奶蛙和商贸路校门
+
+[测试记录](../outputs/外高/更新与测试.md)包含[校门对照](../outputs/外高/校门对照.html)说明和[帧耗时实测](../outputs/外高/帧耗时实测.csv)。进入校园时默认为第一人称。站定后用 C 查看奶蛙，B 摆姿势，V 切换跟随视角。
+
+### 角色源文件
+
+构建游戏使用项目里的 `game/naiwa.mesh`。如需改变模型轮廓或权重，可以修改 `game/frog_mesh.py` 后在根目录依次运行下面的命令。保留手工改过的模型，再进行生成。第一步和第三步需要 NumPy。
+
+```powershell
+python -X utf8 game/frog_mesh.py --body 3.6
+blender --factory-startup --disable-autoexec -b --python-exit-code 1 --python game/frog_reduce.py
+python -X utf8 game/frog_mesh.py --pack
+.\game\build.ps1 -Zig zig -Blender blender -Release
+```
+
+第一人称平视仅绘制角色阴影，低头时绘制手臂和躯干。均衡与流畅档的第一人称投影使用低面数网格。第三人称、正面观察和精细档投影使用完整网格。关节和接地计算在 `game/avatar.h`，动作状态由 `game/motion.h` 维护，四权重线性混合由 `game/world.vert` 完成。
+
+### 角色和校门验证
+
+独立 Blender 角色工程可以从游戏资源和 240 帧动作记录重建。下面的命令会写入 v0.4 目录，若手工编辑过工程，请先另存副本。建模脚本保存后重新打开文件，抽查骨骼变形与游戏数据的差异。
+
+```powershell
+$exe = (Get-Item -LiteralPath 'outputs/外高/外高.exe').FullName
+$p = Start-Process -FilePath $exe -WorkingDirectory (Get-Location).Path -ArgumentList '--test','--rig' -WindowStyle Hidden -Wait -PassThru
+if ($p.ExitCode -ne 0) {throw 'Rig capture failed'}
+blender --factory-startup --disable-autoexec -b --python-exit-code 1 --python game/frog_blender.py -- --render-still
+```
+
+- `--test --frog --high` 输出角色转面、动作、第一人称和校门。`--test --gates --high` 只输出 260、261 号画面。对照页采用同一个渲染器，载入两个版本的校园数据。把旧版、新版截图文件夹路径分别作为 `game/gate_compare.py` 的两个参数即可重新生成。
+- `--test --bench --1440` 在均衡档测第一人称。可追加 `--third` 测第三人称，或追加 `--fast` 测流畅档。测试完一轮先保留日志，下一轮会重写 `work/play/test.txt`。
+- 上一版游戏和文档保留在 [v0.3](../outputs/外高漫游v0.3/)。上一版脚本、校园模型及导出数据在 `work/rollback_03`，恢复时按相对路径取回需要的文件。
+
+## v0.3 场景和测试
+
+校园仍以 Blender 工程为准。西侧连廊和楼梯的尺寸在 `src/west_link.py`，主楼弧坡在 `src/curved_entry.py`，四个内院和立面分见 `src/courtyard.py`、`src/school_facade.py`，体育馆与广场见 `src/sports_garden.py` 和 `src/square_west.py`。新增通道、上下楼和弧坡的实际移动测试在 `game/west_verify.h`。
+
+[对照页](../outputs/外高漫游v0.3/修改前后对照.html)有 14 组固定机位，内嵌两版的 WebP 图片。先在该版本项目目录中运行带 `--test --photos --high` 参数的程序，存好两套生成的 screen201 至 screen216 系列 BMP 图，再生成页面。已有的成品对照页可以独立打开。查看上一轮接缝回放请打开 [v0.2 对照页](../outputs/外高漫游/修改前后对照.html)。
+
+```powershell
+python -X utf8 game/compare.py 'work/edition03/before/work/play' 'work/edition03/iterationC/work/play' 'work/edition03/复核对照.html'
+```
+
+性能测试路线见 `game/benchmark.h`。使用 `--test --bench` 运行 1920×1080 均衡档，可追加 `--1440`、`--fast` 或 `--high`。测试在隐藏窗口中运行，关闭垂直同步，走六段路线，每段预热 26 帧后测 150 帧。每轮结束保存 `work/play/test.txt` 再开始下一轮。不要用渲染用时的倒数代替实际显示帧率。
+
+[v0.3 数据](../outputs/外高漫游v0.3/帧耗时实测.csv)的 gate、court、turn、bridge、gym、shade 分别代表入口中轴、教学楼内院、快速转向、西侧教学区、体育馆前和宿舍树荫。total 汇总六段的 900 帧。普通运行按 G 查看实际帧间隔。模型和渲染效果详见[还原与测试](../outputs/外高漫游v0.3/还原与测试.md)。
+
+## 旧版
+
+[v0.2](../outputs/外高漫游/外高漫游.exe)可以直接运行。v0.3 更新前的文件位于 `work/rollback_02`，初版文件位于 `work/rollback_01`。如需恢复，先另存当前改动，再按相对路径取回旧工程和相应脚本。

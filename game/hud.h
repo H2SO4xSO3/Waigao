@@ -1,0 +1,123 @@
+#pragma once
+#include "scene.h"
+#include "ui_tokens.h"
+enum class Mode {Walk,Pause,Map,Entry,Settings,Guide};
+Mode mode=Mode::Walk;
+bool full=false,muted=false,hideHud=false;
+bool syncOn=true,showPerf=false;
+float averageMs=0,tailMs=0;
+void frameSample(float elapsed){
+ static float samples[512];static int n=0;static float time=0;
+ if(!showPerf||elapsed<=0||mode!=Mode::Walk){time=0;n=0;return;}
+ samples[n++]=elapsed*1000.f;time+=elapsed;
+ if(time>=.48f||n>=512){
+  averageMs=time*1000.f/n;
+  std::sort(samples,samples+n);tailMs=samples[n*95/100];
+  time=0;n=0;
+ }
+}
+float sensitivity=.00185f;
+float helpLeft=hud::ui::brief,noticeLeft=0;
+wstring notice;
+void toast(const wchar_t* s){notice=s;noticeLeft=hud::ui::noticeTime;}
+
+namespace hud {
+using namespace ui;
+Mode parent=Mode::Walk;
+int hover=-1,focus=0,cover=0;
+bool keyboard=true,tall=false;
+float W=1600,H=900,scale=1,mouseX=-1,mouseY=-1,clockUI=0;
+constexpr int coverSpots[]={0,14,6};
+constexpr int covers=sizeof(coverSpots)/sizeof(*coverSpots);
+constexpr int minusSens=22,addSens=23;
+constexpr int settingCount=8;
+constexpr int pauseItems=6;
+constexpr int optionKeys[]={ 'P',VK_F11,'T','G','V','H','N',VK_ADD };
+bool onCover(){return mode==Mode::Entry||(mode!=Mode::Walk&&mode!=Mode::Pause&&parent==Mode::Entry);}
+#include "ui_paint.h"
+void viewport(int w,int h){
+ bool menu=mode==Mode::Entry||mode==Mode::Pause;
+ tall=(menu||mode==Mode::Map)&&h>w*portraitRatio;
+ float mw=mode==Mode::Map?mapMinW:minW,mh=mode==Mode::Map?mapMinH:minH;
+ if(tall){mw=tallW;mh=mode==Mode::Map?tallH:tallMenuH;}
+ float ideal=tall?w/(tallW+inset):min(h/idealH,w/idealW);
+ // Keep the UI legible in small native windows and cap its height on ultrawide screens.
+ scale=min(min(w/mw,h/mh),max(1.f,ideal));
+ W=w/scale;H=h/scale;
+}
+bool hot(int id,Box b){
+ if(!keyboard&&b.contains(mouseX,mouseY)){hover=id;return true;}
+ return keyboard&&focus==id;
+}
+void pointer(int x,int y){
+ mouseX=x/scale;mouseY=y/scale;keyboard=false;
+ if(mode==Mode::Pause)focus=-1;
+}
+void clearPauseSelection(){
+ mouseX=mouseY=-1;hover=focus=-1;keyboard=false;
+}
+void paperPage(Box b){
+ rect({0,0,W,H},shadow,.62f);
+ rounded({b.x,b.y+small,b.w,b.h},rLarge,shadow,.28f);
+ rounded(b,rLarge,paper);
+}
+void ruleAt(float x,float y,float length){
+ rect({x,y,length,hair},border);
+}
+const wchar_t* location(){
+ auto p=player.p;
+ // At a destination, prefer the precise named level over the surrounding block.
+ if((p-spots[player.last].spawn).xy().len()<2.f&&fabsf(p.z-spots[player.last].spawn.z)<1.55f)return spots[player.last].title;
+ if(p.y<-34|| (p.y<2&&fabsf(p.x)<60)||(p.y<11&&fabsf(p.x)<46&&fabsf(p.x)>17))return L"商贸路 · 校门";
+ if(p.x< -81.9f&&p.x> -120.5f&&p.y>61&&p.y<87.7f)return p.z>10?L"西教学楼 · 四层":L"西教学楼 · 内院";
+ if(p.x< -69.f&&p.x> -74.2f&&p.y>70.f&&p.y<78.9f&&p.z>7)return L"西教学楼 · 三层";
+ if(p.x>81&&p.x<119.5f&&p.y>22&&p.y<49.8f)return L"东教学楼 · 内院";
+ if(p.x< -78&&p.x> -103&&p.y> -13&&p.y<14)return L"西南教学楼 · 内院";
+ if(p.x< -78&&p.x> -114&&p.y>28&&p.y<47)return L"西教学楼 · 南院";
+ if(p.x < -73.4f&&p.x > -78.52f&&p.y>=118.5f&&p.y<128)return L"西侧楼梯间";
+ if(p.x < -73.4f&&p.x > -78.52f&&p.y>=87.7f&&p.y<118.5f){
+  if(p.y<101.95f)return p.z>7?L"西教学楼 · 三层":p.z>3?L"西教学楼 · 二层":L"西教学楼 · 穿堂";
+  return p.z>7?L"西连廊 · 三层":p.z>3?L"西连廊 · 二层":L"西连廊 · 一层";
+ }
+ if(p.x < -43&&p.x > -88&&p.y>102&&p.y<127)return L"西连廊";
+ if(p.y>=62&&p.y<72&&fabsf(p.x)<24&&fabsf(p.x)>7)return p.x<0?L"立德楼 · 西坡":L"立德楼 · 东坡";
+ if(p.y>=53.5f&&p.y<104&&fabsf(p.x)<21)return L"立德楼";
+ if(p.y<70&&fabsf(p.x)<46)return L"卓越广场";
+ if(p.x>42&&p.x<71&&p.y>=63&&p.y<97)return p.z>7?L"东连廊 · 三层":p.z>3?L"东连廊 · 二层":L"东连廊";
+ if(p.y<81&&p.x>51)return p.z>7?L"东教学楼 · 高层连廊":L"东教学楼";
+ if(p.x>69&&p.y>79&&p.y<110)return L"乒乓球场";
+ if(p.x>48&&p.y>=110&&p.y<184)return L"篮球场";
+ if(p.x>35&&p.y>=184)return L"田径场";
+ if(p.y>189&&p.y<263&&p.x>-126&&p.x<-48)return L"学生宿舍 · 西院";
+ if(p.y>211&&p.y<285&&p.x>=-48&&p.x<31)return L"学生宿舍 · 东院";
+ if(p.y>201)return L"北区";
+ if(p.y>103&&p.x>-43&&p.x<43)return L"体育馆";
+ if(p.x<-54&&p.y<113)return L"西教学楼";
+ if(p.y<104&&fabsf(p.x)<45)return L"立德楼";
+ return L"校园步道";
+}
+
+#include "ui_menu.h"
+#include "ui_map.h"
+#include "ui_walk.h"
+void draw(int w,int h){
+ hover=-1;
+ if(mode==Mode::Walk&&hideHud)return;
+ viewport(w,h);
+ glViewport(0,0,w,h);
+ glUseProgram(0);glBindVertexArray(0);glActiveTexture(GL_TEXTURE0);glDisable(GL_TEXTURE_2D);glDisable(GL_DEPTH_TEST);
+ glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+ glMatrixMode(GL_PROJECTION);glLoadIdentity();glOrtho(0,W,H,0,-1,1);
+ glMatrixMode(GL_MODELVIEW);glLoadIdentity();
+ switch(mode){
+ case Mode::Entry:startPage();break;
+ case Mode::Pause:pausePage();break;
+ case Mode::Map:mapPanel();break;
+ case Mode::Settings:settingsPage();break;
+ case Mode::Guide:guidePage();break;
+ case Mode::Walk:walkOverlay();break;
+ }
+ glDisable(GL_BLEND);glDisable(GL_TEXTURE_2D);glColor4f(1,1,1,1);
+}
+}
+

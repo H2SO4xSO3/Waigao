@@ -1,0 +1,183 @@
+#pragma once
+#include "motion.h"
+int issues=0;
+void check(bool result,const char* label){
+ if(!result)issues++;
+ logline("%s  %s",result?"PASS":"FAIL",label);
+}
+// Reproduce edge contacts through Player::update at the same 120 Hz as play.
+// Measure both displacement and velocity: clamping just the latter would hide
+// a one-tick teleport on the seam itself.
+void checkJumpSeams(bool stress=false){
+ struct Path{V from;float degrees;};
+ const Path routes[]={
+  {{1.53f,42.1f,.05f},0},    // flag platform
+  {{1.65f,62.6f,.05f},0},   // entrance stairs
+  {{4.85f,24.5f,.05f},90},  // promenade curb
+  {{49.5f,273,.05f},-90},   // track to stands
+  {{94.1f,93.45f,.1f},180}, // table and net
+  {{74.99f,25,.3f},180},    // door threshold and lintel
+  {{23,-6.7f,.04f},0},      // east gate pavement
+  {{46.38f,93.35f,4.27f},90},
+  {{39.2f,273,2.31f},90},   // descending steps
+  {{126,253,.11f},90},      // grass to track
+  {{74.99f,42,8.15f},0},
+  {{3.9f,42.1f,.05f},0},    // flag platform corner
+  {{22.1f,63.05f,.02f},-49}, // arc approach and lower threshold
+  {{-22.1f,63.05f,.02f},49},
+  {{7.15f,68.777f,1.127f},95},
+  {{-7.15f,68.777f,1.127f},-95},
+  {{-75.99f,84.46f,4.22f},0}, // western teaching wing, gallery and north portal
+  {{-75.99f,98.25f,8.14f},0},
+  {{-75.99f,115.6f,4.22f},0},
+  {{-69.8f,110.25f,.02f},-90},
+  {{-77.17f,119.60f,.30f},0}, // two stair directions
+  {{-74.81f,126.25f,2.26f},180},
+  {{14.2f,64.35f,0},0}, // step-like stone borders, both sides of the entrance
+  {{-14.2f,64.35f,0},0},
+  {{-79.58f,75.45f,.3f},-90},  // court fan, steps, flower and circular inlay
+  {{-85.21f,75.45f,.07f},90},
+  {{84.95f,36.94f,.07f},-90},
+  {{-106.53f,76.72f,.07f},90},
+  {{-112.67f,76.52f,.06f},-90},
+  {{-77.1f,37.33f,.3f},-90},
+  {{-98.16f,2.64f,.065f},-90},
+  {{-7.54f,127.59f,.02f},0},    // gym steps and back lane
+  {{-7.36f,132.63f,.82f},180},
+  {{14.12f,119.33f,.014f},180},
+  {{-47.68f,62.63f,.016f},90},  // square crossing
+  {{-55.71f,63.08f,.014f},0},
+  {{-93.55f,225.85f,.16f},0},   // dormitory central island and lawn
+  {{-13.15f,248.15f,.16f},180},
+  {{30.5f,8.25f,.04f},0},       // east and west lawn edges
+  {{-30.5f,8.25f,.04f},0},
+  {{0,69.16f,1.127f},180},      // down the new eight steps
+  {{7.3f,58.5f,.06f},0}         // planter and side of stairs
+ };
+ constexpr float dt=1.f/120;
+ float peak=0,lowest=0,takeoff=0,maxRise=0;
+ int count=0,failures=0;
+ const int focus[]={13,22,42,49,61,66,75,80,82,83,85,89,90,91,105,136,146};
+ for(auto path:routes)for(int skew:{-1,0,1})for(int k=0;k<(stress?149:int(sizeof(focus)/sizeof(*focus)));k++){
+  const int launch=stress?k:focus[k];
+  Player p;p.p=path.from;p.yaw=p.facing=(path.degrees+skew*2.5f)*Pi/180;
+  p.renderZ=p.p.z=terrain.floorZ(p.p,p.p.z+.29f);
+  count++;
+  for(int tick=0;tick<245;tick++){
+   V old=p.p;
+   p.update({true,false,false,false,true,tick==launch},dt);
+   V d=p.p-old;
+   float v=d.xy().len()/dt,forward=dot(d,face(p.yaw))/dt;
+   peak=max(peak,v);lowest=min(lowest,forward);maxRise=max(maxRise,d.z);
+   // A couple of mm/s tolerance for differencing float map coordinates.
+   if(!(v<6.365f&&p.vel.xy().len()<6.351f&&forward>-1.f&&d.z<.348f&&p.vel.z<5.78f)){
+    if(!failures)logline("seam failure from (%.2f,%.2f) skew=%d launch=%d tick=%d speed=%.3f dz=%.3f",
+                         path.from.x,path.from.y,skew,launch,tick,v,d.z);
+    failures++;break;
+   }
+   if(path.from.x==49.5f&&skew==0&&launch==66&&tick==66)takeoff=forward;
+  }
+ }
+ logline("seam trials %d failures %d max XY %.5f min forward %.5f max rise %.4f",count,failures,peak,lowest,maxRise);
+ check(!failures,"jumping at height seams never injects speed or launches backwards");
+ check(takeoff>6.2f,"preserve takeoff speed at a curb");
+}
+
+#include "west_verify.h"
+void motionCheck(bool stress=false){
+ for(int i=0;i<nSpots;i++){
+  Player p; p.warp(i);
+  float push=0;terrain.slide(p.p,{},.32f,&push);
+  auto c=p.camera(.01f,true);
+  V start=p.p;
+  Input in;
+  // The two photo balconies start facing the outer railing, so walk backward
+  // for a short step before meeting the opposite balcony barrier.
+  bool balcony=i==15||i==16;
+  in.w=!balcony;in.s=balcony;in.sprint=true;
+  for(int j=0;j<120;j++)p.update(in,1.f/120);
+  logline("spawn %d %.2f %.2f z%.3f push %.3f camera %.2f after 1s %.2f %.2f z%.3f",i+1,start.x,start.y,start.z,push,(c.eye-start).len(),p.p.x,p.p.y,p.p.z);
+  check(push<.015f&&fabsf(start.z-spots[i].spawn.z)<.35f&&(p.p-start).len()>(balcony?2.28f:4.4f)&&fabsf(p.p.z-start.z)<.5f,balcony?"photo balcony, stable footing & clear return":"spawn, clear ground & forward travel");
+ }
+ auto walk=[](V at,float yaw,float duration,bool jump=false){
+  Player p;p.p=at;p.yaw=p.facing=yaw;Input in;in.w=in.sprint=true;
+  p.p.z=p.renderZ=terrain.floorZ(at,at.z+.32f);
+  for(int j=0;j<int(duration*120);j++){in.jump=jump&&j==5;p.update(in,1.f/120);}
+  logline("from %.2f %.2f to %.2f %.2f z%.3f",at.x,at.y,p.p.x,p.p.y,p.p.z);
+  return p.p;
+ };
+ Player flag;flag.p={0,7,.06f};float nearest=100,peak=0;
+ for(int i=0;i<1200;i++){
+  flag.update({true,false,false,false,true},1.f/120);
+  peak=max(peak,flag.p.z);nearest=min(nearest,(flag.p.xy()-V{0,49}).len());
+ }
+ logline("flag distance %.4f, peak %.4f",nearest,peak);
+ check(nearest>=.388f&&nearest<.62f&&peak>.75f,"flag platform steps and pole collision");
+ V b=walk({2,59,0},0,4);
+ check(b.y>71&&b.y<72.65f&&b.z>.7f,"main steps and entrance door");
+ V c=walk({0,-14,0},0,4);check(c.y<-.67f&&c.y>-1.2f,"brick name wall collision");
+ V d=walk({23,-7,0},0,2.3f);check(d.y>6,"east gate crossing");
+ V e=walk({94.1f,92.6f,0},Pi,1.2f);check(e.y>89.4f&&e.y<90,"table blocks movement");
+ V f=walk({74.99f,25,8.14f},0,4);check(f.y>48&&f.z>8,"upper corridor and landing");
+ V g=walk({48,93.35f,4.27f},0,1);check(g.y<95.45f&&g.y>94&&g.z>4,"bridge guardrail");
+ V h=walk({0,12,0},0,.4f,true);check(h.z>.7f,"jump");
+ V j=walk({0,12,0},0,1.3f,true);check(j.z<.1f,"landing");
+ auto jumpTest=[](V pos){
+  Player p;p.p=pos;p.p.z=terrain.floorZ(pos,pos.z+.32f);
+  float start=p.p.z,maximum=start,ceiling=terrain.ceiling(p.p);
+  p.renderZ=start;int frames=0;
+  for(int i=0;i<130;i++){
+   p.update({false,false,false,false,false,i==0},1.f/120);
+   maximum=max(maximum,p.p.z);
+   if(!p.grounded)frames++;
+  }
+  logline("jump at %.2f %.2f floor %.3f ceiling %.3f peak %.3f duration %.3fs",pos.x,pos.y,start,ceiling,maximum,frames/120.f);
+  check(p.grounded&&fabsf(p.p.z-start)<.005f&&maximum+1.786f<ceiling,"landing & head clearance");
+  return maximum-start;
+ };
+ float height=jumpTest({0,7,0});
+ check(height>.96f&&height<1.02f,"standing jump height");
+ check(jumpTest({74.99f,21.90f,.3f})<.73f,"doorway lintel limits jump");
+ Player run;run.p={94.1f,93.4f,.068f};run.facing=run.yaw=Pi;
+ for(int i=0;i<155;i++)run.update({true,false,false,false,true,i==42},1.f/120);
+ logline("table running jump ended at y=%.2f z=%.2f",run.p.y,run.p.z);
+ check(run.p.y<86.56f,"sprinting jump over table");
+ V podium=walk({48,273,0},-Pi*.5f,1.8f);
+ check(podium.z>2&&podium.x<41.7f,"west stand central stairs");
+ check(terrain.arm({0,-2,1.5},face(0),5)<1.5f,"camera against name wall");
+ for(int i=0;i<4;i++){
+  Player p;p.warp(0);p.yaw=0;
+  Input in;in.w=i==0;in.a=i==1;in.s=i==2;in.d=i==3;V s=p.p;
+  for(int j=0;j<120;j++)p.update(in,1.f/120);
+  check(dot(p.p-s,face(-Pi*.5f*i))>2.08f,"W / A / S / D relative to camera");
+ }
+ checkNewWalks();
+ checkFootpaths();
+ // Check real step heights and both sloped routes, not just the top and bottom.
+ float last=.054f;
+ bool levels=true;
+ for(int i=0;i<8;i++){
+  float h=terrain.floorZ({1.2f,63.82f+(i+.5f)*.364f,0},1.21f);
+  levels=levels&&fabsf(h-last-.134f)<.003f;last=h;
+ }
+ check(levels&&fabsf(last-1.127f)<.004f,"eight continuous Lide Building treads");
+ for(int sign:{1,-1}){
+  for(float y:{2.56f,7.45f,11.67f}){
+   V a=walk({sign*18.8f,y,.055f},sign*Pi/2,4.f);
+   check(fabsf(a.x)>43&&fabsf(a.y-y)<.01f&&a.z<.09f,"cross road behind guard posts");
+  }
+ }
+ bool clear=true;
+ for(V dir:{V{-88,201.7f},V{-88,250},V{-8,225.4f},V{-8,270.9f}})for(int sign:{-1,1}){
+  V center=dir+V{0,sign*10.552f,2};
+  V extent{3.05f,1.202f,1.737f};
+  terrain.query(center-extent,center+extent,[&](const Triangle& t){clear=false;});
+ }
+ check(clear,"all eight long dormitory facades clear of false entrance canopies");
+ for(V pos:{V{-88,225.85f},V{-8,248.15f}})for(int sign:{-1,1}){
+  V crossYard=walk({pos.x+sign*36.4f,pos.y,.05f},-sign*Pi*.5f,2.15f);
+  check(fabsf(crossYard.x-pos.x)<24&&fabsf(crossYard.y-pos.y)<.01f&&crossYard.z<.2f,"dormitory end passage open");
+ }
+ checkJumpSeams(stress);
+ logline("motion failures: %d",issues);
+}

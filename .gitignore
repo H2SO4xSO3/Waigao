@@ -1,0 +1,13 @@
+/work/
+__pycache__/
+*.blend1
+*.blend2
+
+# Generated campus, local builds, videos and archived releases.
+/outputs/*
+!/outputs/外高/
+/outputs/外高/*
+!/outputs/外高/操作说明.txt
+!/outputs/外高/商贸路东段/
+/outputs/外高/商贸路东段/*
+!/outputs/外高/商贸路东段/*.png
