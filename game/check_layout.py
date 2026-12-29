@@ -19,6 +19,7 @@ def check_lighting():
     print('Verified light grid sources',len(lamps),'and surface layers',atlas.shape[0])
 if 'lights' in meta:check_lighting()
 kinds=set()
+stand_samples={}
 plants=[]
 geometry=[]
 with (wd/'world.bin').open('rb') as fp:
@@ -39,11 +40,28 @@ with (wd/'world.bin').open('rb') as fp:
             glass=v[v[:,19]==1,15].reshape(-1,3)
             assert np.all(glass>0) and np.all(glass==glass[:,0:1])
         m=np.frombuffer(fp.read(k*48),'f').reshape(k,3,4)
+        if '对称分色台阶' in name:
+            # Recover the actual painted steps in exported game coordinates.
+            for rgb in ('458658','2384AC','AD4540'):
+                hit=(v[:,16:19]==list(bytes.fromhex(rgb))).all(axis=1)
+                stand_samples[rgb]=pos[hit]@m[0,:,:3].T+m[0,:,3]
         if name.startswith(('乔木样本','灌丛样本')):
             for M in m:
                 x,y,z=M[:,3]
                 if abs(x)<152 and -34<y<376:
                     plants.append((x,y,z,name.startswith('乔木'),name))
+                    if '球形冬青' in name:
+                        # Account for the full clipped crown, not just its origin.
+                        for ax,ay,d in [(-115.092115,74.3725,1),(114.092115,35.8725,-1),(-100.74125,.3725,1)]:
+                            if 0<(x-ax)*d<6 and abs(y-ay)<5.5:
+                                verts=pos@M[:,:3].T+M[:,3]
+                                radius=np.hypot((verts[:,0]-ax)*d-.704,verts[:,1]-ay)
+                                assert radius.min()>3.387,('shrub over fan landing',x,y,name)
+                    if 31<x<35.82 and 234<y<286 and stand_samples:
+                        verts=pos@M[:,:3].T+M[:,3]
+                        side=np.abs(verts[:,1]-260.4)
+                        intrudes=(verts[:,0]>36.435)&(side<=23.6)&(verts[:,2]<np.where(side<7.95,5.18,4.81))
+                        assert not intrudes.any(),('foliage through stand',x,y,name)
             continue
         if flags&4:continue
         for M in m:
@@ -90,8 +108,13 @@ for i,titles in over.items():print('OVERLAP',plants[i][4],p[i].round(3),titles[0
 print('Plant centres under the selected building roofs and bridges:',len(over))
 roads=[('lower west ramp',-24.16,-20.94,63.45,67.04),('lower east ramp',20.94,24.16,63.45,67.04),
        ('stone / guard',-44,44,2.18,12.16),('central path',-9.094,9.094,12.54,46.2),
-       ('lawn / entrance',-44,44,58.691,63.409),('table tennis',72,116.5,82,103),
+       ('lawn / entrance',-44,44,58.691,63.409),('table tennis',74.86,119.12,82,103),
        ('running track',47.48,140.32,184.68,361.29),('basketball court',51.71,142.29,118.2,183.8),
+       ('north door path',-3.5,3.5,101,119),('north exit lane',-44.0,33.55,201.625,208.18),
+       ('dorm to stand',27.5,33.51,208.19,327),('east dorm portal',23.5,35.7,244.41,251.89),
+       ('stand flights',36.9,46.54,235.24,285.581),('stand apron',45.116,47.26,241.1,280.41),
+       ('shelter lane',142.61,146.44,118.12,183.89),('shed',146.73,151.78,119,182.98),
+       ('tennis avenue',51.62,145.95,107.01,112.72),('tennis forecourt',75.03,119.86,77.01,82.3),
        ('gym access',-10.07,-5.26,101,134),('gym west doors',-42.9,-34,158,176),('gym east doors',24,35,158,176),
        ('east avenue',46.06,53.21,10.5,89.22),('west avenue',-52.81,-46.06,10.5,89.22)]
 if any('西区连廊' in n for n,g in geometry):
@@ -120,6 +143,34 @@ for label,a,b,c,d in roads:
 print('Protected walkways & playing areas:',len(roads),'obstructions',fail)
 def mesh(key):
     return next(g for name,g in geometry if key in name)
+if stand_samples:
+    assert 34 in kinds
+    for i,(rgb,paint) in enumerate(stand_samples.items()):
+        assert len(paint)>0
+        for sign in (-1,1):
+            col=paint[(paint[:,1]-260.4)*sign>0]
+            extent=abs(col[:,1]-260.4)
+            assert np.allclose([extent.min(),extent.max()],[7.95+5.22*i,7.95+5.22*(i+1)],atol=.001)
+            assert len(np.unique(col[:,2].round(3)))==8
+    print('Stand, both wings: green, blue, red, seven risers in each block. No foliage through rear wall.')
+    # The field centre must remain on the halfway line when details are added to the track.
+    grass=mesh('足球场 · 草皮与标线').reshape(-1,3)
+    assert np.allclose(.5*(grass.max(0)+grass.min(0))[:2],[94.,273.],atol=.03)
+    for name,center in [('西教学楼',74.3725),('东教学楼',35.8725),('西南教学楼',.3725)]:
+        terrace=mesh(name+' · 三层后楼 · 条纹草坪')
+        roof=terrace[np.all(abs(terrace[:,:,2]-12.1195)<.001,axis=1)]
+        assert len(roof)==20 and np.ptp(roof[:,:,0])>15 and np.ptp(roof[:,:,1])>25
+        assert abs(.5*(roof[:,:,1].min()+roof[:,:,1].max())-center)<.001
+        assert len(np.unique(roof[:,:,1].round(3)))==11
+        print(name,'roof at 12.12 m, 10 continuous grass strips, area %.1f m²'%(np.ptp(roof[:,:,0])*np.ptp(roof[:,:,1])))
+    hall=mesh('体育馆｜侧窗与圆形高窗')
+    for sign in (-1,1):
+        X=-5+sign*29.235
+        leaves=hall[(abs(hall[:,:,0].mean(1)-X)<.051)&(np.ptp(hall[:,:,1],axis=1)>3.)&
+                    (np.ptp(hall[:,:,2],axis=1)>2.99)&(hall[:,:,2].max(1)<3.69)]
+        assert 6.42<np.ptp(leaves[:,:,1])<6.51
+        assert abs(np.mean(leaves[:,:,1])-167)<.001
+    print('Gym, two wide door assemblies under the oculi at y=167')
 if any('弯曲卵石路与梅花纹' in n for n,g in geometry):
     # Independent coordinates at each real opening. Recover the actual ribbons,
     # step landings and benches from the triangles in the game export.

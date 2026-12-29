@@ -78,8 +78,14 @@ special={
  'gym_paving':('979995',27),
  'landing':('AAA59F',28), 'rose_granite':('AD8F8C',28),
  'track_oxide':('AE5749',30), 'track_russet':('AC5243',30),
- 'track_infield':('A34F41',30), 'sport_court':('B96253',30),
+ 'track_infield':('A34F41',30), 'sport_court':('AD605B',30),
+ 'court_green':('508775',30), 'court_jade':('548F7D',30), 'court_key':('B96460',30),
+ 'roof_grass_a':('60783C',31), 'roof_grass_b':('758B41',31),
  'football_light':('58844C',31), 'football_dark':('427344',31),
+ 'membrane':('514F4E',34), 'roof_slab':('B6B0A6',34),
+ 'stand_green':('458658',30), 'stand_blue':('2384AC',30),
+ 'stand_red':('AD4540',30), 'rostrum':('A94941',30),
+ 'side_lane':('B3B2AA',27), 'tt_paving':('A8A19A',27),
  'led_panel':('342628',32), 'lobby_strip':('FFEBC1',33),
 }
 def colorcode(key):
@@ -116,9 +122,9 @@ def material(key):
  if typ in (1,6):
   bs.inputs['Emission Color'].default_value=rgb+(1.,)
   bs.inputs['Emission Strength'].default_value=.32
- if typ in (2,3,4,5,7,8,12,13,29):
+ if typ in (2,3,4,5,7,8,12,13,29,34):
   nodes=mat.node_tree.nodes;links=mat.node_tree.links
-  tex=nodes.new('ShaderNodeTexNoise');tex.location=(-560,0);tex.inputs['Scale'].default_value={2:1.1,3:.7,4:3.,5:6.,7:3.,8:6.,12:7.5,13:14.,29:8.9}[typ]
+  tex=nodes.new('ShaderNodeTexNoise');tex.location=(-560,0);tex.inputs['Scale'].default_value={2:1.1,3:.7,4:3.,5:6.,7:3.,8:6.,12:7.5,13:14.,29:8.9,34:.66}[typ]
   uv=nodes.new('ShaderNodeTexCoord');uv.location=(-810,0);links.new(uv.outputs['Object'],tex.inputs[0])
   ramp=nodes.new('ShaderNodeValToRGB');ramp.location=(-290,0)
   ramp.color_ramp.elements[0].color=tuple(v*(.43 if typ==3 else .58 if typ in (12,29) else .79) for v in rgb)+(1.,)
@@ -336,15 +342,13 @@ exec(compile((src/'lidelou.py').read_text(encoding='utf-8-sig'),'lidelou','exec'
 exec(compile((src/'roof.py').read_text(encoding='utf-8-sig'),'roof','exec'),globals())
 section('03  教学区 · 连廊与方塔')
 exec(compile((src/'west_link.py').read_text(encoding='utf-8-sig'),'west_link','exec'),globals())
+exec(compile((src/'teaching_annex.py').read_text(encoding='utf-8-sig'),'teaching_annex','exec'),globals())
 exec(compile((src/'teaching_links.py').read_text(encoding='utf-8-sig'),'teaching_links','exec'),globals())
 exec(compile((src/'academic.py').read_text(encoding='utf-8-sig'),'academic','exec'),globals())
 for s,dx,y1,y2 in [(-1,-102,54,95),(1,101,15,57),(-1,-94,-20,21)]:
  for yy in [y1,y2]:classroom(dx,yy,s,5,72 if yy>25 or s>0 else 65)
 
 exec(compile((src/'corridor.py').read_text(encoding='utf-8-sig'),'corridor','exec'),globals())
-group('西南侧附楼')
-box(-123,0,3.87,38,24,7.74,ivory)
-box(-123,0,7.86,38.45,24.51,.36,'C2C2BF')
 section('04  体育馆 · 球场 · 田径场')
 for sub in ['gym','sports']:
  exec(compile((src/(sub+'.py')).read_text(encoding='utf-8-sig'),sub,'exec'),globals())
@@ -511,7 +515,13 @@ section('07  乔木 · 绿篱 · 林带')
 templates={}
 exec(compile((src/'botany.py').read_text(encoding='utf-8-sig'),'botany','exec'),globals())
 for s in [-1,1]:
- for y in range(6,363 if s>0 else 269,6):tree(150*s,y,rng.uniform(.78,1.35),rng.randrange(2))
+ for y in range(6,363 if s>0 else 269,6):
+  size=rng.uniform(.78,1.35);kind=rng.randrange(2)
+  if s>0 and 117<y<186:
+   # Keep both the shed and its roof clear without moving the rest of the tree line.
+   rng.random();rng.random()
+   continue
+  tree(150*s,y,size,kind)
 for j in range(1370):
  x=rng.uniform(-505,520);y=rng.uniform(-155,393)
  if abs(x)<158 and -56<y<374:continue
@@ -524,6 +534,7 @@ exec(compile((src/'plantings.py').read_text(encoding='utf-8-sig'),'plantings','e
 plant_approach()
 plant_north()
 plant_beds()
+plant_district()
 courtyard_plants()
 plant_sports()
 square_plants()

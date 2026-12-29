@@ -182,7 +182,7 @@ def north_shells():
         box(x,y,z+h+.216,.999,1.037,.158,'DBDBD5')
     group('宿舍顶面')
     box(0,0,height-.012,65.491,17.58,.222,white)
-    box(0,0,height+.114,64.414,17.051,.071,'C6C4BB')
+    box(0,0,height+.114,64.414,17.051,.071,'roof_slab')
     flashing(0,0,height+.061,65.32,17.544,.653,white,thin)
     for i in range(-16,17):
         box(i*1.974,0,height+.157,.025,16.951,.022,'A09F9C')
@@ -532,13 +532,10 @@ def yard_paving():
         flush()
     group('宿舍区校道 ｜ 浅灰路缘 · 林荫带和步行口')
     # Shallow edging bands join each gateway without closing the east-west footpaths.
-    for x,lo,hi,width in [(-134,110,272,17.722),(-48.45,183,279,3.978),(-44.09,284,310,3.24),
-                          (32.412,207,339,5.34),(41.2,199,241,5.46),(41.14,304,346,6.64)]:
+    for x,lo,hi,width in [(-134,110,272,17.722),(-48.45,183,279,3.978),(-44.09,284,310,3.24)]:
         spans=[]
         for _,_,a,b in north_yards:
-            if x>0 and a<210:continue
             if x<-100 and a>210:continue
-            if x>36:continue
             spans.append(((a+b)/2-5.38,(a+b)/2+5.38))
         bounds=[lo]
         for a,b in sorted(spans):
@@ -552,7 +549,7 @@ def yard_paving():
             box(x+side*(width/2+1.081),(lo+hi)/2,.026,1.516,hi-lo,.031,'walk')
             box(x+side*(width/2+.064),(lo+hi)/2,.056,.129,hi-lo,.091,'BFBDB3')
     for x,y,w,d in [(-87.31,185.181,64.16,6.01),(-88.1,267.633,62.361,5.769),
-                     (-10.981,208.344,52.649,4.937),(-7.613,291.027,61.283,5.04),
+                     (-7.613,291.027,61.283,5.04),
                      (-116.09,167.893,4.3,19.386),(-119.18,285.51,8.519,20.88),
                      (-54.128,308.42,12.57,7.112)]:
         if w>40:
@@ -565,13 +562,14 @@ def yard_paving():
             X=x+u*(width/2+2.818) if w>10 else x
             rounded(X,y,width+.246,d+.243,min(d/2-.031,1.17),.072,'CECCBF')
             rounded(X,y,width-.126,d-.112,min(d/2-.156,.95),.081,'grass')
-    for x,y0,y1 in [(-127,114,269),(-51.919,174,283),(-43.37,188,300),(27.276,205,333)]:
+    for x,y0,y1 in [(-127,114,269),(-51.919,174,283),(-43.37,188,300)]:
         for y in range(y0,y1,18):
-            if min(abs(y-225.85),abs(y-248.15))<5:continue
+            if min(abs(y-225.85),abs(y-248.15))<5 or (x==-43.37 and 201<y<209):continue
             lantern(x,y)
     for name,x,start,end in north_yards:
         y=(start+end)*.5
         for s in (-1,1):
+            if x==-8. and s>0:continue  # flush joint at the stand-side forecourt
             for i in range(12):
                 box(x+s*36.85,y+(i-5.5)*.517,.042,3.795,.264,.023,'FAF6E8')
     flush()
@@ -700,12 +698,10 @@ def plant_north():
         tree(x,185.42,rng.uniform(.692,.867),3,.081)
         tree(x,267.09,rng.uniform(.853,1.258),1)
     for x in range(-32,18,6):
-        tree(x,208.62,rng.uniform(1.01,1.351),3,.081)
         tree(x,291.08,rng.uniform(1.1,1.323),rng.choice((0,1)),.081)
-    for x,lo,hi in [(-48.45,185,283),(-44.09,286,310),(32.412,207,338),(41.54,200,335)]:
+    for x,lo,hi in [(-48.45,185,283),(-44.09,286,310)]:
         for j,y in enumerate(range(lo,hi,6)):
             if abs(y-248)<7 or abs(y-225)<7:continue
-            if x>40 and 236<y<305:continue
             tree(x,y,rng.uniform(.894,1.318),rng.choice((1,2,3,4)))
             for i in range(3):
                 hedge(x+rng.uniform(-.933,.933),y+(i-1)*1.614,rng.uniform(.71,.98),3)

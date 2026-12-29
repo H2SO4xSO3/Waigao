@@ -120,6 +120,15 @@ def build_sports():
             if part in segments[k+1]:
                 panel(x-r-lane*.5-sx, y-h+1.8-sy, ax, ay, .095, white)
 
+    # The apron continues the red coating to the bottom of the stand.
+    # Recessed drain at the inner kerb of the home straight.
+    panel(46.364,260.4,2.745,51.534,.051,'track_russet')
+    box(57.684,273,.069,.326,84.36,.018,'583C36')
+    for i in range(337):
+        grate_y=230.89+i*.25
+        box(57.684,grate_y,.079,.302,.132,.008,'84544A')
+        for j in (-1,0,1):box(57.684+.092*j,grate_y,.084,.018,.244,.007,'9B7366')
+
     group('运动区｜足球场 · 草皮与标线')
     panel(x, y, 69.5, 105.8, .096, '408346')
     for i in range(18):
@@ -225,6 +234,7 @@ def build_sports():
         for offset in (-62.,-31.,0.,31.,62.):
             a, b = x+sx*48., y+offset
             if sx<0 and offset==0:continue  # 中部看台的上场通道净空
+            if sx<0 and offset==-31.:b=232.1  # keep the southern steps and tiers clear
             box(a,b,.32,1.32,1.32,.58,'ABAB9E')
             rod((a,b,.55),(a,b,9.8),.15,white,10)
             rod((a,b,9.8),(a,b,14.9),.114,white,10)
@@ -273,7 +283,7 @@ def build_sports():
     group('运动区｜西侧排球场 · 双场白网')
     for ay in (136.5,165.5):
         ax=59.
-        panel(ax,ay,11.4,21.,.068,'419B89')
+        panel(ax,ay,11.4,21.,.068,'court_green')
         for dy in (-9.,-3.,0.,3.,9.):
             panel(ax,ay+dy,9.08,.08,.103,white)
         for s in (-1,1):
@@ -292,17 +302,17 @@ def build_sports():
         for j in range(2):
             group('运动区｜篮球场 %02d · 半圆区与篮架' % (1+i+4*j))
             ax, ay = 75.75+i*18.82, 151+(j-.5)*33
-            surface = ('278774', '2E8F7B')[(i+j)%2]
+            surface = ('court_green', 'court_jade')[(i+j)%2]
             panel(ax, ay, 16.95, 29.25, .068, surface)
-            panel(ax, ay, 15., 28., .073, '369788')
+            panel(ax, ay, 15., 28., .073, 'court_jade')
             panel(ax, ay, 15., .09, .101, white)
-            arc(ax, ay, .9, .088, 1.8, n=38, mat='E49884')
+            arc(ax, ay, .9, .088, 1.8, n=38, mat='court_key')
             arc(ax, ay, 1.8, .111, .095, n=48)
             for s in (-1,1):
                 panel(ax+s*7.5,ay,.09,28.10,.111,white)
                 end = ay+s*14
                 panel(ax,end,15.,.09,.11,white)
-                panel(ax,end-s*2.9,4.9,5.8,.085,'DF907F')
+                panel(ax,end-s*2.9,4.9,5.8,.085,'court_key')
                 panel(ax,end-s*5.8,4.9,.095,.112,white)
                 for side in (-1,1):
                     panel(ax+side*2.45,end-s*2.9,.09,5.8,.113,white)

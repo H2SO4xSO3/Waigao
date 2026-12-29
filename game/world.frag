@@ -213,6 +213,8 @@ float grid(vec2 p,float w){
 // Trace a shallow box seen through the front glass. The virtual ceiling,
 // pillars and rear doors move with the view. They are facade details only.
 vec3 lobby(vec3 p,vec3 ray){
+ // Mirror the rear lobby into the same room coordinates as the south glazing.
+ if(p.y>95.){p=vec3(p.x,172.65-p.y,p.z+.557);ray.y=-ray.y;}
  bool upper=p.z>5.;
  float top=upper?7.56:4.464;
  float bottom=upper?5.523:1.125;
@@ -411,13 +413,34 @@ void main(){
    base*=mix(1.,(1.12-.38*joint-.086*d+.292*(u-.41))*
          (1.-fleck*(base.r>.76?.165:.427)),vis);
   }
+ }else if(kind==34){
+  // Weathered roof felt. Bleaching follows the individual membrane strips.
+  vec2 uv=q*vec2(.77,.427);
+  float mineral=fbm(uv*1.36)+.27*(noise(floor(uv)+.54)-.5);
+  float fade=smoothstep(.538,.774,mineral);
+  float wear=smoothstep(.451,.828,fbm(q*6.82));
+  base*=.945+.071*noise(floor(uv)+.77)+.083*(mineral-.416);
+  base+=vec3(.219,.205,.186)*(fade*(.23+wear)+.193*wear)*(base.r>.55?.37:1.);
+  base*=1.-.134*grid(uv,.009);
+  materialShine*=.24;
  }else if(kind==30){
   // Worn EPDM track and court coating, with coarse speckles fading at distance.
   float grit=(noise(q*139.)-.484)*(1.-smoothstep(1.,11.,dist));
   base*=.899+.172*fbm(q*.45)+.286*grit;
   base+=vec3(.052,.044,.031)*smoothstep(.43,.81,fbm(q*vec2(2.1,.24)));
+  if(P.y>118.&&P.y<184.&&P.x>51.5&&P.x<142.5&&P.z<.099){
+   float patina=smoothstep(.356,.817,fbm(q*.28+.22*noise(q*3.11)));
+   float worn=1.-smoothstep(1.19,3.134,length((P.xy-vec2(111.53,167.14))*vec2(1.,1.34))+.941*fbm(q*1.41));
+   base=mix(base,vec3(.673,.644,.593),.241*patina);
+   base=mix(base,vec3(.597,.373,.313),worn*smoothstep(.259,.777,noise(q*1.131))*.68);
+  }
   materialShine*=.306;
  }else if(kind==3||kind==31){
+  if(kind==31&&P.z>11.9&&P.z<12.3){
+   // Faded turf at the edges of the teaching roof. Keep field markings intact.
+   float traffic=fbm(q*.79+.31*noise(q*6.));
+   base=mix(base,vec3(.587,.545,.439),smoothstep(.665,.842,traffic)*.857);
+  }
   float cut=.028*cos(q.x*2.87+.14*sin(q.y));
   base*=.827+.338*fbm(q*.343)+cut;
   base=mix(base,vec3(.533,.453,.301),(kind==31?.058:.211)*smoothstep(.52,.718,fbm(q*.109)));
@@ -499,11 +522,11 @@ void main(){
  if(kind==32){
   float glow=smoothstep(11.,91.,dist)*phase.y;
   c+=vec3(.28,.016,.007)*phase.y+vec3(.978,.034,.021)*glow;
-  c*=1.-.21*grid(P.xz/.026,.081);
+  c*=1.-.21*grid((abs(N.x)>.6?P.yz:P.xz)/.026,.081);
  }
  if(kind==33)c=vec3(1.,.934,.742)*1.386;
  if(kind==21){
-  vec2 dotGrid=P.xz/.026;
+  vec2 dotGrid=(abs(N.x)>.6?P.yz:P.xz)/.026;
   float pin=1.-smoothstep(.298,.48,length(fract(dotGrid)-.5));
   float mask=mix(.634+.566*pin,1.,smoothstep(.21,.61,fwidth(dotGrid.x)));
   vec3 led=mix(vec3(2.476,.501,.382),vec3(4.53,1.016,.819),smoothstep(19.,62.,dist)*phase.y);

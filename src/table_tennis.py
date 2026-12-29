@@ -4,10 +4,11 @@ Two rows from the alumnus' description. 30 tables from the 2021 school profile.
 def outdoor_tables():
     section('06B  东区 · 乒乓球场')
     group('乒乓球场 · 磨砂硬地')
-    centre=94.1
+    # One extra bay of clearance for the shaded walkway beside the east gallery.
+    centre=96.9
     basez=.068
     box(centre,92.6,.029,43.9,20.1,.054,'C8C6BD')
-    box(centre,92.6,.058,43.41,19.68,.020,'AAAFAA')
+    box(centre,92.6,.058,43.41,19.68,.020,'tt_paving')
     # A shallow edge drain only at the outer boundary, walkable on both sides.
     for j in (-1,1):
         box(centre+j*21.83,92.6,.062,.092,19.75,.023,'7C8787')

@@ -9,10 +9,12 @@ preview='ui' in sys.argv
 party='party' in sys.argv
 day='day' in sys.argv
 cloud='cloud' in sys.argv
-if sum([party,preview,day,cloud])>1: raise ValueError('Choose a single recording mode')
-proc=sp.Popen([str(exe),'--test','--cloud-movie' if cloud else '--day-movie' if day else '--party-movie' if party else '--preview' if preview else '--tour','--high'],cwd=root,stdout=sp.PIPE,stderr=sp.DEVNULL,stdin=sp.DEVNULL,creationflags=sp.CREATE_NO_WINDOW)
+district='district' in sys.argv
+if sum([party,preview,day,cloud,district])>1: raise ValueError('Choose a single recording mode')
+proc=sp.Popen([str(exe),'--test','--district-movie' if district else '--cloud-movie' if cloud else '--day-movie' if day else '--party-movie' if party else '--preview' if preview else '--tour','--high'],cwd=root,stdout=sp.PIPE,stderr=sp.DEVNULL,stdin=sp.DEVNULL,creationflags=sp.CREATE_NO_WINDOW)
 target=out/'漫游演示.mp4' if 'release' in sys.argv else wd/'demo.mp4'
 if preview:target=(out if 'release' in sys.argv else wd)/'界面演示.mp4'
+if district:target=(out if 'release' in sys.argv else wd)/'校园实景演示.mp4'
 if cloud:target=(out if 'release' in sys.argv else wd)/'体积云演示.mp4'
 if day:target=(out if 'release' in sys.argv else wd)/'昼夜光影演示.mp4'
 if party:target=(out if 'release' in sys.argv else wd)/'联机演示.mp4'

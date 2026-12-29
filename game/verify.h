@@ -19,7 +19,8 @@ void checkJumpSeams(bool stress=false){
   {{74.99f,25,.3f},180},    // door threshold and lintel
   {{23,-6.7f,.04f},0},      // east gate pavement
   {{46.38f,93.35f,4.27f},90},
-  {{39.2f,273,2.31f},90},   // descending steps
+  {{44.2f,267.7f,1.584f},0}, // downhill, north side of the rostrum
+  {{44.2f,253.1f,1.584f},180}, // downhill, south side
   {{126,253,.11f},90},      // grass to track
   {{74.99f,42,8.15f},0},
   {{3.9f,42.1f,.05f},0},    // flag platform corner
@@ -142,8 +143,52 @@ void motionCheck(bool stress=false){
  for(int i=0;i<155;i++)run.update({true,false,false,false,true,i==42},1.f/120);
  logline("table running jump ended at y=%.2f z=%.2f",run.p.y,run.p.z);
  check(run.p.y<86.56f,"sprinting jump over table");
- V podium=walk({48,273,0},-Pi*.5f,1.8f);
- check(podium.z>2&&podium.x<41.7f,"west stand central stairs");
+ for(float s:{-1.f,1.f}){
+  V podium=walk({44.2f,260.4f+12.2f*s,.06f},s>0?Pi:0,1.13f);
+  check(fabsf(podium.z-1.584f)<.03f&&fabsf(podium.y-260.4f)<6.5f,"rostrum side stairs");
+  V tiers=walk({46.9f,260.4f+24.41f*s,.05f},-Pi*.5f,1.72f);
+  check(tiers.x<37.3f&&tiers.z>3.85f,"west stand end stairs to upper tier");
+ }
+ // Cross each new district using the normal 120 Hz player solver.
+ // Both width samples must stay on the intended heading, including at kerbs.
+ auto traverse=[](V from,V to,const char* label){
+  Player p;
+  p.p=from;p.p.z=p.renderZ=terrain.floorZ(from,from.z+.31f);
+  V d=to-from;float len=d.len();V axis=d.unit();
+  p.yaw=p.facing=atan2f(d.x,d.y);
+  float error=0,maxRise=0;
+  for(int i=0;i<int(120*(len/5.f+1.f))&&dot(p.p-from,axis)<len-.06f;i++){
+   float before=p.p.z;
+   p.update({true,false,false,false,true},1.f/120);
+   V delta=(p.p-from).xy();
+   error=max(error,(delta-axis*dot(axis,delta)).len());
+   maxRise=max(maxRise,fabsf(p.p.z-before));
+  }
+  bool good=dot(p.p-from,axis)>len-.088f&&error<.021f&&maxRise<.22f;
+  if(!good)logline("Stopped %.2f %.2f height %.3f drift %.3f change %.3f",p.p.x,p.p.y,p.p.z,error,maxRise);
+  check(good,label);
+ };
+ for(float edge:{-.674f,.674f}){
+  traverse({-43.2f,205+edge},{30.4f,205+edge},"sports hall north road to dormitory turn");
+  traverse({30.4f+edge,205},{30.4f+edge,295},"east dormitory to upper stand road");
+  traverse({54,109.84f+edge},{144.42f,109.84f+edge},"table tennis avenue to east lane");
+  traverse({144.6f+edge,109.85f},{144.6f+edge,186},"walkway in front of shelter and washroom");
+  traverse({edge,119.51f},{edge,101.2f},"north door steps clear of planters");
+  traverse({37.f,167+edge},{25.14f,167+edge},"eastern hall steps");
+  traverse({-44.12f,167+edge},{-35.15f,167+edge},"western hall steps");
+  traverse({-52,75.45f+edge},{-83.f,75.45f+edge},"west tower entrance and central arcade");
+  traverse({51,36.951f+edge},{82.f,36.951f+edge},"east tower entrance and central arcade");
+  traverse({-141,76.44f+edge},{-114.22f,76.44f+edge},"west annexe passage into the garden");
+  traverse({140,37.94f+edge},{113.34f,37.94f+edge},"east annexe passage into the garden");
+  traverse({-130,2.503f+edge},{-99.94f,2.503f+edge},"southwest annexe passage into the garden");
+ }
+ for(float x:{-117.34f,116.34f,-102.341f}){
+  float y=x>0?35.8725f:x< -110?74.3725f:.3725f;
+  for(int j=0;j<5;j++){
+   float z=.30f+3.92f*j;
+   traverse({x,y-12.25f,z},{x,y+12.25f,z},"five-level bridge clear between both wings");
+  }
+ }
  check(terrain.arm({0,-2,1.5},face(0),5)<1.5f,"camera against name wall");
  for(int i=0;i<4;i++){
   Player p;p.warp(0);p.yaw=0;

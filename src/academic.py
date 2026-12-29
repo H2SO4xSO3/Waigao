@@ -15,7 +15,7 @@ def classroom(cx,cy,s,levels=5,span=72):
     rear_wall(cx,cy,span,H,outbound)
     box(cx,cy,H+.19,span+.32,14.35,.39,tile)
     box(cx,cy,H+.46,span+.39,14.40,.15,frame)
-    box(cx,cy,H+.56,span-.43,13.51,.12,'ADAEA9')
+    box(cx,cy,H+.56,span-.43,13.51,.12,'roof_slab')
     for xx in range(3):
         X=cx+(xx-1)*span*.35
         box(X,cy+1.6,H+1.33,4.4,4.26,1.47,ivory)
@@ -35,10 +35,33 @@ def classroom(cx,cy,s,levels=5,span=72):
             else:skip_pane()
             if cy in (54,15,-20) or (j<=2 and (cx,cy)==(101,57) and i==0) or any(j<r['levels'] and abs(X-r['x'])<span*.0375+.5*r['width']+.04 for r in outbound):skip_pane()
             else:pane(X,cy+7.09,z,span*.075,2.28,pi)
-        for side in (-1,1):
-            for k in (-3,1,4.48):
-                if side==-s:skip_pane()
-                else:pane(cx+side*(span*.5+.06),cy+k,z,1.9,2.25,side*pi/2)
+        # The outer gable has a single stack of stair windows and paired
+        # ventilation grids. Keep the previous facade RNG stream elsewhere.
+        sign=1 if cy in (54,15,-20) else -1
+        gable=cx+s*span*.5
+        for _ in range(5):skip_pane()
+        pane(gable+s*.063,cy+sign*4.917,z,1.682,2.247,s*pi/2)
+        for yc in (cy+sign*1.813,cy-sign*3.986):
+            for i in range(3):
+                for k in range(3):
+                    yy=yc+(i-1)*.539
+                    zz=z+(k-1)*.572
+                    box(gable+s*.033,yy,zz,.078,.27,.287,'777974')
+                    box(gable+s*.082,yy,zz+.014,.028,.197,.214,'383D3D')
+        if j==0:
+            box(gable+s*.068,cy,1.012,.165,13.931,2.024,'777977')
+    if sign>0:
+        # The name is legible on the end elevation. Do not infer a block
+        # number or reproduce an unidentified crest.
+        textmesh('教\n学\n楼',gable+s*.177,cy-1.082,13.698,1.296,7.041,'414343',
+                 'STZHONGS.TTF',depth=.034,angle=s*pi/2)
+    for side in (-1,1):
+        for k in range(2):
+            xx=gable-s*(1.564+.739*k)
+            yy=cy+side*5.478
+            box(xx,yy,H+.719,.586,.59,.238,'9B9C95')
+            rod((xx,yy,H+.764),(xx,yy,H+2.718),.154,'DDDBD0',10)
+            rod((xx,yy,H+2.685),(xx,yy,H+2.81),.2,'767D7D',10)
     skip_pane();skip_pane()
     if cy in (54,15,-20):courtyard_windows(cx,cy,span,s,outbound)
     group('教学楼 ｜ 外廊深窗及钢栏杆'+tag)
@@ -129,16 +152,29 @@ def classroom(cx,cy,s,levels=5,span=72):
             else:box(tx+u+q,fy-.05-d*.5,z,w,d,h,m)
         ht=top-6.45
         bar(0,1.08+ht*.5,1.47,.105,ht,iron)
-        bar(0,1.08+ht*.5,1.23,.128,ht-.18,'263941')
+        bar(0,1.08+ht*.5,1.23,.128,ht-.18,'glass2' if is_side else '263941')
         bar(0,1.08+ht*.5,.053,.154,ht-.1,frame)
         for j in range(1,levels):
             bar(0,3.92*j,1.4,.16,.21,iron)
-        if not is_side:
+        if not is_side or span>=72:
             bar(0,top-3.29,1.55,.089,1.55,frame)
             bar(0,top-3.29,1.35,.135,1.35,'glass2')
             bar(0,top-3.28,.06,.16,1.4,al)
             bar(0,top-3.08,1.42,.16,.062,al)
-    slit(-2.58);slit(2.58);slit(-1.39,True)
+    slit(-2.58);slit(2.58)
+    if span==72:
+        # The two towers framing a courtyard have matching pairs of lights
+        # on the plaza side. On the south block they face the rear stair.
+        if cy in (54,15):
+            y=cy+2.562
+            box(tx,y,top*.5,9.184,6.871,top,tile)
+            box(tx,y,top+.182,9.486,7.162,.358,'DFDEDA')
+            box(tx,y,top+.412,9.512,7.18,.098,'727775')
+            box(tx,y,top+.514,9.125,6.87,.142,'roof_slab')
+            for u in (-1.644,1.644):slit(y-ty+u,True)
+        else:
+            slit(-1.921,True);slit(1.921,True)
+    else:slit(-1.39,True)
     # 西侧的南排方塔可从广场和校门看见，其他方塔未辨认出相同的题字。
     if (cx,cy)==(-102,54):
         textmesh('\n'.join('把外高办成一所受人尊敬的品牌学校'),tx,fy-.078,11.58,.954,17.2,'A9262C','STZHONGS.TTF',.026)

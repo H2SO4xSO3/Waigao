@@ -136,7 +136,24 @@ def garden_paving(plan):
     else:
         box(*xy(.213,0),.087,.426,2.159,.174,'C6C4BC')
     if style!=2:
-        box(*xy(D-.204,axis(D)),.088,.41,1.992,.176 if style==0 else .175,'C9C8BD')
+        # Two open bays serve the rear wing. A single fan of contrasting
+        # stones joins both of them to the narrower lane around the trees.
+        half=3.387
+        for i in range(2):
+            h=.222-i*.078
+            u=D-.176-i*.352
+            box(*xy(u,0),h/2,.352,2*half,h,'B9B9B0')
+            box(*xy(u-.136,0),h+.003,.037,2*half,.006,'7A7974')
+        def outer_fan(i,r):
+            a=pi*(i/64-.5)
+            return xy(D-.704-r*cos(a),r*sin(a))
+        for i in range(64):
+            light='pebbles' if (i//8)%2 else 'pale_aggregate'
+            for p,q,m in ((.001,.681,'pale_aggregate'),(.681,.736,'888680'),
+                          (.736,half-.16,light),(half-.16,half-.107,'777671'),(half-.107,half,'C8C8BE')):
+                level_poly([outer_fan(i,p),outer_fan(i,q),outer_fan(i+1,q),outer_fan(i+1,p)],.077,m)
+            if i%8==0 and i:
+                border_line(outer_fan(i,.74),outer_fan(i,half-.16),.035,.005,.079,'8A8880')
     group('院落 ｜ '+label+' · 圆形休息区和相对长椅')
     cen=xy(C,axis(C))
     rod((*cen,.023),(*cen,.076),R,'979A93',92)
@@ -267,7 +284,13 @@ def courtyard_plants():
                     u=start+j*(end-start)/max(1,count-1)+rng.uniform(-.238,.238)
                     offset=1.571+rng.uniform(.136,.669)
                     r=rng.uniform(.66,1.024)
-                    topiary(u,axis(u)+k*offset,r)
+                    if style!=2 and D-5.65<u<D-3. and k<0:
+                        # Leave the broad end of the radial pattern clear.
+                        u-=.89
+                    if style!=2 and u>D-2.3:
+                        topiary(u,k*(4.218+.128*cos(3*u)),r)
+                    else:
+                        topiary(u,axis(u)+k*offset,r)
             if not style:
                 for j in (0,1):topiary(1.268+j*1.66,axis(0)+k*(3.415-.419*j),.881-.138*j)
             for j in (-1,1):

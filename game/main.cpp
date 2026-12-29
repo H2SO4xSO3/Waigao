@@ -59,6 +59,7 @@ void render(float dt,bool snap){
 #include "ui_verify.h"
 #include "daylight_verify.h"
 #include "cloud_verify.h"
+#include "district_verify.h"
 #include "street_verify.h"
 #include "family_verify.h"
 #include "online_verify.h"
@@ -98,6 +99,8 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR cmd,int){
   if(test(L"--night"))campusTime.set(1260);
   if(test(L"--day-movie"))daylightMovie();
   else if(test(L"--cloud-movie"))cloudMovie();
+  else if(test(L"--district-movie"))districtMovie();
+  else if(test(L"--district"))districtCheck();
   else if(test(L"--clouds"))cloudViews();
   else if(test(L"--cloud-check"))cloudCheck();
   else if(test(L"--sky-bench"))cloudBenchmark();

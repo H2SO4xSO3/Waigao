@@ -115,7 +115,7 @@ const Spot spots[]={
  {L"立德楼 · 西坡",{-2.75f,67.39f,1.127f},-76.f*Pi/180,.109f},
  {L"内院 · 卵石路",{-96.f,75.38f,.079f},Pi*.5f,-.077f},
  {L"内院 · 四层俯瞰",{-115.695f,76.5f,12.06f},91.61f*Pi/180,.292f},
- {L"西楼 · 回望广场",{-70.395f,76.71f,8.14f},120.93f*Pi/180,.117f}
+ {L"西楼 · 回望广场",{-70.68f,76.55f,8.14f},120.93f*Pi/180,.117f}
 };
 const int nSpots=int(sizeof(spots)/sizeof(*spots));
 enum class Quality{Fast,Standard,High};

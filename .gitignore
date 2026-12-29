@@ -50,6 +50,23 @@ __pycache__/
 !/outputs/外高/体积云/楼前晚霞.png
 !/outputs/外高/体积云/月下操场.png
 
+!/outputs/外高/校园实景/
+/outputs/外高/校园实景/*
+!/outputs/外高/校园实景/01 西看台.png
+!/outputs/外高/校园实景/02 立德楼与体育馆.png
+!/outputs/外高/校园实景/03 宿舍与看台后路.png
+!/outputs/外高/校园实景/04 球场东侧雨棚和公厕.png
+!/outputs/外高/校园实景/05 教学楼门廊.png
+!/outputs/外高/校园实景/06 五层连廊.png
+!/outputs/外高/校园实景/07 三层后楼.png
+!/outputs/外高/校园实景/08 乒乓球场.png
+!/outputs/外高/校园实景/09 体育馆北路.png
+!/outputs/外高/校园实景/10 看台全景.png
+!/outputs/外高/校园实景/11 立德楼后门.png
+!/outputs/外高/校园实景/12 体育馆东门.png
+!/outputs/外高/校园实景/13 体育馆西门.png
+!/outputs/外高/校园实景/九处实景.png
+
 # Machine-local room data must never be committed.
 room-v1.txt
 server.lock

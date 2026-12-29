@@ -11,16 +11,14 @@ def bed(x0,x1,y0,y1,count,kind,size,hedge=True):
 group('教学楼 ｜ 沿楼体花池与院内林带')
 # West, east and southwest wings. Leave the approach to each tower and the classroom crosswalks open.
 for x0,x1,y0,y1 in [(-57.63,-53.43,7.33,26.36),(53.921,59.32,8.66,22.77),
-                   (53.92,59.32,27.43,47.44),(53.92,59.32,54.93,72.25),
-                   (53.92,59.32,77.1,88.22),(53.92,59.32,98.37,111.62)]:
+                   (53.92,59.32,27.43,33.44),(53.92,59.32,40.31,47.44),(53.92,59.32,54.93,72.25),
+                   (53.92,59.32,77.1,88.22),(53.92,59.32,98.37,106.42)]:
     bed(x0,x1,y0,y1,round((y1-y0)/5),1,1.08)
+box(59.873,36.889,.017,13.624,6.336,.034,'side_pavers')
 # Two continuous teaching gardens and their two smaller southern neighbours.
 exec(compile((src/'courtyard.py').read_text(encoding='utf-8-sig'),'courtyard','exec'),globals())
 for layout in gardens:garden_paving(layout)
-group('教学楼 ｜ 西端小花池')
-for a,b,y0,y1 in [(-134.37,-122.54,64.73,72.29),(-134.37,-122.54,77.2,84.04),
-                  (123.26,133.75,25.32,33.31),(123.26,133.75,38.95,46.33)]:
-    bed(a,b,y0,y1,round((b-a)/5.55),3,.819)
+group('教学楼 ｜ 南院及西侧花池')
 bed(-71.57,-63.25,32.03,43.1,1,1,.854,False)
 bed(-131.5,-87.1,106.1,110.9,8,1,.929)
 # Behind the main building, bends and entrance are tied to the south face.
@@ -29,17 +27,15 @@ sports_forecourt()
 exec(compile((src/'square_west.py').read_text(encoding='utf-8-sig'),'square_west','exec'),globals())
 square_west()
 group('体育馆 ｜ 侧门行道树池')
-# Gym doors on each side are at y=161 and 173. Keep a clear passage around both.
+# Both side portals share the y=167 axis. Keep their full width clear.
 for x in (-39.34,29.34):
     for lo,hi in [(133.2,157.5),(176.5,199.32)]:bed(x-2.42,x+2.42,lo,hi,5,8,1.092)
 # Trees along the table area stop outside the ends of the rows. Clear the whole court.
 group('球场 ｜ 场外树池和通道')
-bed(74.27,116.26,76.168,80.37,7,1,.728)
-bed(74.78,115.89,105.01,108.99,7,3,.862)
-bed(121.8,126.21,78.33,107.92,5,1,.764)
-bed(129.9,139.667,74.46,109.9,5,0,.948)
-for a,b in [(52.5,62.4),(68.91,109.48),(116.52,141.51)]:
-    bed(a,b,111.92,115.51,round((b-a)/5.43),1,.879)
+bed(123.05,126.21,78.33,104.27,5,1,.771)
+bed(129.9,139.667,74.46,104.21,6,0,.974)
+exec(compile((src/'district.py').read_text(encoding='utf-8-sig'),'district.py','exec'),globals())
+district_paving()
 for a,b in [(118.68,131.25),(138.9,163.03),(171.41,182.7)]:bed(42.68,46.62,a,b,round((b-a)/5),3,1.)
 # Keep the north and east stands clear. The track continues north past y=356.
 bed(143.53,147.118,189.62,351.93,25,1,1.187)

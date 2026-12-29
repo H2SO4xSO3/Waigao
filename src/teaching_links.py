@@ -148,6 +148,19 @@ def build_teaching_bridge(row):
             box(px,py,z+start+.046,.102,.102,.092,'6E787E')
         for i,h in enumerate((.334,.578,.836,1.073) if not wall else (.58,.904,1.081)):
             line(x0,y0,x1,y1,.066 if h>1. else .041,.07 if h>1. else .044,z+h,metal)
+    def parapet(cx,p,q,z,sgn,mat):
+        # 1.27 m of masonry and coping on a 3.92 m floor-to-floor module.
+        u=(p+q)*.5
+        length=q-p
+        box(cx,u,z+.589,.278,length,1.178,mat)
+        box(cx,u,z+1.222,.329,length,.093,'D3D2C9')
+        box(cx+sgn*.143,u,z+.184,.032,length,.086,'797C79')
+        for h in (1.391,1.585):
+            box(cx,u,z+h,.054,length,.052,'98A2A2')
+        n=max(1,round(length/1.272))
+        for k in range(n+1):
+            box(cx,p+length*k/n,z+1.416,.049,.052,.322,'828A8C')
+
     def ground_approach(xx,yy,extent,direction):
         # A flush threshold meets the narrow walk cut through the raised planting bed.
         d=direction
@@ -192,11 +205,42 @@ def build_teaching_bridge(row):
                     box(cx,(u+v)/2,z-.469,.276,v-u,1.009,'bond' if dx==side else '5A6172')
                     box(cx,(u+v)/2,z+.052,.306,v-u,.092,border)
                     box(cx,(u+v)/2,z-.972,.283,v-u,.048,'36404D')
-                    rail(cx,u+.088,cx,v-.088,z,False,dx!=side)
+                    if dx==side and platform:
+                        parapet(cx,u+.089,v-.089,z,dx,'courtyard_brick')
+                    else:
+                        rail(cx,u+.088,cx,v-.088,z,False,dx!=side)
+    if platform:
+        # Four notice cases on the street side. The centre stays open all
+        # the way from the forecourt stairs to the shaded inner garden.
+        cx=x+side*(r-.117)
+        for sign in (-1,1):
+            u,v=(a,lo) if sign<0 else (hi,b)
+            box(cx,(u+v)/2,1.675,.249,v-u,2.82,'courtyard_brick')
+            for i in range(2):
+                y=u+(i+.5)*(v-u)*.5
+                wcase=(v-u)*.5-.827
+                box(cx+side*.151,y,1.842,.164,wcase,1.957,'777F7F')
+                box(cx+side*.247,y,1.838,.072,wcase-.149,1.779,'313C42')
+                cool=sign==side and (i if side>0 else 1-i)==1
+                for k in range(4):
+                    pitch=(wcase-.351)*.25
+                    sy=y+(k-1.5)*pitch
+                    ink=('357483','479490','A8934B','A76E27')[k] if cool else ('963230','B44133','9C3028','AE423C')[k]
+                    box(cx+side*.29,sy,1.825,.042,pitch-.031,1.58,ink)
+                    box(cx+side*.318,sy,2.385,.023,pitch*.751,.057,'E2C594')
+                    for m in range(5):
+                        box(cx+side*.316,sy,2.116-.086*m,.021,pitch*(.568 if m==4 else .74),.013,'D4BCAE')
+                    box(cx+side*.316,sy,1.361,.021,pitch*.702,.297,'CDC1A6' if cool else 'C5674C')
+                box(cx+side*.167,y,.825,.473,wcase+.064,.086,'BCBFB6')
+                box(cx+side*.157,y,2.863,.479,wcase+.146,.11,'AEB7B9')
+
     # Stanchions support the sides and framing, leaving the full central walk clear.
     if high:
-        bays=6
+        bays=8
         grid=[a+.279+(L-.558)*i/bays for i in range(bays+1)]
+        # Widen the two passage bays equally to meet the offset garden path.
+        grid[3]-=.192
+        grid[5]+=.192
     elif platform:
         grid=[a+.377,(a+lo)/2,lo+.124,hi-.124,(hi+b)/2,b-.277]
     else:
@@ -213,7 +257,7 @@ def build_teaching_bridge(row):
     if high:
         group(tag+' · 五层平顶通廊')
         box(x,mid,19.655,w+.08,L,.319,tile)
-        box(x,mid,19.831,w-.07,L,.064,'AAAFAD')
+        box(x,mid,19.831,w-.07,L,.064,'roof_slab')
         for dx in (-1,1):
             cx=x+dx*(r-.164)
             box(cx,mid,19.63,.363,L,.842,tile)
@@ -224,19 +268,33 @@ def build_teaching_bridge(row):
                 p,q=grid[i]+.238,grid[i+1]-.238
                 ln=q-p
                 for j,z in enumerate(levels()[1:],1):
+                    if j<3:
+                        if dx==side:
+                            parapet(cx,p,q,z,dx,'82878A')
+                            box(cx+dx*.148,(p+q)*.5,z+.937,.046,q-p,.049,'A6ABA7')
+                        continue
                     rail(cx,p,cx,q,z,True)
                     box(cx+dx*.051,(p+q)/2,z+.196,.294,ln,.32,'7E8085')
-                    # Keep a clear inner gallery viewpoint between two of the panels.
-                    if j<3 or (dx==side and i==3 and j in (3,4)):continue
+                    # Hang one panel above the eye line of the fourth-floor
+                    # west balcony. Its frame still follows the eight-bay grid.
+                    lookout=dx==side and i==4 and j==3 and row['south'][0]==-102
                     # Upper bays have a dark perimeter and a suspended pale panel.
                     for y in (p+.066,q-.066):
                         box(cx,y,z+1.758,.166,.115,2.977,'303B42')
                     for h in (1.181,2.935,3.116):
                         box(cx,(p+q)/2,z+h,.142,ln,.081,'343B43')
-                    for side0 in (-1,1):
-                        box(cx,(p+q)/2+side0*ln*.241,z+2.269,.073,.045,1.641,'596169')
-                    box(cx+dx*.009,(p+q)/2,z+2.012,.128,ln*.733,1.418,'40454C')
-                    box(cx+dx*.028,(p+q)/2,z+2.012,.126,ln*.702,1.309,'F2F1E8')
+                    panel=z+(2.58 if lookout else 2.012)
+                    hh=.75 if lookout else 1.309
+                    if not lookout:
+                        for side0 in (-1,1):
+                            box(cx,(p+q)/2+side0*ln*.241,z+2.269,.073,.045,1.641,'596169')
+                    box(cx+dx*.009,(p+q)/2,panel,.128,ln*.733,hh+.109,'40454C')
+                    box(cx+dx*.028,(p+q)/2,panel,.126,ln*.702,hh,'E5E4D8')
+                    # Pale inset panels sit inside the charcoal metal frame.
+                    for t in (-1,1):
+                        box(cx+dx*.099,(p+q)/2,panel+t*hh*.292,.021,ln*.571,.028,'ACB6AB')
+                        box(cx+dx*.103,(p+q)/2+t*.462,panel,.022,.372,.256,'B9C8BF')
+                    box(cx+dx*.106,(p+q)/2,panel,.028,.363,.353,'A9B99F' if (i+j)%3 else 'B3C3CA')
         for g in range(1,5):
             box(x,a+L*g/5,19.876,w-.48,.031,.025,'868A8B')
     if platform:
@@ -261,7 +319,7 @@ def build_teaching_bridge(row):
                     box(x+dx*(pf-.225),mid,z+.064,.464,le*2,.129,'E1E1DB')
                 for i in range(1,4):
                     box(x+dx*(r+i*(pf-r)/4),mid,z+.0012,.013,le*2-.48,.0024,'A5ABA9')
-            ground_approach(x+dx*pf,mid+1.079,4.816,dx)
+            ground_approach(x+dx*pf,mid+.53,5.794,dx)
             for yy in (lo+.346,hi-.346):
                 xx=x+dx*(pf-.376)
                 box(xx,yy,4.06,.711,.692,8.12,'courtyard_brick')
@@ -276,6 +334,39 @@ def build_teaching_bridge(row):
         # Perforations on the forward pier pass all the way through the tilework.
         for dx in (-1,1):
             wallx=x+dx*(pf-.321)
+            if dx==side:
+                # Facing the square, the centre is a symmetrical portal. The
+                # pierced brick screen is on the garden side of the crossing.
+                for sy in (-1,1):
+                    yp=mid+sy*(le-.478)
+                    box(wallx,yp,4.638,.752,.941,9.27,'courtyard_brick')
+                    box(wallx,yp,.335,.811,1.017,.669,'464A50')
+                    box(wallx+dx*.376,yp,8.838,.097,.961,1.426,'919693')
+                    box(wallx,yp,9.563,.831,1.12,.104,'C6C9C6')
+                    box(x+dx*(r-.18),yp,8.884,.454,.59,1.553,tile)
+                box(wallx,mid,7.472,.785,le*2-.961,1.274,'courtyard_brick')
+                box(wallx+dx*.463,mid,7.532,.18,le*2-.368,1.062,'DDDCD1')
+                for z in (6.986,8.116):
+                    box(wallx+dx*.49,mid,z,.391,le*2+.109,.095,'ABADA6')
+                textmesh('教 学 楼',wallx+dx*.588,mid,7.511,3.364,.612,'444543',
+                         'STZHONGS.TTF',depth=.021,angle=dx*pi/2)
+                for j in (1,2):
+                    z=class_deck(j)
+                    box(wallx,mid,z+.469,.362,2*le-1.844,.751,'777D7D')
+                    box(wallx,mid,z+.857,.426,2*le-1.84,.094,'C9C9C2')
+                    for k in range(-3,4):
+                        box(wallx,mid+k*1.124,z+1.071,.055,.044,.412,'848F8F')
+                    for h in (1.051,1.289):
+                        box(wallx,mid,z+h,.067,2*le-1.84,.058,'BCBFBA')
+                for yy in (lo+.067,hi-.067):
+                    box(x+dx*(pf+r)/2,yy,10.438,pf-r,.118,.175,'BBC6C7')
+                for u in (-1,1):
+                    box(x+dx*4.511,mid+2.11*u,3.767,.901,.167,.057,'lamp_warm')
+                    luminaire('教学楼 · 门厅照明',x+dx*4.511,mid+2.11*u,3.667,8.88,1.283,aim=-1)
+                for yp in ((a+lo)/2,(b+hi)/2):
+                    box(x+dx*(r+.13),yp,3.079,.529,2.511,.068,'lamp_warm')
+                    luminaire('教学楼 · 橱窗照明',x+dx*(r+.45),yp,2.921,4.79,.768,aim=-1)
+                continue
             start,end=lo+.037,lo+2.896
             edge_y=(start+end)/2
             dep=.628
@@ -306,7 +397,7 @@ def build_teaching_bridge(row):
             yy0,yy1=end+.025,hi-.67
             box(wallx,(yy0+yy1)/2,7.546,.643,yy1-yy0,1.347,'courtyard_brick')
             box(wallx+dx*.344,(yy0+yy1)/2,7.594,.142,yy1-yy0+.048,1.319,'E9E7DA')
-            if side<0 and dx!=side:
+            if side<0:
                 box(wallx+dx*.435,(yy0+yy1)/2,7.594,.11,yy1-yy0-.579,1.177,'33353B')
             rail(wallx,yy0,wallx,yy1,class_deck(2))
             rail(wallx,yy0,wallx,yy1,class_deck(1))
@@ -334,7 +425,9 @@ def build_teaching_bridge(row):
         for yy in (lo+.309,hi-.309):
             for z in levels()[1:]:
                 box(x,yy,z-.648,2*pf-.89,.54,.477,border)
-    if not high:
+    if high:
+        teaching_annex(row,grid)
+    else:
         make_teaching_roof(x,a,b,r,mid,platform,pf,le,tag)
     flush()
     if row.get('through'):

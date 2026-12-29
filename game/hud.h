@@ -79,6 +79,18 @@ const wchar_t* location(){
  // At a destination, prefer the precise named level over the surrounding block.
  if((p-spots[player.last].spawn).xy().len()<2.f&&fabsf(p.z-spots[player.last].spawn.z)<1.55f)return spots[player.last].title;
  if(p.y<-34|| (p.y<2&&fabsf(p.x)<60)||(p.y<11&&fabsf(p.x)<46&&fabsf(p.x)>17))return L"商贸路 · 校门";
+ if(p.x>35.5f&&p.x<46.55f&&p.y>234.9f&&p.y<285.9f)
+  return fabsf(p.y-260.4f)<7.95f?L"田径场 · 主席台":L"田径场 · 西看台";
+ if(p.x>26&&p.x<=35.5f&&p.y>=209&&p.y<286)return L"东院 · 看台后路";
+ if(p.x>-46&&p.x<35&&p.y>=199&&p.y<209)return L"体育馆 · 北侧校道";
+ if(fabsf(p.y-167)<9&&p.x>23&&p.x<38)return L"体育馆 · 东门";
+ if(fabsf(p.y-167)<9&&p.x< -33&&p.x> -45)return L"体育馆 · 西门";
+ if(p.x>142.4f&&p.y>=119&&p.y<184)return p.y<158?L"篮球场 · 雨棚":L"篮球场 · 公厕";
+ if(p.x>69&&p.y>106.9f&&p.y<112.9f)return L"球场林荫道";
+ if(p.x< -119.5f&&p.x> -138&&p.y>61&&p.y<87.7f)return L"西教学楼 · 后楼";
+ if(p.x>118.6f&&p.x<137&&p.y>22&&p.y<49.8f)return L"东教学楼 · 后楼";
+ if(p.x< -104&&p.x> -127&&p.y> -13&&p.y<13.7f)return L"西南教学楼 · 后楼";
+ if(p.y>99.8f&&p.y<117.9f&&fabsf(p.x)<7.5f)return L"立德楼 · 后门";
  if(p.x< -81.9f&&p.x> -120.5f&&p.y>61&&p.y<87.7f)return p.z>10?L"西教学楼 · 四层":L"西教学楼 · 内院";
  if(p.x< -69.f&&p.x> -74.2f&&p.y>70.f&&p.y<78.9f&&p.z>7)return L"西教学楼 · 三层";
  if(p.x>81&&p.x<119.5f&&p.y>22&&p.y<49.8f)return L"东教学楼 · 内院";

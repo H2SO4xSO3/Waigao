@@ -3,7 +3,9 @@ def square_west():
     group('卓越广场 ｜ 西路圆角树池和教学楼前铺地')
     # West curb returns follow the intersection. The trunks are spaced on the far side.
     gym_plot(-62.34,-53.24,lambda x:36.61,lambda x:59.76,3.153)
-    gym_plot(-61.28,-53.30,lambda x:66.21,lambda x:87.362,2.43)
+    gym_plot(-61.28,-53.30,lambda x:66.21,lambda x:72.222,1.219)
+    gym_plot(-61.28,-53.30,lambda x:78.38,lambda x:87.362,2.21)
+    box(-60.849,75.301,.017,15.469,6.076,.034,'side_pavers')
     # Keep the north and south approaches flush. Fine paver seams across the school-side walk only.
     box(-62.98,63.001,.007,11.153,6.248,.014,'side_pavers')
     for k in (-1,1):box(-62.95,62.989+3.129*k,.016,11.31,.065,.017,'A29988')
@@ -45,8 +47,8 @@ def square_plants():
     state=rng.getstate()
     rng.seed(412778)
     for x,y,size,k in ((-56.41,40.62,.675,0),(-57.96,47.163,.481,3),(-55.1,54.94,.377,1),
-                       (-58.95,57.632,.394,3),(-55.98,68.964,.519,0),(-59.73,72.39,.516,3),
-                       (-57.35,77.39,.65,1),(-58.17,84.017,.635,3)):
+                       (-58.95,57.632,.394,3),(-55.98,68.964,.879,8),(-59.73,70.49,.857,3),
+                       (-57.35,80.39,.946,1),(-58.17,84.017,.918,8)):
         # Compact pale mineral rings around individual trees, keeping the grass exposed.
         group('西侧教学楼 ｜ 树穴')
         rod((x,y,.105),(x,y,.12),.741,'B2A991',30)

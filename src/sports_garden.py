@@ -114,8 +114,12 @@ def sports_forecourt():
         def corner(x,v):return (x,gym_edge(x)+v)
         level_poly([corner(x0,-.52),corner(x1,-.52),corner(x1,7.65),corner(x0,7.65)],.014,'gym_paving')
     # Foreground belt and the smaller beds at each side of the stepped entry.
-    for a,b in ((-39.1,-10.316),(-4.92,35.74)):
+    for a,b in ((-39.1,-10.316),(4.062,35.74)):
         gym_plot(a,b,lambda x:103.632,gym_edge,3.066)
+    # A clear apron at the back door merges into the existing curved road.
+    level_poly([(-10.54,103.286),(4.101,103.286),(4.101,119.17),(-10.54,119.17)],.012,'side_lane')
+    for y in (105.02,108.274,111.53,114.782):
+        box(-3.17,y,.012,14.062,.023,.005,'97958F')
     for a,b in ((-32.57,-13.61),(1.826,22.99)):
         gym_plot(a,b,gym_upper,lambda x:132.856,1.836)
     sport_light(-12.98,127.255,-1);sport_light(16.54,126.384,1)
@@ -160,6 +164,7 @@ def sports_forecourt():
     for i in range(3786):
         x=R.uniform(1.27,26.31) if i%5 else R.uniform(-33.06,-15.82)
         k=R.uniform(-1.97,2.52) if i%5 else R.uniform(.155,6.67)
+        if x<4.12 and k<0:continue
         if abs(k)<.126 or x<5.11 and x>0 and k<0:continue
         y=gym_edge(x)+k;z=.108 if k<0 else .018
         a=R.uniform(0,2*pi);d=R.uniform(.022,.063)
@@ -189,11 +194,15 @@ def plant_sports():
             sprig(*end,.695,.658,.898,gold,6,0 if k<15 else 1,24)
         sprig(*tip,1.189,1.054,1.012,gold,7,-1,11)
     crown=flush();ginkgo=crown.data;bpy.data.objects.remove(crown,do_unlink=True)
-    for x in (-34.44,-28.45,-22.51,-16.65,-12.636,-2.68,1.43,5.21,10.91,16.55,22.86,28.19,32.739):
+    for x in (-34.44,-28.45,-22.51,-16.65,-12.636,-2.68,1.43,5.92,10.91,16.55,22.86,28.19,32.739):
+        if x in (-2.68,1.43):
+            # Preserve the rotations and scales of trees beside the film camera.
+            rng.random();rng.random()
+            continue
         y=gym_edge(x)-(2.616 if x in (-12.636,-2.68,5.02,-16.65) else 1.557)
         o=add('银杏行道树',ginkgo);o.location=(x,y,.097);o.rotation_euler.z=rng.uniform(0,2*pi)
         v=rng.uniform(.923,1.116);o.scale=(v,v,v)
-    for lo,hi in [(-36.,-12.634),(-2.27,32.73)]:
+    for lo,hi in [(-36.,-12.634),(5.81,32.73)]:
         for j in range(6):
             x=lo+(hi-lo)*j/5
             tree(x,105.781+.631*(j%2),rng.uniform(.74,1.021),j%2,.113)

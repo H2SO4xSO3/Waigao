@@ -122,5 +122,33 @@ for tag,x,start,end in [('西院',-88,201.7,250.),('东院',-8,225.4,270.9)]:
 print('RESIDENCE',count,'perforated gable apertures, 4 through porches, all upper walkways')
 assert len([k for k in names if '错位楼体' in k])==2
 assert len([k for k in names if '西侧低楼' in k])==3
-assert len([k for k in names if '西看台' in k])==2
+stands=[o for o in s.objects if '西看台' in o.name]
+assert len([o for o in stands if o.type=='MESH'])==2
+assert len([o for o in stands if o.type=='LIGHT'])==3
+for side in (-1,1):
+ for k in range(7):
+  for u in (10.56,15.78,21.):
+   z,ob=hit(42.126-(k+.5)*.756,260.4+side*u,5.7)
+   assert '对称分色台阶' in ob and abs(z-(1.584+.334*(k+1)))<.001,(z,ob)
+for x,y,dx in [(-128.,74.3725,1),(127.,35.8725,-1),(-114.,.3725,1)]:
+ z,ob=hit(x,y,16.)
+ assert ob and '条纹草坪' in ob and abs(z-12.1195)<.001,(z,ob)
+ for side in (-1,1):
+  z,ob=hit(x,y+1.69*side,2.,dx,0,0,14.)
+  assert ob is None,(x,y,z,ob)
+# Widened rear steps must meet both bays of the gallery.
+for x,y,dx in [(-115.092115, 74.3725, 1), (114.092115, 35.8725, -1), (-100.74125, 0.3725, 1)]:
+ for side in (-1,1):
+  for u,target in ((.166,.222),(.528,.144),(1.359,.077)):
+   z,ob=hit(x+dx*u,y+1.91*side,1.1)
+   assert ob and abs(z-target)<.006,(x,y,u,z,ob)
+# Test between the posts of the arched canopy, on both sides of the portal.
+for x,y,dx in [(-72.5,t,-1) for t in (62.,64.,66.75,68.2,79.8,81.25,82.96,84.)]+[
+               (71.5,t,1) for t in (23.5,25.5,28.25,29.7,41.3,42.75,44.46,45.5)]:
+ for floor in (4.22,8.14):
+  z,ob=hit(x,y,floor+.868,dx,0,0,1.93)
+  assert ob and '齐平楼板与梁架' in ob,(x,y,z,ob)
+  z,ob=hit(x,y,floor+1.79,dx,0,0,1.93)
+  assert ob is None,(x,y,z,ob)
+print('DISTRICT VERIFIED: tier landings, rostrum lights, top decks, pass-throughs and parapets')
 print('NORTH & GATE VERIFIED')

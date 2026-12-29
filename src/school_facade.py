@@ -5,6 +5,8 @@ def courtyard_windows(cx,cy,span,s,connections):
     # The courtyard wall has pairs of tall panes with a blue-grey bottom light.
     # Skip the actual bridge portals and keep the old pane RNG sequence elsewhere.
     def free(x,j,pad):
+        # On the first three floors the outer wing abuts the new annexe.
+        if j<3 and any(r['levels']==5 and s*(x-r['x'])>0 for r in connections):return False
         return all(j>=r['levels'] or abs(r['x']-x)>r['width']*.5+pad for r in connections)
     def at(x,y,z,w,d,h,m):box(x,front+y,z,w,d,h,m)
     frame='394348';still='758285'

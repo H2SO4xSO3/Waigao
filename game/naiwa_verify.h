@@ -96,10 +96,14 @@ void checkFrog(){
  glReadPixels(0,0,width,height,GL_RGBA,GL_UNSIGNED_BYTE,a.data());
  view.alpha=0;scene.draw(width,height,view);
  glReadPixels(0,0,width,height,GL_RGBA,GL_UNSIGNED_BYTE,b.data());
+ // Keep the daylight RGB test. At night compare chroma relative to
+ // brightness, with a floor so black and near-neutral pixels cannot pass.
+ const int whiteFloor=128+int(127.f*Daylight{}.daylight+.5f);
  int lo=height,hi=0,num=0,yellow=0,x0=width,x1=0;
  for(int i=0;i<int(a.size());i++)if(a[i]!=b[i]){
   lo=min(lo,i/width);hi=max(hi,i/width);x0=min(x0,i%width);x1=max(x1,i%width);num++;
-  u32 c=a[i];yellow+=int((c&255)>((c>>16)&255)+56);
+  int r=a[i]&255,blue=(a[i]>>16)&255;
+  yellow+=int((r-blue)*255>56*max(r,whiteFloor));
  }
  logline("Frog screen box %dx%d of %dx%d, area %d, yellow %d",x1-x0,hi-lo,width,height,num,yellow);
  check(num>.052f*width*height&&hi-lo>height*.56f&&hi-lo<height*.88f&&lo>8&&hi<height-8&&yellow>num*.51f,
@@ -111,7 +115,8 @@ void checkFrog(){
  int visible=0,centre=0,top=0;
  for(int i=0;i<int(a.size());i++)if(a[i]!=b[i]){
   u32 c=a[i];int r=c&255,g=(c>>8)&255,blue=(c>>16)&255;
-  if(r>blue+52&&g>blue+24){
+  int scale=max(r,whiteFloor);
+  if((r-blue)*255>52*scale&&(g-blue)*255>24*scale){
    visible++;centre+=int(i/width<height/3&&abs(i%width-width/2)<width/12);
    top+=int(i/width>height*3/4);
   }
