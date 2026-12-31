@@ -228,7 +228,7 @@ def north_shells():
             X=x+side*30.297
             def B(u,v,z,w,d,h,k):
                 box(X+side*u,middle+v,z,w,d,h,k)
-            B(0,0,.065,4.29,run,.129,'C2BBB1')
+            B(0,0,.065,4.29,run,.129,'portico_stone')
             B(0,0,3.598,4.416,run+.084,.283,'AAB2B5')
             B(0,0,6.965,4.927,run+.083,.354,white)
             B(0,0,7.171,4.653,run-.015,.083,'AEB5B2')
@@ -280,6 +280,8 @@ def north_shells():
                 B(4.037,sign*3.404,2.211,.019,.274,2.387,'BF4535')
                 for end in (-1,1):B(4.054,sign*3.404,2.211+end*1.197,.026,.344,.052,'D7AE66')
                 B(3.817,sign*1.721,3.926,.273,.294,.051,'lamp_warm')
+                luminaire('宿舍门廊 · 檐下筒灯',X+side*3.817,middle+sign*1.721,3.867,
+                          8.43,1.412,(1.,.892,.716),-1)
             flush()
 
 
@@ -435,9 +437,14 @@ def north_shells():
                 B(.441,v+(.327 if j%2 else -.327),1.411,.061,.038,.686,thin)
         B(.428,centre,2.619,.092,width-.729,.073,slate)
         B(.424,centre,1.075,.061,width-1.178,.048,'DECFAB')
-        for k in range(3 if canteen else 2):
-            B(depth*.5+.09,centre,.091+.127*k,depth+.12-.427*k,
-              outer-.337-.117*k,.131,'9D9B92')
+        # The first step rises from the terrace, not the road below it.
+        for k in range(2 if canteen else 1):
+            top=.283+.127*k
+            step=depth-.307-.427*k
+            B(depth*.5+.09,centre,top-.071,step,outer-.462-.117*k,.142,'888783')
+            B(depth*.5+.099,centre,top-.018,step+.018,outer-.445-.117*k,.036,'landing')
+            for dt in (.059,.091):
+                B((depth+step)*.5+.089-dt,centre,top+.002,.015,outer-.564-.117*k,.004,'595D5C')
         cap=4.38 if canteen else 4.259
         cladding='585F63'
         for a in (-1,1):
@@ -635,8 +642,10 @@ def yard_paving():
             rounded(x,(a+b)/2,width,b-a,.987,.044,'B9B7AE')
             rounded(x,(a+b)/2,width-.458,b-a-.458,.891,.066,'grass')
         for side in (-1,1):
-            box(x+side*(width/2+1.081),(lo+hi)/2,.026,1.516,hi-lo,.031,'walk')
-            box(x+side*(width/2+.064),(lo+hi)/2,.056,.129,hi-lo,.091,'BFBDB3')
+            top=.055 if x==-48.45 else .0415
+            box(x+side*(width/2+1.081),(lo+hi)/2,top*.5,1.516,hi-lo,top,'walk')
+            for a,b in zip(bounds[::2],bounds[1::2]):
+                box(x+side*(width/2+.064),(a+b)/2,.056,.129,b-a,.091,'BFBDB3')
     for x,y,w,d in [(-87.31,185.181,64.16,6.01),(-88.1,267.633,62.361,5.769),
                      (-7.613,291.027,61.283,5.04),
                      (-116.09,167.893,4.3,19.386),(-119.18,285.51,8.519,20.88),
@@ -651,16 +660,61 @@ def yard_paving():
             X=x+u*(width/2+2.818) if w>10 else x
             rounded(X,y,width+.246,d+.243,min(d/2-.031,1.17),.072,'CECCBF')
             rounded(X,y,width-.126,d-.112,min(d/2-.156,.95),.081,'grass')
-    for x,y0,y1 in [(-127,114,269),(-51.919,174,283),(-43.37,188,300)]:
+    for x,y0,y1 in [(-127,114,269),(-50.12,186,279),(-46.76,195,279),(-43.37,281,300)]:
         for y in range(y0,y1,18):
             if min(abs(y-225.85),abs(y-248.15))<5 or (x==-43.37 and 201<y<209):continue
             lantern(x,y)
+    # The four porticoes all have the same relationship between the dark
+    # covered floor, the brick forecourt and the slightly lower concrete.
+    # Their widths vary with the lane outside each pair of buildings.
     for name,x,start,end in north_yards:
         y=(start+end)*.5
         for s in (-1,1):
-            if x==-8. and s>0:continue  # flush joint at the stand-side forecourt
-            for i in range(12):
-                box(x+s*36.85,y+(i-5.5)*.517,.042,3.795,.264,.023,'FAF6E8')
+            group('宿舍地面 ｜ '+name+('西口' if s<0 else '东口')+' · 门廊、砖地和校道')
+            def pad(a,b,v,width,base,height,mat):
+                box(x+s*(a+b)*.5,y+v,(base+height)*.5,b-a,width,height-base,mat)
+            east=x==-8 and s>0
+            west=x==-88 and s<0
+            edge=41.648 if east else 37.073 if west else 38.396 if s<0 else 37.498
+            kerb=.155
+            road=.057 if east else .063
+            # West gate and both approaches to the median: drop the old
+            # through kerb where people actually cross into the next lane.
+            if not east:
+                pad(edge,55.04 if west else 45.03,0,10.752,.004,road,'plaza_lane')
+                for j in (-1,1):
+                    pad(edge,54.94 if west else 44.98,5.234*j,.158,road,road+.006,'A9A79E')
+            # The entry flares under the projecting porch. Keep both side
+            # aisles clear, the kerb outside the red pillars, and the paint
+            # attached to its supporting surface, including at the step down.
+            pad(28.166,34.352,0,8.508,.017,.139,'portico_stone')
+            pad(28.231,34.233,0,5.988,.135,.145,'porch_floor')
+            for side in (-1,1):
+                pad(28.204,34.392,side*3.016,.103,.139,.153,'616763')
+                pad(32.444,34.407,side*8.922,9.31,.014,.112,'portico_stone')
+            pad(34.219,34.391,0,8.468,.132,.157,'76786F')
+            pad(34.391,edge-.226,0,8.468,.016,kerb,'apartment_brick')
+            n=10
+            for i in range(n):
+                v=8.468*((i+.5)/n-.5)
+                pad(edge-.226,edge,v,8.468/n-.009,.007,kerb,
+                    ('A09D94','9A998F','A5A39B','A7A198')[i%4])
+            for j in (-1,1):
+                pad(34.391,edge-.226,j*4.101,.135,kerb,kerb+.005,'ACA79D')
+                pad(34.402,edge-.23,j*3.748,.085,kerb,kerb+.004,'796F62')
+            # Narrow, parallel assembly lanes. Only their ends run onto
+            # the grooved concrete. The light transverse line closes the box.
+            mark='E5E0CC'
+            for j in range(-3,4):
+                v=j*.941
+                pad(34.46,edge,v,.050,kerb,kerb+.0045,mark)
+                pad(edge,edge+.006,v,.05,road,kerb+.004,mark)
+                pad(edge+.006,edge+2.95,v,.05,road,road+.0045,mark)
+            pad(edge+2.95,edge+3.005,0,5.691,road,road+.0045,mark)
+            for side in (-1,1):
+                pad(34.363,34.579,side*3.373,.691,.155,.166,'6B6D67')
+                for j in range(8):
+                    pad(34.375,34.567,side*3.373+(j-3.5)*.081,.035,.163,.171,'93958E')
     flush()
 
     group('校园西侧 ｜ 细柱长篷与立柱拉杆')

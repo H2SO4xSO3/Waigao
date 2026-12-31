@@ -60,6 +60,62 @@ def district_paving():
             u=(j-5.5)*.061
             box(x+u*cos(a),y+u*sin(a),.069,.027,.315,.014,'747B7A',a)
 
+    group('立德楼 ｜ 连廊桥下的校道与步砖')
+    # Different paving either side of the main building. The strip of
+    # small warm blocks widens on the teaching side of the west crossing.
+    slab(45.95,53.09,16.32,106.91,.012,'plaza_lane')
+    for side in (-1,1):
+        inner=51.506 if side<0 else 53.09
+        for a,b in ((45.254,45.95),(inner,55.506)):
+            slab(*sorted((side*a,side*b)),87.57,102.08,.029,'avenue_brick')
+        for x in (45.91,inner+.038):
+            box(side*x,94.825,.03,.104,14.51,.008,'C6C1B6')
+        for y in (89.68,93.35,97.02):
+            box(side*(inner+45.95)/2,y,.015,inner-46.13,.022,.004,'80837F')
+        for y in (91.3,95.4):
+            box(side*54.793,y,.032,1.327,.054,.006,'D9D2BF')
+    slab(53.09,73.795,72.42,76.918,.038,'avenue_brick')
+    slab(59.548,72.019,76.918,79.344,.035,'avenue_brick')
+    slab(73.775,74.721,76.69,78.774,.039,'avenue_brick')
+    # The main avenue bends gently towards the lamp standards by the
+    # canteen. Construct the three adjoining ribbons from common stations.
+    def join(a,b,t):return a+(b-a)*t
+    edge0=(-55.506,-51.506,-45.95,-44.063)
+    edge1=(-58.051,-55.60,-49.30,-46.112)
+    def station(f,i):
+        z0=(.029,.029,.012,.018)[i]
+        z1=(.05,.041,.041,.062)[i]
+        t=f*f*(3-2*f)
+        return (join(edge0[i],edge1[i],t),join(102.08,116.34,f),join(z0,z1,f))
+    for j in range(16):
+        for i,mat in enumerate(('avenue_brick','gym_paving','avenue_brick')):
+            face([station(j/16,i),station(j/16,i+1),station((j+1)/16,i+1),station((j+1)/16,i)],mat)
+    slab(-64.094,-55.506,87.57,91.105,.092,'walk_stone')
+    slab(-55.506,-53.09,78.41,87.57,.105,'walk_stone')
+    # Freestanding announcement case to the south of the foot of the
+    # stairs. The opaque panel and the stone feet line up with the verge.
+    x=-54.527
+    cy=85.582
+    for y in (cy-1.127,cy+1.127):
+        box(x,y,.636,.294,.362,1.162,'D5D6D1')
+        box(x,y,.178,.369,.426,.159,'84857B')
+    box(x,cy,1.476,.242,3.332,1.501,'AEB5B1')
+    box(x,cy,2.262,.333,3.413,.114,'E6E6E2')
+    for s in (-1,1):
+        u=x+.134*s
+        box(u,cy,1.463,.048,3.113,1.317,'5E7273')
+        box(u+.029*s,cy,1.441,.017,3.012,1.187,'BBD2CF')
+        box(u+.044*s,cy,1.924,.019,3.012,.215,'658EA5')
+        for i in range(4):
+            y=cy-.747*(i-1.5)
+            box(u+.039*s,y,1.327,.017,.704,.879,'ECEAD9')
+            box(u+.053*s,y,1.561,.016,.626,.306,('6A9495','AD916F','778EA3','92A279')[i])
+            for j in range(4):
+                box(u+.054*s,y,1.314-j*.084,.016,.597-j*.023,.026,'939997')
+    box(-54.544,82.966,.569,.561,.579,.936,'465C55')
+    box(-54.544,82.966,1.041,.621,.629,.086,'344441')
+    box(-54.256,82.966,.889,.028,.381,.187,'282E2E')
+
     group('体育馆北 ｜ 东西向校道、转角与宿舍前林带')
     # The roadway follows the north wall and turns past the eastern dorm gate.
     slab(-45.86,33.72,201.58,208.245,.039,'gym_paving')
@@ -118,9 +174,19 @@ def district_paving():
             box(x,(a+b)/2,.059,.143,b-a,.007,'BBBDB4')
         n=round((b-a)/4.937)
         for i in range(1,n):box(axis,a+i*(b-a)/n,.058,6.627,.021,.006,'858883')
-    slab(25.342,back,243.916,252.384,.06,'side_lane')
-    for k in range(6):box((25.342+back)/2,244.568+k*1.398,.061,back-25.652,.018,.003,'9A9C91')
-    for a,b in ((210.31,232.573),(288.12,306.72),(310.661,336.38)):
+    # Track entrances connect across the entire gap between the school
+    # road and lane eight. They stop short of the running surface.
+    for y in TRACK_GATES:
+        far=TRACK_X-46.995
+        slab(right,far,y-2.082,y+2.082,.068,'track_gate_brick')
+        for s in (-1,1):
+            v=y+s*2.105
+            box((right+far)/2,v,.061,far-right,.136,.047,'B19887')
+        for x in (41.269,53.744):
+            box(x,y,.063,.129,3.971,.034,'685851')
+            for i in range(29):
+                box(x,y+(i-14)*.134,.082,.123,.04,.009,'95877D')
+    for a,b in ((210.31,228.394),(292.464,306.72),(310.661,336.38)):
         bed_edge(34.134+TRACK_DX,43.815+TRACK_DX,a,b,1.964)
         n=round((b-a)/4.)
         for i in range(n):
@@ -131,10 +197,10 @@ def district_paving():
             y=a+.967+k*1.122
             hedge(35.192+TRACK_DX,y,.582,.782,.462)
             hedge(42.018+TRACK_DX,y,.788,.89,.655,3)
-    for y in (235.109,241.65,254.796,260.81,267.611,275.38,281.807,285.47):
+    for y in (236.797,241.65,254.796,260.81,267.611,275.38,281.207,284.155):
         # One pit per trunk on the stadium side, outside the dorm portico.
         bed_edge(33.524+TRACK_DX,35.63+TRACK_DX,y-1.185,y+1.185,.398)
-        district_trees.append((34.287+TRACK_DX,y,.701+.027*cos(y),4 if 250<y<271 else 3))
+        district_trees.append((34.18+TRACK_DX,y,.626+.018*cos(y),4 if 250<y<271 else 3))
         for t in (-1,1):hedge(34.496+TRACK_DX,y+t*.657,.49,.477,.307)
     for a,b in ((216.785,241.125),(255.213,278.634)):
         bed_edge(25.958,29.666,a,b,1.127)
@@ -142,21 +208,16 @@ def district_paving():
     for y in (214.59,231.28,242.882,255.911,272.18,290.131,309.311,328.42):
         lantern(left-.507,y,0)
         drain(left+.348,y-1.827,pi/2)
-    # Short parallel muster lines on the dormitory forecourt end at the
-    # kerb. The roadway through to the river is left unmarked.
-    for j in range(-3,4):
-        box(29.681,248.15+j*.98,.065,7.722,.063,.006,'EAE7DD')
-    box(33.576,248.15,.065,.067,5.942,.006,'EAE7DD')
     # Keep the concrete carriageway continuous. The painted bays occupy
     # the paved recess on its east side, between the kerb and clipped hedge.
     group('东院 ｜ 灰色步砖 · 路边白线与灯下车位')
-    for a,b in ((210.096,232.76),(288.029,306.85),(310.765,336.349)):
+    for a,b in ((210.096,228.402),(292.441,306.85),(310.765,336.349)):
         n=round((b-a)/2.612)
         slab(right+.032,43.246,a,b,.054,'gym_paving')
         box(right+.127,(a+b)/2,.056,.094,b-a,.009,'DFE0D7')
         for j in range(n+1):
             box(right+1.258,a+j*(b-a)/n,.057,2.324,.088,.009,'E6E6D8')
-    for a,b in ((209.013,243.857),(252.456,286.47)):
+    for a,b in ((209.013,243.916),(252.384,286.47)):
         slab(29.794,left-.132,a,b,.105,'basket_pavers')
         for j in range(28):
             box(left-.137,a+(j+.5)*(b-a)/28,.085,.212,(b-a)/28-.013,.091,'AEAFA5')
@@ -254,7 +315,9 @@ def district_paving():
     bed_edge(72.024,74.477,78.828,102.347,.981)
     for k in range(5):
         y=81.097+k*4.643
-        district_trees.append((73.166,y,.795+.073*sin(k),1 if k%2 else 3))
+        # Keep the wider crowns clear of the open side of the gallery.
+        if k%2:district_trees.append((73.503,y,.678+.019*sin(k),1))
+        else:district_trees.append((73.166,y,.795+.073*sin(k),3))
         for z in (-1.3,0,1.3):hedge(73.014,y+z,.683,.771,.517,2)
         if k in (1,2,3):
             box(74.186,y+1.115,1.182,.068,.09,1.604,'4D5552')
@@ -299,47 +362,105 @@ def district_paving():
         district_trees.append((28.474,y,.71+.043*sin(y),1))
 
     group('体育馆西 ｜ 二餐和超市之间的露天通道')
-    # The east-facing doors have individual aprons. There is no roof or shared
-    # volume across the centre line of either walk.
-    slab(-64.13,-46.112,118.497,147.451,.031,'side_lane')
+    # Stone apron, poured concrete and small warm bricks form three bands.
+    # The two entrances are at different setbacks. The path crosses the
+    # stone without a roof or a raised island between the buildings.
+    kerb,brick=-55.60,-49.30
+    axis=(kerb+brick)*.5
+    slab(-64.131,-46.112,118.497,147.451,.031,'side_lane')
     slab(-68.455,-46.112,159.096,174.67,.031,'side_lane')
     slab(-122.613,-46.112,147.451,159.096,.027,'side_lane')
-    slab(-57.413,-50.587,115.862,183.746,.041,'gym_paving')
-    slab(-123.422,-46.112,150.612,155.926,.044,'gym_paving')
-    for i in range(14):box(-121.6+4.64*i,153.269,.045,.017,5.27,.005,'91948E')
-    for a,b in ((116.337,127.035),(133.913,150.512),(156.076,163.151),(170.604,183.516)):
-        n=round((b-a)/4.31)
-        for k in range(1,n):box(-54,a+(b-a)*k/n,.042,6.709,.019,.005,'93978F')
-    # Continuous light concrete in the middle. The two raised, grey
-    # forecourts stop either side of the crossing. Open the curb at the ramps.
-    for a,b in ((116.71,150.413),(156.13,183.213)):
-        box(-54,(a+b)/2,.041,.018,b-a,.006,'96978F')
-        slab(-50.578,-46.119,a,b,.064,'side_pavers')
-    for x,a,b,entry in ((-64.124,118.546,147.443,130.44),(-68.447,159.103,174.656,163.71)):
-        slab(x,-57.61,a,b,.146,'tt_paving')
-        for lo,hi in ((a,entry-2.825),(entry+2.825,b)):
-            box(-57.593,(lo+hi)*.5,.105,.203,hi-lo,.145,'727875')
-        face([(-57.614,entry-2.831,.149),(-56.394,entry-2.831,.043),
-              (-56.394,entry+2.831,.043),(-57.614,entry+2.831,.149)],'side_lane')
-        for i in range(1,round((b-a)/2.156)):
-            box((x-57.64)*.5,a+i*2.156,.147,-57.64-x,.017,.005,'827E77')
-        for i in range(1,int((-57.58-x)/2.041)+1):
-            box(-57.58-i*2.041,(a+b)/2,.147,.016,b-a,.005,'86817A')
-    for x,y in ((-54.81,124.53),(-52.899,142.194),(-54.731,169.398)):
-        rod((x,y,.042),(x,y,.053),.421,'737574',24)
-        rod((x,y,.054),(x,y,.058),.382,'90938F',24)
-        for j in (-1,1):box(x+j*.261,y,.059,.046,.143,.006,'626460')
-    # Keep the facades visible across the paved walk. The avenue of shade
-    # trees and small lamps lies on the opposite side, by the gym.
-    for a,b in ((124.871,127.451),(133.483,149.327),(157.227,161.13),(173.553,181.638)):
-        bed_edge(-49.889,-46.306,a,b,.853)
-        for j in range(round((b-a)/4.373)):
-            u=a+(b-a)*(j+.5)/round((b-a)/4.373)
-            district_trees.append((-47.827,u,.946+.054*sin(u),1 if j%3 else 3))
-        for i in range(round((b-a)/1.067)):
-            hedge(-49.135,a+.679+1.041*i,.599,.647,.443,2)
+    slab(kerb,brick,116.34,178.694,.041,'gym_paving')
+    slab(-123.422,-69.926,150.612,155.926,.044,'gym_paving')
+    for i in range(12):box(-121.6+4.64*i,153.269,.045,.017,5.27,.005,'91948E')
+    for a,b in ((116.34,150.51),(156.076,178.694)):
+        n=round((b-a)/4.384)
+        for k in range(1,n):box(axis,a+(b-a)*k/n,.042,brick-kerb-.037,.017,.005,'8D918D')
+        box(axis,(a+b)/2,.042,.022,b-a,.005,'81857F')
+    # The edge is low enough to cross at any point. The paving below
+    # the trees reaches a fork at the median of the dormitory lane.
+    def terrace(x0,y0,y1):
+        slab(x0,kerb,y0,y1,.154,'walk_stone')
+        n=round((y1-y0)/.914)
+        for k in range(n):
+            y=y0+(k+.5)*(y1-y0)/n
+            box(kerb-.091,y,.099,.182,(y1-y0)/n-.012,.128,
+                ('71736B','777972','767670','787872')[k%4])
+            box(kerb-.277,y,.155,.184,(y1-y0)/n-.009,.006,'89857C')
+    terrace(-57.473,118.493,122.273)
+    terrace(-64.137,122.273,147.451)
+    terrace(-68.465,147.451,178.694)
+    def ribbon(a,b,c,d,y0,y1,za,zb,mat):
+        face([(a,y0,za),(b,y0,za),(d,y1,zb),(c,y1,zb)],mat)
+    # Match the height at each end of the approach, including the two
+    # exposed side faces of the tapered stone margins.
+    apron=[(-58.051,116.34,.05),(kerb,116.34,.041),
+           (kerb,118.493,.154),(-57.473,118.493,.154)]
+    face(apron,'walk_stone')
+    for u,v in ((apron[1],apron[2]),(apron[3],apron[0])):
+        face([(*u[:2],.008),(*v[:2],.008),v,u],'89857C')
+    ribbon(-68.465,kerb,-68.465,-56.687,178.694,181.873,.154,.042,'walk_stone')
+    for u,v in (((kerb,178.694,.154),(-56.687,181.873,.042)),
+                ((-68.465,181.873,.042),(-68.465,178.694,.154))):
+        face([(*u[:2],.008),(*v[:2],.008),v,u],'89857C')
+    ribbon(kerb,brick,-56.687,-50.632,178.694,181.873,.041,.041,'gym_paving')
+    ribbon(-56.687,-50.632,-55.106,-50.632,181.873,187.921,.041,.045,'gym_paving')
+    ribbon(-55.106,-50.632,-54.465,-50.632,187.921,191.754,.045,.045,'gym_paving')
+    # Continue on both sides of the median through the two staggered
+    # dormitory entrances. The taller entry surfaces carry their own lines.
+    slab(-54.465,-50.632,191.754,266.773,.045,'gym_paving')
+    y0,y1=150.612,155.926
+    a,b=-69.926,-68.465
+    face([(a,y0,.044),(b,y0,.154),(b,y1,.154),(a,y1,.044)],'walk_stone')
+    for y in (y0,y1):
+        face([(a,y,.025),(b,y,.025),(b,y,.154),(a,y,.044)][::1 if y==y0 else -1],'7C7970')
+    # A pale border frames the street-facing shopfronts, set into the walk.
+    for x,centre,w in ((-61.418,130.515,15.866),(-66.286,163.714,8.123)):
+        slab(x,x+.213,centre-w*.5,centre+w*.5,.159,'B4AEA2')
+        for s in (-1,1):
+            y=centre+s*w*.5
+            slab(x,x+1.537,y-.104,y+.104,.16,'B4AEA2')
+    # Small warm pressed bricks enclose individual trees on the gym side.
+    # Leave the full width of the way across to the sports hall in the middle.
+    slab(brick,-46.112,116.34,178.694,.062,'avenue_brick')
+    ribbon(brick,-46.112,-50.632,-46.112,178.694,181.873,.062,.062,'avenue_brick')
+    slab(-50.632,-46.112,181.873,182.984,.062,'avenue_brick')
+    for a,b in ((128.368,158.259),(175.741,182.984)):
+        slab(-46.112,-41.904,a,b,.062,'avenue_brick')
+    slab(-46.308,-41.904,182.984,198.92,.062,'avenue_brick')
+    slab(-46.308,-41.904,198.92,279.,.046,'gym_paving')
+    for start,end in ((193.35,201.34),(208.415,220.41),(231.417,242.637),(253.672,266.283)):
+        n=round((end-start)/4.)
+        for k in range(n):
+            y=start+(end-start)*(k+.5)/n
+            box(-53.359,y,.045,2.126,.018,.006,'848885')
+            if y>=199.:box(-43.291,y,.046,2.682,.018,.006,'848885')
+    for y in (218.74,233.024,241.623,255.08):
+        drain(-52.525,y,pi/2)
+        drain(-44.376,y,pi/2)
+    for a,b in ((116.34,150.612),(155.926,178.694)):
+        box(brick+.106,(a+b)*.5,.055,.212,b-a,.031,'BBB4A8')
+    for x,y in ((-53.221,124.53),(-52.018,142.194),(-52.731,129.884),(-51.91,130.935)):
+        rod((x,y,.042),(x,y,.053),.421,'70716F',36)
+        rod((x,y,.053),(x,y,.057),.382,'93958D',36)
+        for j in range(-4,5):
+            box(x+j*.073,y,.058,.017,2*sqrt(.357**2-(j*.073)**2),.006,'787D78')
+        for j in (-1,1):box(x+j*.253,y,.061,.038,.143,.006,'414747')
+    for j,y in enumerate((125.894,135.814,142.185,148.073,158.862,177.247)):
+        x=-47.736
+        bed_edge(x-1.113,x+1.113,y-1.103,y+1.103,.244)
+        district_trees.append((x,y,.952+.088*sin(y),1 if j%3 else 3))
+        for side in (-1,1):
+            for j in range(4):hedge(x+side*.732,y-.64+j*.43,.346,.327,.257,3)
+    # Two bins set back from the crosswalk against the return of the tree pit.
+    for i,col in enumerate(('3C6351','465A6D')):
+        u=-48.856+i*.642
+        box(u,146.344,.575,.548,.598,.916,col)
+        box(u,146.344,1.054,.593,.644,.091,col)
+        box(u-.279,146.344,.723,.024,.327,.194,'DCD9C6')
+        for k in (-1,1):rod((u-.12,146.344+k*.308,.174),(u-.12,146.344+k*.344,.174),.108,'363A39',12)
     for y in (121.243,140.938,161.357,177.225):
-        x=-58.143
+        x=-56.25
         lantern(x,y,0)
         # Back-to-back printed banners. Use simple school colours.
         for z in (2.226,3.511):box(x+.387,y,z,.88,.071,.049,'B4BDBA')
@@ -352,7 +473,60 @@ def district_paving():
             box(x+.424,v+.024*sign,2.927,.417,.012,.079,'5E6C7B')
             for dx in (-.071,.071):box(x+.424+dx,v+.035*sign,2.757,.071,.011,.088,'737661')
             rod((x+.538,v+.015*sign,3.237),(x+.538,v+.031*sign,3.237),.098,'E1A656',14)
-    for y in (127.512,147.781,159.963,170.364):drain(-57.102,y,pi/2)
+    for y in (127.512,147.781,159.963,170.364):drain(-55.289,y,pi/2)
+    # A short stainless rail at each end of the single shop step.
+    for s in (-1,1):
+        y=163.714+s*2.942
+        for x in (-68.012,-67.27,-66.559):
+            rod((x,y,.278),(x,y,1.172),.033,'969A96',10)
+            rod((x,y,.281),(x,y,.299),.096,'696F71',10)
+        for z in (.563,.782,1.172):
+            rod((-68.012,y,z),(-66.539,y,z),.033 if z>1 else .019,'B5BBB8',10)
+    flush()
+    group('桥头林带 ｜ 西侧转角和两侧柱廊前庭')
+    # The corner is filled with shrubs, but a clear footpath turns at its
+    # north end, underneath the separate teaching-to-canteen gallery.
+    bed_edge(-64.018,-55.576,95.852,106.56,1.851)
+    for i in range(9):
+        hedge(-56.392,97.021+i*1.031,.769,.664,.617,3)
+    for j in range(6):
+        for y in (96.616,105.763):hedge(-57.759-j*1.029,y,.746,.694,.58)
+    for x,y,k,r in ((-59.76,99.94,1,.932),(-61.39,103.231,3,.854),(-57.598,102.57,8,.828)):
+        district_trees.append((x,y,r,k))
+    for sign in (-1,1):
+        for lo,hi in ((75.103,90.716),(95.981,102.86)):
+            bed_edge(*sorted((sign*40.872,sign*45.139)),lo,hi,.882)
+            for j in range(round(hi-lo)-1):
+                hedge(sign*44.445,lo+.96+j,.633,.682,.483,3)
+            n=round((hi-lo)/5.)
+            for j in range(n):
+                district_trees.append((sign*43.138,lo+(hi-lo)*(j+.5)/n,.765 if j%2==0 else .684,8 if j%2 else 3))
+    # At the south end of the apron the hedge sweeps into the path toward
+    # the west block. The pedestrian way beside it remains free of trunks.
+    bed_edge(-63.922,-57.478,112.855,122.271,2.57)
+    for j in range(6):
+        hedge(-58.329,115.076+.859*j,.711,.614,.58,3)
+    for side in (-1,1):
+        for j in range(4):
+            t=(j+.5)*pi/8
+            hedge(-60.044+1.742*cos(t),117.563+side*(2.342+1.612*sin(t)),.71,.679,.616,3)
+        for j in range(3):
+            hedge(-60.329-j*1.036,117.563+side*3.987,.694,.633,.613,3)
+    for x,y in ((-60.471,116.037),(-61.076,119.541)):
+        district_trees.append((x,y,.804,1))
+    # Small-panel lamp and long slender mast just outside the curve.
+    x,y=-58.326,116.793
+    rod((x,y,.129),(x,y,5.382),.063,'D7D7D0',10)
+    rod((x,y,4.91),(x+.93,y,4.629),.035,'BFC0B4')
+    box(x+.987,y,4.617,.691,.243,.085,'CFCFC7')
+    box(x+1.002,y,4.56,.57,.207,.029,'lamp_cool')
+    luminaire('桥头 · 小路灯',x+1.002,y,4.457,10.46,1.304,(1.,.873,.627),-1)
+    for j in range(-3,4):
+        box(x,y+j*.147,5.507+.053*j,.794,.146,.041,'364754')
+        for i in (-1,1):box(x+i*.407,y+j*.147,5.507+.053*j,.021,.146,.062,'C9C9BF')
+    # Continue the standard white fence-side stop line towards the steps.
+    for y in (89.394,97.683):
+        box(-53.498,y,.033,3.885,.129,.005,'C5BEAC')
     flush()
 
 

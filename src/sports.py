@@ -7,6 +7,7 @@ SHELTER_AXIS=144.63
 TRACK_RADIUS,TRACK_LANE=36.5,1.22
 TRACK_X=SHELTER_AXIS-TRACK_RADIUS-4*TRACK_LANE
 COURT_ENTRY=75.75+1.5*18.82
+TRACK_GATES=(204.91,232.16,288.64)
 TRACK_DX=TRACK_X-94.  # local origin used by the stand and its painted apron
 
 
@@ -14,7 +15,7 @@ def build_sports():
     from math import pi, sin, cos, hypot, acos
 
     white, china, steel = 'FAF9EC', 'F5F6F1', 'A3B3BB'
-    teal, net, blue, shock = '203F43', '344B50', '087F82', 'E76129'
+    teal, net, blue, shock = '1E4641', '235049', '087F82', 'E76129'
     x, y = TRACK_X, 273.
     # 内沿半径 36.5 m，离内沿 30 cm 处的 400 m 测量线。
     radius, lane = TRACK_RADIUS, TRACK_LANE
@@ -59,29 +60,47 @@ def build_sports():
             rod(last, point, d, mat, 5)
             last = point
 
-    def guard(ax, ay, bx, by, ht=3.6, foot=.08, gap=.24):
-        """Distance-readable wire mesh. Thin flat strips keep the face count small."""
-        dx, dy = bx - ax, by - ay
-        length = hypot(dx, dy)
-        count = max(1, round(length / 3.6))
+    posts=set()
+    def guard(ax, ay, bx, by, ht=3.45, foot=.087, gap=.106, opening=False):
+        # Coated posts and a clipped diamond weave, shared by both grounds.
+        dx,dy=bx-ax,by-ay
+        length=hypot(dx,dy)
+        count=1 if opening else max(1,round(length/3.43))
+        leaf=ht<3
         for i in range(count+1):
-            a, b = ax + dx * i / count, ay + dy * i / count
-            rod((a, b, foot), (a, b, ht+.10), .047, teal)
-        for z in (foot+.12, ht/2, ht):
-            rod((ax, ay, z), (bx, by, z), .033, teal)
-        # Clip two sets of diagonal wires to the same post-and-rail frame.
-        # The width is exaggerated slightly so the mesh reads at eye height.
-        def wire(u,z):
-            return ax+dx*u/length,ay+dy*u/length,z
+            a,b=ax+dx*i/count,ay+dy*i/count
+            key=round(a,3),round(b,3),ht
+            if key in posts:continue
+            posts.add(key)
+            start=foot if leaf else .034
+            radius=.039 if leaf else .054
+            rod((a,b,start),(a,b,ht+.085),radius,teal,10)
+            rod((a,b,ht+.078),(a,b,ht+.107),radius+.008,'24534F',10)
+            if not leaf:
+                rod((a,b,.032),(a,b,.227),.079,'26504A',10)
+                box(a,b,.068,.191,.191,.067,'405955')
+        for z in ((2.51,ht) if opening else (foot+.105,(ht+foot)/2,ht)):
+            rod((ax,ay,z),(bx,by,z),.057 if opening and z<3 else .033,teal)
+        if opening:
+            foot=2.51
+            for i in range(3):
+                a,b=ax+dx*i/2,ay+dy*i/2
+                rod((a,b,foot),(a,b,ht),.032,teal)
+            for a,b in ((ax,ay),(bx,by)):
+                for z in (.377,2.231):
+                    rod((a,b,z),(a,b,z+.09),.064,'788F88',10)
+        # The diagonal pitch is measured along the frame, not the sloping
+        # wire. Clip both directions so the net ends exactly at the jamb.
+        def wire(u,z):return ax+dx*u/length,ay+dy*u/length,z
         H=ht-foot
         for i in range(-int(H/gap),int(length/gap)+1):
             base=i*gap
             lo,hi=max(-base,0),min(H,length-base)
-            if hi-lo<.015:continue
+            if hi-lo<.012:continue
             for sign in (-1,1):
                 z0,z1=(foot+lo,foot+hi) if sign>0 else (ht-lo,ht-hi)
-                A,B=base+lo,base+hi
-                face([wire(A,z0-.004),wire(B,z1-.004),wire(B,z1+.004),wire(A,z0+.004)],net)
+                a,b=base+lo,base+hi
+                face([wire(a,z0-.00265),wire(b,z1-.00265),wire(b,z1+.00265),wire(a,z0+.00265)],net)
 
     group('运动区｜田径场 · 八道塑胶跑道')
     box(x, y, .02, 95, 177.8, .04, 'side_lane')
@@ -282,7 +301,7 @@ def build_sports():
         for offset in (-62.,-31.,0.,31.,62.):
             a, b = x+sx*48., y+offset
             if sx<0 and offset==0:continue  # 中部看台的上场通道净空
-            if sx<0 and offset==-31.:b=232.1  # keep the southern steps and tiers clear
+            if sx<0 and offset==-31.:b=227.89  # clear the southern gate, its approach and the end stair
             box(a,b,.32,1.32,1.32,.58,'ABAB9E')
             rod((a,b,.55),(a,b,9.8),.15,white,10)
             rod((a,b,9.8),(a,b,14.9),.114,white,10)
@@ -394,13 +413,34 @@ def build_sports():
     for axis in (65.45,COURT_ENTRY):
         for side in (-1,1):
             u,v=axis+1.2*side,axis+1.55*side
-            guard(u,183.85,v,184.953,2.41,.153,.152)
+            guard(u,183.85,v,184.953,2.41,.153)
             for z in (.23,2.362):
                 rod((u,183.85,z),(v,184.953,z),.047,'2B5857')
             for z in (.318,2.217):
                 rod((u,183.811,z-.105),(u,183.811,z+.105),.064,'929F9B')
             box(v,184.948,1.187,.132,.099,.26,'97A8A2')
             box(v-.104*side,184.953,1.237,.159,.042,.045,'CAD1C7')
+    # The bleachers themselves close the middle of the western boundary.
+    # Return the mesh into their *sides*, never across their lower stairs.
+    # The existing north fence of the basketball courts forms the south
+    # boundary. Share it instead of drawing two nets against each other.
+    W,E=x-49.19,x+47.02
+    group('田径场围网 ｜ 看台南北、体育馆北侧的通行门')
+    cursor=183.78
+    for ymid in TRACK_GATES:
+        if ymid>260:cursor=285.74
+        guard(W,cursor,W,ymid-2.10)
+        guard(W,ymid-2.10,W,ymid+2.10,opening=True)
+        cursor=ymid+2.10
+    guard(W,TRACK_GATES[1]+2.10,W,235.06)
+    for yy in (235.06,285.74):guard(W,yy,52.52,yy)
+    group('田径场围网 ｜ 北弯和东直道')
+    # Two short splays leave the diagonal riverside path outside the net.
+    corners=[(W,cursor),(W,349.44),(78,357.49),(97.2,361.993),
+             (E,361.993),(E,183.78),(146.98,183.78)]
+    for p,q in zip(corners,corners[1:]):guard(*p,*q)
+    group('田径场围网 ｜ 公厕前校道正对第四、五道')
+    guard(142.28,183.78,146.98,183.78,opening=True)
     group('运动区｜分隔网中央 · 校名横牌')
     # Keep the name plate between courts. The mesh behind each backboard
     # stays open to the track, including the views from the free throw line.

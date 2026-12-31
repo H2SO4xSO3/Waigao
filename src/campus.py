@@ -90,6 +90,10 @@ special={
  'stand_red':('AD4540',30), 'rostrum':('A94941',30),
  'side_lane':('B3B2AA',27), 'tt_paving':('A8A19A',27),
  'basket_pavers':('A99888',35), 'paver_bond':('9E9388',36),
+ 'apartment_brick':('998B7A',36), 'avenue_brick':('8E7C72',36),
+ 'track_gate_brick':('916B5D',36), 'porch_floor':('486759',30),
+ 'gallery_stone':('ACACA1',28), 'exit_mark':('35DF8C',19),
+ 'walk_stone':('99958D',38), 'portico_stone':('A3A299',38),
  'led_panel':('342628',32), 'lobby_strip':('FFEBC1',33),
 }
 def colorcode(key):
@@ -181,15 +185,16 @@ def material(key):
   for k,i in [('Color1',.93 if typ==9 else .988),('Color2',1.072 if typ==9 else 1.01),('Mortar',1.8 if typ==9 else .84)]:
    tex.inputs[k].default_value=tuple(v*i for v in rgb)+(1.,)
   links.new(tex.outputs[0],bs.inputs[0])
- if typ in (35,36):
+ if typ in (35,36,38):
   nodes,links=mat.node_tree.nodes,mat.node_tree.links
   tex=nodes.new('ShaderNodeTexBrick');tex.location=(-1470,-80)
   uv=nodes.new('ShaderNodeTexCoord');uv.location=(-1740,-80)
   links.new(uv.outputs['Object'],tex.inputs['Vector'])
   tex.offset=.5 if typ==36 else 0.
-  for socket,value in (('Scale',1.),('Brick Width',.24),('Row Height',.12),('Mortar Size',.004)):
+  w,h=(.6,.3) if typ==38 else (.24,.12)
+  for socket,value in (('Scale',1.),('Brick Width',w),('Row Height',h),('Mortar Size',.003 if typ==38 else .004)):
    tex.inputs[socket].default_value=value
-  for socket,value in (('Color1',.835),('Color2',1.105),('Mortar',.39)):
+  for socket,value in (('Color1',.916 if typ==38 else .835),('Color2',1.079 if typ==38 else 1.105),('Mortar',.55 if typ==38 else .39)):
    tex.inputs[socket].default_value=tuple(c*value for c in rgb)+(1.,)
   links.new(tex.outputs[0],bs.inputs[0])
  if typ==14:
@@ -717,6 +722,7 @@ if 'no_cache' not in sys.argv:
   pal=np.asarray([srgb(m.name)+[colorcode(m.name)[1]] for m in me.materials],dtype='f')
   mat=pal[idx];bank['v%d'%k]=np.hstack([ar.reshape(-1,3),np.repeat(np.hstack([norm,mat]),3,axis=0)]).astype('f')
   bank['m%d'%k]=np.asarray(trans,'f')
+ (root/'work'/'north').mkdir(parents=True,exist_ok=True)
  np.savez(root/'work'/'north'/'stage.npz',**bank)
  print('Cached',len(meshes),'meshes',flush=True)
 

@@ -59,6 +59,7 @@ void render(float dt,bool snap){
 #include "ui_verify.h"
 #include "daylight_verify.h"
 #include "cloud_verify.h"
+#include "grounds_verify.h"
 #include "district_verify.h"
 #include "street_verify.h"
 #include "family_verify.h"
@@ -101,6 +102,7 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR cmd,int){
   else if(test(L"--cloud-movie"))cloudMovie();
   else if(test(L"--district-movie"))districtMovie();
   else if(test(L"--district"))districtCheck();
+  else if(test(L"--grounds"))groundCheck();
   else if(test(L"--clouds"))cloudViews();
   else if(test(L"--cloud-check"))cloudCheck();
   else if(test(L"--sky-bench"))cloudBenchmark();

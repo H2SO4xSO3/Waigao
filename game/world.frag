@@ -290,7 +290,7 @@ void main(){
  float materialShine=0.;
  vec3 geomN=N;
  if(kind==3 || kind==4 || kind==5 || kind==8 || kind==27 || kind==28 ||
-    kind==11 || kind==7 || kind==9 || kind==23 || kind==30 || kind==31 || kind==35 || kind==36){
+    kind==11 || kind==7 || kind==9 || kind==23 || kind==30 || kind==31 || kind==35 || kind==36 || kind==38){
   bool grass=kind==3||kind==31,stone=kind==8,road=kind==5||kind==30,steps=kind==28;
   float layer=grass?4.:stone?3.:steps?2.:road?0.:1.;
   float scale=kind==30?1.637:grass?3.15:stone?4.5:steps?2.4:road?3.4:3.8;
@@ -449,6 +449,11 @@ void main(){
   float cut=.028*cos(q.x*2.87+.14*sin(q.y));
   base*=.827+.338*fbm(q*.343)+cut;
   base=mix(base,vec3(.533,.453,.301),(kind==31?.058:.211)*smoothstep(.52,.718,fbm(q*.109)));
+ }else if(kind==38){
+  vec2 slab=q/vec2(.60,.30);
+  float nearFade=1.-smoothstep(.24,.9,max(fwidth(slab.x),fwidth(slab.y)));
+  base*=.945+.095*fbm(q*.72)+.035*(noise(q*42.)-.5)
+       +nearFade*(.078*(noise(floor(slab)+.38)-.47)-.209*grid(slab,.012));
  }else if(kind==35 || kind==36){
   // One square of basket weave is two short blocks laid at right angles
   // to the next pair. Measure derivatives before the alternating rotation.

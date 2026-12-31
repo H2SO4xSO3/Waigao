@@ -239,6 +239,51 @@ void motionCheck(bool stress=false){
   V crossYard=walk({pos.x+sign*36.4f,pos.y,.05f},-sign*Pi*.5f,2.15f);
   check(fabsf(crossYard.x-pos.x)<24&&fabsf(crossYard.y-pos.y)<.01f&&crossYard.z<.2f,"dormitory end passage open");
  }
+ // The school road stays level through each bridge. Check every real
+ // riser at two lateral offsets, then go down, across and up in both directions.
+ for(float side:{-.82f,.82f}){
+  auto both=[&](V a,V b,const char* label){
+   traverse(a,b,label);
+   traverse(b,a,label);
+  };
+  both({-63.34f,93.35f+side,.785f},{-41.65f,93.35f+side,.785f},"west gallery across the school road");
+  both({41.64f,93.35f+side,.785f},{68.65f,93.35f+side,.785f},"east gallery to pavilion");
+  both({68.65f+side,65.21f,.785f},{68.65f+side,93.35f,.785f},"pavilion to east classrooms");
+  both({61.1f,75.54f+side},{72.96f,75.54f+side},"cross beneath return gallery");
+  for(float s:{-1.f,1.f}){
+   both({s*49.52f+side,84.32f},{s*49.52f+side,103.8f},"underpass along school road");
+   for(V yard:{V{-88,225.85f},V{-8,248.15f}}){
+    float depth=yard.x>-10&&s>0?44.73f:42.14f;
+    both({yard.x+s*23.81f,yard.y+side},{yard.x+s*depth,yard.y+side},"apartment porch across paved approach");
+   }
+  }
+  for(float y:{204.91f,232.16f,288.64f})
+   both({37.25f,y+side},{59.08f,y+side},"west track gate from through road");
+  both({-59.37f+side,122.67f},{-59.37f+side,178.09f},"continuous forecourt past both shops");
+  both({-53.16f+side,117.52f},{-53.16f+side,218.39f},"west lane from bridge to dormitory");
+  both({-43.52f+side,203.12f},{-43.52f+side,257.06f},"east side of dormitory median");
+  both({-53.16f+side,231.49f},{-53.16f+side,258.49f},"west side of dormitory median");
+  both({-48.1f+side,96.f},{-52.04f+side,124.f},"bend from main bridge to canteen");
+  for(int i=0;i<5;i++){
+   float d=(i+.5f)*.354f,expected=.185f+.15f*i;
+   auto tread=[&](float x,float y){return fabsf(terrain.floorZ({x,y},1.f)-expected)<.009f;};
+   for(float s:{-1.f,1.f})
+    check(tread(s*(45.28f-d),93.35f+side)&&tread(s*(55.48f+d),93.35f+side),"five granite risers on each approach");
+   check(tread(68.65f+side,72.41f-d)&&tread(68.65f+side,79.32f+d),"return gallery granite risers");
+  }
+ }
+ for(float y:{214.62f,223.17f,295.83f,326.6f}){
+  V stop=walk({56.33f,y},-Pi*.5f,.88f);
+  check(stop.x>54.25f&&stop.x<54.47f,"west mesh stops player");
+ }
+ V eastFence=walk({147.5f,268.91f},Pi*.5f,.86f,true);
+ check(eastFence.x>149.77f&&eastFence.x<150.1f,"jump cannot pass east fence");
+ V northFence=walk({111.76f,358.32f},0,1.2f);
+ check(northFence.y>361.53f&&northFence.y<361.88f,"north mesh after outside lane");
+ for(float s:{-1.f,1.f}){
+  V stop=walk({s*59.37f,93.35f,.785f},s<0?Pi:0,.8f);
+  check(fabsf(stop.y-93.35f)>1.45f&&fabsf(stop.y-93.35f)<1.84f,"tiled gallery parapet");
+ }
  checkJumpSeams(stress);
  logline("motion failures: %d",issues);
 }

@@ -26,6 +26,53 @@ assert len([o for o in s.objects if o.name.startswith('东连廊 ·')])==5
 def hit(x,y,z,dx=0,dy=0,dz=-1,dist=9.):
  r,p,n,i,o,m=s.ray_cast(dg,Vector((x,y,z)),Vector((dx,dy,dz)),distance=dist)
  return p.z if r else None,o.name if r else None
+# At grade the road runs through, with five stone treads on either side.
+# Sample every tread at three widths. Both doors and the return pavilion
+# have the same landing height even though their roads run perpendicular.
+for side in (-1,1):
+ for y in (91.7,93.35,94.98):
+  for x in (46.6,48.63,51.81,54.45):
+   z,ob=hit(side*x,y,2.32)
+   assert -.002<=z<.05,(side,x,y,z,ob)
+  for j in range(5):
+   d=(j+.5)*.354
+   for x in (45.28-d,55.48+d):
+    z,ob=hit(side*x,y,2.14)
+    assert abs(z-(.185+j*.15))<.008,(x,y,z,ob)
+ for x in (42.464,58.78,61.09):
+  z,ob=hit(side*x,93.35,2.74)
+  assert abs(z-.785)<.007,(x,z,ob)
+  for n in (-1,1):
+   assert hit(side*x,93.35,1.29,0,n,0,2.34)[1]
+   assert hit(side*x,93.35,2.345,0,n,0,2.35)[1] is None
+ for x in (47.83,49.52,52.47):
+  assert hit(side*x,88.24,2.88,0,1,0,10.2)[1] is None
+for off in (-1.13,0.,1.13):
+ for j in range(5):
+  for y in (72.41-(j+.5)*.354,79.32+(j+.5)*.354):
+   z,ob=hit(68.65+off,y,2.14)
+   assert abs(z-(.185+j*.15))<.008,(y,z,ob)
+ assert hit(61.,75.54+off,2.8,1,0,0,11.11)[1] is None
+ assert abs(hit(68.65+off,93.35,2.79)[0]-.785)<.007
+print('GROUND: paired stair flights, through roads, low walls and pavilion')
+
+# There must be a real crossbar over the opening, a clear path below it
+# and a mid rail in the neighbouring bays. Include the washroom alignment.
+for x,y,dx,dy,half in [(54.06,v,1,0,2.10) for v in (204.91,232.16,288.64)]+[(144.63,183.78,0,1,2.35)]:
+ for offset in (-1.68,.347,1.68):
+  u,v=x+offset*dy,y+offset*dx
+  z,obj=hit(u,v,2.,0,0,1,1.12)
+  assert obj and obj.startswith('田径场围网') and 2.451<z<2.464,(u,v,z,obj)
+  for h in (.43,1.75,2.3):
+   assert hit(u-dx*.3,v-dy*.3,h,dx,dy,0,.6)[1] is None,(u,v,h)
+ for sign in (-1,1):
+  u,v=x+sign*(half+.76)*dy,y+sign*(half+.76)*dx
+  z,obj=hit(u-dx*.4,v-dy*.4,1.7685,dx,dy,0,.8)
+  assert obj and obj.startswith(('田径场围网','运动区｜篮球场')),(u,v,z,obj)
+for x,y,dx,dy in [(54.06,216.,1,0),(54.06,337.,1,0),(150.27,261.,1,0),(114.4,361.993,0,1)]:
+ z,obj=hit(x-dx*.5,y-dy*.5,1.7685,dx,dy,0,1)
+ assert obj and obj.startswith('田径场围网'),(x,y,obj)
+print('TRACK: four through gates, lintels, adjoining panels, east and north perimeter')
 for o in tables:
  x,y,z=o.location
  assert abs(hit(x+.2,y+.7,1.3)[0]-z-.76)<.001
@@ -117,6 +164,17 @@ for tag,x,start,end in [('西院',-88,201.7,250.),('东院',-8,225.4,270.9)]:
   for off in (-1.39,0,1.39):
    z,name=hit(x1-2.51*side,mid+off,1.77,side,0,0,7.2)
    assert name is None,(x1,mid,off,z,name)
+  east=x==-8 and side>0
+  edge=41.648 if east else 37.073 if x==-88 and side<0 else 38.396 if side<0 else 37.498
+  road=.057 if east else .063
+  for v in (-2.31,.327,2.31):
+   for d,level in ((30.3,.145),(35.86,.155),(edge-.13,.155),(edge+1.,road)):
+    z,name=hit(x+side*d,mid+v,1.93)
+    assert z is not None and abs(z-level)<.002,(x,side,mid,d,v,level,z,name)
+  for i in range(-3,4):
+   for d,level in ((35.243,.155),(edge+1.484,road)):
+    z,name=hit(x+side*d,mid+.941*i,1.93)
+    assert abs(z-level-.0045)<.001,(x,side,i,d,z,name)
   z,name=hit(x1,mid,12)
   assert 7.92<z<8.,(x1,mid,z,name)
 print('RESIDENCE',count,'perforated gable apertures, 4 through porches, all upper walkways')
@@ -126,11 +184,22 @@ assert {k for k in names if k.startswith('西侧低楼')}=={'西侧低楼 ｜ �
 for y in (150.98,153.27,155.56):
  for x in range(-122,-45,2):
   z,ob=hit(x,y,18.,dist=20.)
-  assert z is not None and -.002<=z<.1,(x,y,z,ob)
-for x in (-56.13,-54.,-51.85):
+  level=.044 if x<=-70 else .154 if x<=-56 else .041 if x<=-50 else .062
+  assert z is not None and abs(level-z)<.009,(x,y,z,ob)
+for x in (-54.7,-54.,-52.45,-51.85):
  for y in range(123,181,2):
   z,ob=hit(x,y,18.,dist=20.)
-  assert z is not None and -.002<=z<.1,(x,y,z,ob)
+  assert z is not None and .039<=z<.081,(x,y,z,ob)
+# At the eastern edge tree crowns naturally reach over the lane. Probe
+# from walking height there and also check the uninterrupted sightline.
+assert hit(-50.88,119.,2.32,0,1,0,61.)[1] is None
+for y in range(123,181,2):
+ z,ob=hit(-50.88,y,2.32)
+ assert z is not None and .039<=z<.081,(y,z,ob)
+for x in (-60.152,-58.916,-57.358):
+ for y in range(124,178,3):
+  z,ob=hit(x,y,18.,dist=20.)
+  assert abs(z-.154)<.004,(x,y,z,ob)
 for x,y,dy in ((37.25,119.,227.),(144.63,119.,213.)):
  for lateral in (-.9,0.,.9):
   z,ob=hit(x+lateral,y,1.7,0,1,0,dy)

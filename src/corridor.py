@@ -1,5 +1,7 @@
 """按航拍观察绘制架空连廊。平面轴线沿用上版影像估算。"""
-def gallery(title,p,q,supports,width=4.48,writing=False):
+GALLERY_DECK=.785
+
+def gallery(title,p,q,ends,crossing,width=4.48,writing=False):
     x,y=p
     L=hypot(q[0]-x,q[1]-y)
     a=atan2(q[1]-y,q[0]-x)
@@ -10,16 +12,89 @@ def gallery(title,p,q,supports,width=4.48,writing=False):
     def beam(d,z,D,h,key):part(L/2,d,z,L,D,h,key)
     group(title+' · 梁架和扶手')
     rail='2D373F'; sill='E7E6DC'
-    for z in [.15,4.27,8.39]:
+    # Leave the school road on grade. Each half of the gallery has its
+    # own flight up to the wall, so the route across the road stays open.
+    low,high=crossing
+    run=5*.354
+    deck=GALLERY_DECK
+    def span(lo,hi,d,z,D,h,mat):
+        part((lo+hi)/2,d,z,hi-lo,D,h,mat)
+    def flight(edge,direction):
+        head=edge+direction*run
+        start,end=(0,head) if direction<0 else (head,L)
+        assert end-start>2.4
+        span(start,end,0,(deck-.058)/2,width-.1,deck-.058,'646967')
+        span(start,end,0,deck-.029,width-.08,.058,'gallery_stone')
+        # Narrow perimeter courses and flush stone joints on the landing.
+        count=max(2,round((end-start)/.818))
+        for j in range(1,count):
+            part(start+(end-start)*j/count,0,deck+.002,.008,width-.56,.004,'797B77')
+        for j in range(-2,3):
+            span(start,end,j*.774,deck+.002,.008,.004,'797B77')
+        # The low side walls continue horizontally past the steps, right
+        # into the first two tiled pillars. The handrail does not rake.
+        a,b=(start,edge) if direction<0 else (edge,end)
+        for side in (-1,1):
+            d=side*(r-.192)
+            span(a,b,d,(deck+.675)/2,.311,deck+.675,'F1EFE6')
+            span(a,b,d,deck+.684,.339,.068,'EAE7DF')
+            span(start,end,d,deck+.039,.331,.078,'6B6B61')
+            span(start,end,side*(r-.462),deck+.002,.074,.004,'726F68')
+            for dz in (.812,.956,1.103):
+                span(a,b,d,deck+dz,.05,.047 if dz<1 else .067,rail)
+            bars=math.ceil((b-a)/1.64)
+            for j in range(bars+1):
+                t=a+.109+(b-a-.218)*j/bars
+                part(t,d,deck+.913,.053,.053,.45,rail)
+                part(t,d,deck+.727,.092,.092,.038,'495359')
+        for j in range(5):
+            top=deck-.15*(4-j)
+            t=edge+direction*(j+.5)*.354
+            # Different materials for the riser, returned nose and two
+            # narrow anti-slip insets. The treads are real walkable solids.
+            part(t,0,(top-.049)/2,.354,width-.55,top-.049,'636660')
+            part(t-direction*.011,0,top-.026,.376,width-.53,.052,'gallery_stone')
+            for ds in (.119,.153):
+                part(t-direction*ds,0,top+.002,.009,width-.68,.004,'575C59')
+    supports=[ends[0],low-.19,high+.19,ends[1]]
+    assert supports==sorted(supports)
+    flight(low,-1)
+    flight(high,1)
+    # The jambs at the foot of the stair carry framed boards and a red panel.
+    # Use colour fields in place of copied posters or personal information.
+    for entry,sgn in ((supports[1],1),(supports[2],-1)):
+        for side in (-1,1):
+            d=side*(r-.23)
+            def plaque(offset,z,w,h,mat,shift=0,depth=.012):
+                part(entry+sgn*offset,d+shift,deck+z,depth,w,h,mat)
+            plaque(.319,1.433,.438,.67,'9B9FA0',depth=.036)
+            plaque(.342,1.433,.39,.63,'EEEDE2')
+            plaque(.352,1.685,.386,.119,'315C83')
+            plaque(.352,1.244,.365,.203,'6D9EB0')
+            for j in range(4):
+                plaque(.352,1.566-j*.052,.252 if j==3 else .32,.015,'677279',-.019)
+            plaque(.317,.587,.392,.626,'7B3641',depth=.024)
+            plaque(.332,.758,.275,.156,'D5AC9E')
+            for j in range(4):
+                plaque(.332,.588-j*.05,.279 if j<3 else .18,.016,'DAB5AC')
+        # Small luminous guide under the beam over the stair.
+        d=-sgn*(r-.745)
+        part(entry+sgn*.289,d,3.419,.076,.387,.159,'23483C')
+        part(entry+sgn*.334,d,3.419,.018,.212,.023,'exit_mark')
+        for k in (-1,1):
+            rod(point(entry+sgn*.342,d-.105*sgn,3.419),
+                point(entry+sgn*.342,d-.05*sgn,3.419+k*.041),.014,'exit_mark',6)
+        t=entry+sgn*.847
+        part(t,0,3.734,.42,.673,.107,'D9DAD4')
+        part(t,0,3.671,.387,.631,.035,'lamp_cool')
+        luminaire('风雨廊 · 梯前照明',*point(t,0,3.587),7.68,1.325,(.924,1.,.902),-1)
+    for z in (4.27,8.39):
         beam(0,z-.076,width-.20,.152,'C7C8C6')
-        if z>.2:
-            beam(0,z-.31,width-.27,.34,sill)
+        beam(0,z-.31,width-.27,.34,sill)
         for side in [-1,1]:
             d=(r-.145)*side
-            if z>.2:
-                beam(d,z-.455,.295,1.08,'bond')
-                beam(d,z-.972,.318,.049,'36404D')
-            else:continue
+            beam(d,z-.455,.295,1.08,'bond')
+            beam(d,z-.972,.318,.049,'36404D')
             beam(d,z+.096,.343,.093,sill)
             for dz in (.38,.64,.93,1.06):
                 beam(d,z+dz,.056,.065 if dz==1.06 else .045,rail)
@@ -40,8 +115,10 @@ def gallery(title,p,q,supports,width=4.48,writing=False):
     for t in supports:
         for side in [-1,1]:
             d=(r-.23)*side
-            part(t,d,3.89,.586,.46,7.7,'bond' if side==-1 else 'D0CFCA')
-            part(t,d,.268,.678,.542,.53,'45505D')
+            part(t,d,5.50,.586,.46,4.48,'bond' if side<0 else 'E8E5DC')
+            part(t,d,1.63,.592,.466,3.26,'F1EFE6')
+            part(t,d+side*.242,1.66,.599,.032,3.23,'bond')
+            part(t,d,.104,.611,.485,.208,'7E817F')
         for z in [4.27,8.39]:
             part(t,0,z-.672,.566,width-.55,.39,sill)
     # Shallow cylindrical canopy, twin shoes and regularly spaced hoops.
@@ -107,14 +184,17 @@ def east_walkway():
     cx,cy=68.65,93.35
     half=2.81
     trim='F3F2EC';stem='444C60'; metal='364251'
-    gallery('东连廊 · 01 主楼东口至方亭',(40.43,cy),(cx-half,cy),[3.89,7.55,16.38,20.13],writing=True)
-    gallery('东连廊 · 02 方亭至教学楼',(cx,64.00),(cx,cy-half),[4.6,10.2,16.19,22.3])
+    gallery('东连廊 · 01 主楼东口至方亭',(40.43,cy),(cx-half,cy),(1.035,21.41),(4.85,15.05),writing=True)
+    gallery('东连廊 · 02 方亭至教学楼',(cx,64.00),(cx,cy-half),(2.33,22.3),(8.41,15.32))
     group('东连廊 · 03 转角方亭和通透窗带')
-    for z in (.15,4.27,8.39):
+    box(cx,cy,GALLERY_DECK/2,2*half,2*half,GALLERY_DECK,'gallery_stone')
+    for i in range(-3,4):
+        box(cx,cy+i*.774,GALLERY_DECK+.002,2*half,.008,.004,'797B77')
+        box(cx+i*.774,cy,GALLERY_DECK+.002,.008,2*half,.004,'797B77')
+    for z in (4.27,8.39):
         box(cx,cy,z-.075,5.63,5.63,.15,'C7C8C6')
-        if z>.2:
-            box(cx,cy,z-.544,5.62,5.62,.802,'bond')
-            box(cx,cy,z-.136,5.689,5.689,.114,trim)
+        box(cx,cy,z-.544,5.62,5.62,.802,'bond')
+        box(cx,cy,z-.136,5.689,5.689,.114,trim)
     for sx in [-1,1]:
         for sy in [-1,1]:
             px,py=cx+sx*2.455,cy+sy*2.455
@@ -124,6 +204,10 @@ def east_walkway():
         def edgebox(t,z,L,dz,col,d=.095,off=2.61):
             box(cx+dx*off-dy*t,cy+dy*off+dx*t,z,L,d,dz,col,atan2(dx,-dy))
         if dx+dy>0:
+            edgebox(0,GALLERY_DECK+.34,4.26,.68,'F1EFE6',.29)
+            edgebox(0,GALLERY_DECK+.69,4.29,.057,trim,.34)
+            for h in (.812,.956,1.103):edgebox(0,GALLERY_DECK+h,4.26,.052,metal,.058)
+            for j in (-1,0,1):edgebox(j*1.42,GALLERY_DECK+.919,.058,.421,metal,.058)
             for z in (4.27,8.39):
                 edgebox(0,z+.101,4.28,.085,trim,.31)
                 for j in range(5):edgebox((j-2)*.854,z+.583,.065,.976,metal,.069)
@@ -164,16 +248,16 @@ def east_walkway():
             put(k*.135,.345,1.17,.047,.051,.62,ivory)
         put(0,.22,h+.105,w+.62,.55,.213,trim)
         put(0,.248,.013,w+.05,.47,.053,'B2B5B3')
-    for z in (.151,4.271,8.391):
+    for z in (GALLERY_DECK+.001,4.271,8.391):
         portal(40.43,cy,pi/2,3.56,2.595,z)
         portal(cx,64.03,pi,3.62,2.595,z)
     group('西侧与教学楼间连廊 · 入口')
-    for z in (.151,4.271,8.391):
+    for z in (GALLERY_DECK+.001,4.271,8.391):
         portal(-40.43,cy,-pi/2,3.56,2.595,z)
         portal(-64.51,cy,pi/2,3.56,2.595,z)
     flush()
 east_walkway()
-gallery('主楼西翼 · 双层风雨连廊',(-64.51,93.35),(-40.43,93.35),[4.,9.,17.,21.])
+gallery('主楼西翼 · 双层风雨连廊',(-64.51,93.35),(-40.43,93.35),(2.775,23.04),(9.03,19.23))
 for row in school_links:
     build_teaching_bridge(row)
 

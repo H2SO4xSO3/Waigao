@@ -18,6 +18,10 @@ def check_lighting():
     assert atlas[5,:,3].min()==0 and atlas[5,:,3].max()==255
     print('Verified light grid sources',len(lamps),'and surface layers',atlas.shape[0])
 if 'lights' in meta:check_lighting()
+# The optional path can also be an archived build from before the new
+# terraces. Always require the complete set in a current checkout.
+grounds=any(name.startswith('田径场围网') for name,*_ in meta['meshes'])
+if len(sys.argv)==1:assert grounds,'missing athletics perimeter'
 kinds=set()
 stand_samples={}
 plants=[]
@@ -48,6 +52,10 @@ with (wd/'world.bin').open('rb') as fp:
             for rgb in ('458658','2384AC','AD4540'):
                 hit=(v[:,16:19]==list(bytes.fromhex(rgb))).all(axis=1)
                 stand_samples[rgb]=pos[hit]@m[0,:,:3].T+m[0,:,3]
+        if name.startswith('宿舍地面 ｜'):
+            assert {30,36,38}<=set(v[:,19]),('porch, brick and return stone',name)
+        if name.startswith('体育馆西 ｜ 二餐和超市'):
+            assert {27,36,38}<=set(v[:,19]),('road, brick and terrace',name)
         if name.startswith(('乔木样本','灌丛样本')):
             for M in m:
                 x,y,z=M[:,3]
@@ -60,6 +68,11 @@ with (wd/'world.bin').open('rb') as fp:
                                 verts=pos@M[:,:3].T+M[:,3]
                                 radius=np.hypot((verts[:,0]-ax)*d-.704,verts[:,1]-ay)
                                 assert radius.min()>3.387,('shrub over fan landing',x,y,name)
+                    if 38<abs(x)<76 and 60<y<103 and grounds:
+                        vx,vy,vz=(pos@M[:,:3].T+M[:,3]).T
+                        rooms=((abs(vx)>40.43)&(abs(vx)<64.64)&(abs(vy-93.35)<2.24))
+                        rooms|=(abs(vx-68.65)<2.24)&(vy>64)&(vy<93.35)
+                        assert not (rooms&(vz<10.31)).any(),('foliage through gallery',x,y,name)
                     if 40.25<x<45.07 and 234<y<286 and stand_samples:
                         verts=pos@M[:,:3].T+M[:,3]
                         side=np.abs(verts[:,1]-260.4)
@@ -125,6 +138,20 @@ roads=[('lower west ramp',-24.16,-20.94,63.45,67.04),('lower east ramp',20.94,24
        ('gym access',-10.07,-5.26,101,134),('gym west doors',-42.9,-34,158,176),('gym east doors',24,35,158,176),
        ('south garden steps',-74.8,-54,-1.37,2.11),('court to track',102.93,105.03,109.84,193.76),
        ('east avenue',46.06,53.21,10.5,89.22),('west avenue',-52.81,-46.06,10.5,89.22)]
+if grounds:
+    for y in (204.91,232.16,288.64):
+        roads.append(('track gate',40.72,56.26,y-1.97,y+1.97))
+    for x,y,left,right in ((-88,225.85,37.073,37.498),(-8,248.15,38.396,41.648)):
+        # The centre of each pair is a planted court with curving paths.
+        # Only the porch and the approach outside each gable are rectangular.
+        roads.append(('west porch forecourt',x-left,x-27.9,y-3.86,y+3.86))
+        roads.append(('east porch forecourt',x+27.9,x+right,y-3.86,y+3.86))
+    roads.extend([('west ground gallery',-64.48,-40.43,91.6,95.1),
+                  ('east ground gallery',40.43,70.4,91.6,95.1),
+                  ('pavilion return',66.9,70.4,64.,93.35),
+                  ('shared terrace',-61.41,-55.65,122.45,178.66),
+                  ('west dorm lane',-54.45,-50.63,192.,258.78),
+                  ('east dorm lane',-46.31,-41.92,199.4,277.12)])
 if any('西区连廊' in n for n,g in geometry):
     roads.extend([('western link',-78.12,-73.86,90.7,120),('under gallery',-86.47,-65.8,108.18,112.32)])
     for k in (-1,1):
@@ -156,6 +183,43 @@ for label,a,b,c,d in roads:
 print('Protected walkways & playing areas:',len(roads),'obstructions',fail)
 def mesh(key):
     return next(g for name,g in geometry if key in name)
+if grounds:
+    # Test the *exported* geometry. The shared south panel belongs to
+    # the basketball court, with two swinging leaves and two clear gaps.
+    porches=[g for name,g in geometry if name.startswith('宿舍地面 ｜')]
+    assert len(porches)==4 and {36,38}<=kinds
+    panels=[g for name,g in geometry if name.startswith('田径场围网')]
+    assert len(panels)==3
+    net=np.concatenate(panels)
+    court=mesh('篮球场 · 围网及出入口')
+    for tri in (court,net):
+        # A diamond consists of two families of clipped sloping wires.
+        dz=np.ptp(tri[:,:,2],axis=1)
+        run=np.linalg.norm(np.ptp(tri[:,:,:2],axis=1),axis=1)
+        assert np.sum((abs(run-dz)<.009)&(dz>1.))>5000
+    def rail(tri,coord,value,lo,hi,z):
+        other=1-coord
+        t=tri[(abs(tri[:,:,coord]-value).max(axis=1)<.062)&
+              (abs(tri[:,:,2]-z).max(axis=1)<.062)&
+              (np.ptp(tri[:,:,other],axis=1)>.33)]
+        spans=t[:,:,other]
+        covered=np.zeros(round((hi-lo)/.05)+1,bool)
+        sample=np.linspace(lo,hi,len(covered))
+        for a,b in zip(spans.min(1),spans.max(1)):
+            covered|=(sample>=a-.001)&(sample<=b+.001)
+        assert covered.all(),('gap in perimeter',value,lo,hi,z)
+    for x,a,b in ((54.06,183.78,235.06),(54.06,285.74,349.44),(150.27,183.78,361.993)):
+        rail(net,0,x,a,b,3.45)
+    rail(net,1,361.993,97.2,150.27,3.45)
+    rail(net,1,183.78,142.28,150.27,3.45)
+    for a,b in ((54.06,64.25),(66.65,102.78),(105.18,142.28)):
+        rail(court,1,183.78,a,b,3.45)
+    for coord,value,mid,span in [(0,54.06,y,2.1) for y in (204.91,232.16,288.64)]+[(1,183.78,144.63,2.35)]:
+        rail(net,coord,value,mid-span,mid+span,2.51)
+        mask=(abs(net[:,:,coord]-value).min(1)<.1)&(net[:,:,2].min(1)<2.42)
+        t=net[mask,:,1-coord]
+        assert not np.any((t.min(1)<mid+span-.11)&(t.max(1)>mid-span+.11)),('blocked net gate',mid)
+    print('Grounds: four surfaced porches, continuous fence rails, open west and south gates, diamond mesh')
 if stand_samples:
     assert 34 in kinds
     for i,(rgb,paint) in enumerate(stand_samples.items()):
