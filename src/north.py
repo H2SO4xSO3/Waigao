@@ -881,7 +881,9 @@ def plant_north():
     for x,lo,hi in [(-48.45,185,283),(-44.09,286,310)]:
         for j,y in enumerate(range(lo,hi,6)):
             if abs(y-248)<7 or abs(y-225)<7:continue
-            tree(x,y,rng.uniform(.894,1.318),rng.choice((1,2,3,4)))
+            # Keep the lower branches of the first two trees inside
+            # the brick verge at the northwest corner of the gym.
+            tree(x+(.698 if y<=191 else 0),y,rng.uniform(.894,1.318),rng.choice((1,2,3,4)))
             for i in range(3):
                 hedge(x+rng.uniform(-.933,.933),y+(i-1)*1.614,rng.uniform(.71,.98),3)
     for j in range(16):

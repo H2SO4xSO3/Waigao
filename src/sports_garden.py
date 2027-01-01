@@ -211,11 +211,8 @@ def plant_sports():
         for j in range(5):
             x=lo+(hi-lo)*j/4
             tree(x,111.007+rng.uniform(-.679,1.09),rng.uniform(.635,.93),4 if j%2 else 0,.114)
-    for x in (-29.376,-23.859,-18.92,-15.22,6.281,11.97,17.874,20.694):
+    for x in (-26.914,-23.859,-16.175,6.798,11.97,17.874):
         tree(x,128.37 if abs(x)<17 else 127.91,rng.uniform(.627,.771),4,.103)
-    for x0,x1 in [(-31.912,-14.535),(6.446,22.104)]:
-        for x in np.linspace(x0,x1,max(2,round(x1-x0)+1)):
-            plant_hedge(x,gym_upper(x)+.844,.554,2,.681,.457,.594)
     for x0,x1 in [(-31.,-21.777),(-15.901,-14.827),(13.,20.76)]:
         for x in np.linspace(x0,x1,max(2,round((x1-x0)*.74))):
             plant_hedge(x,gym_upper(x)+2.006,.821,3,.932,.746,.815)

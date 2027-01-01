@@ -22,6 +22,31 @@ if 'lights' in meta:check_lighting()
 # terraces. Always require the complete set in a current checkout.
 grounds=any(name.startswith('田径场围网') for name,*_ in meta['meshes'])
 if len(sys.argv)==1:assert grounds,'missing athletics perimeter'
+verges=any(name.startswith('运动区 ｜ 西网内侧树池') for name,*_ in meta['meshes'])
+if len(sys.argv)==1:assert verges,'missing track planters'
+verge_samples=0
+def check_crown(name,xyz):
+    # Verify real leaf, bark and ground-cover vertices after instancing.
+    # A root-only test cannot see a low branch obstructing a doorway.
+    x,y,z=xyz.T
+    def clear(area,label):
+        if area.any():
+            raise AssertionError((label,name,xyz[area][0].round(3)))
+    low=z<2.45
+    clear((x>-33.18)&(x<23.18)&(y>=134.86)&(y<199.29)&(z<15.98),'gym wall')
+    clear((abs(x+5)>28)&(abs(x+5)<39)&(abs(y-167)<8.01)&(z<3.1),'gym side door')
+    clear((x>-46)&(x<33.8)&(y>201.71)&(y<208.175)&low,'north road')
+    clear((x>-55.915)&(x<-50.78)&(y>117)&(y<201)&low,'west walk')
+    clear((x>33.81)&(x<40.69)&(y>124)&(y<346)&low,'east road')
+    for cx in (-23,-5,13):
+        clear((abs(x-cx)<3.15)&(y>199.2)&(y<201.58)&(z<4.35),'north exit')
+    clear((abs(x-54.06)<.08)&(y<349.4)&(y>184)&(z<3.51),'west mesh')
+    clear((x>56.296)&(x<67.23)&(y>211.4)&(y<338.95)&(z<3.),'track lane')
+    for cy in (204.91,232.16,288.64):
+        clear((abs(y-cy)<2.08)&(x>40.724)&(x<56.26)&(z<2.47),'west gate')
+    for cy in (211,227.89,304,335):
+        clear((abs(y-cy)<.27)&(abs(x-55.25)<.26),'floodlight')
+    return len(xyz)
 kinds=set()
 stand_samples={}
 plants=[]
@@ -44,6 +69,16 @@ with (wd/'world.bin').open('rb') as fp:
             glass=v[v[:,19]==1,15].reshape(-1,3)
             assert np.all(glass>0) and np.all(glass==glass[:,0:1])
         m=np.frombuffer(fp.read(k*48),'f').reshape(k,3,4)
+        if verges and flags&6:
+            if name.startswith('园艺 ｜ 花木 · 平剪冬青'):
+                assert flags&4 and np.all(v[:,19]==29)
+            if name.startswith('乔木样本 · 运动区'):
+                accents=name.startswith(('乔木样本 · 运动区金叶','乔木样本 · 运动区紫叶'))
+                assert flags&2 and np.all(v[v[:,19]==12,15]==(127 if accents else 0))
+            for M in m:
+                x,y,z=M[:,3]
+                if (-64<x<76 and 107<y<360) or (k==1 and x==0):
+                    verge_samples+=check_crown(name,pos@M[:,:3].T+M[:,3])
         if '十六块透光篮板' in name:
             assert flags&1 and len(v)==16*6 and np.all(v[:,19]==22) and k==1
             print('All sixteen basketball backboards are in the transparent pass')
@@ -84,6 +119,9 @@ with (wd/'world.bin').open('rb') as fp:
             xyz=pos@M[:,:3].T+M[:,3]
             geometry.append((name,xyz.reshape(-1,3,3)))
     assert not fp.read(1)
+if verges:
+    assert verge_samples>0
+    print('Sports verges, clear crown and branch vertex samples',verge_samples)
 if 'lights' in meta:assert set(range(18,34))<=kinds,sorted(kinds)
 print('Model SHA256',meta['sha256'],'triangles',meta['triangles'])
 for side,sign in [('东',1),('西',-1)]:

@@ -26,10 +26,11 @@ exec(compile((src/'sports_garden.py').read_text(encoding='utf-8-sig'),'sports_ga
 sports_forecourt()
 exec(compile((src/'square_west.py').read_text(encoding='utf-8-sig'),'square_west','exec'),globals())
 square_west()
+exec(compile((src/'sports_verges.py').read_text(encoding='utf-8-sig'),'sports_verges','exec'),globals())
 group('体育馆 ｜ 侧门行道树池')
 # Both side portals share the y=167 axis. Keep their full width clear.
 for x in (-39.34,29.34):
-    for lo,hi in [(133.2,157.5),(176.5,199.32)]:bed(x-2.42,x+2.42,lo,hi,5,8,1.092)
+    for lo,hi in hall_beds:bed(x-2.42,x+2.42,lo,hi,5,8,1.092)
 # Trees along the table area stop outside the ends of the rows. Clear the whole court.
 group('球场 ｜ 场外树池和通道')
 bed(123.05,126.21,78.33,104.27,5,1,.771)
@@ -37,7 +38,7 @@ bed(129.9,139.667,74.46,104.21,6,0,.974)
 exec(compile((src/'district.py').read_text(encoding='utf-8-sig'),'district.py','exec'),globals())
 district_paving()
 group('运动区 ｜ 围墙与跑道边分段树池')
-for a,b in [(118.68,131.25),(138.9,163.03),(171.41,182.7)]:bed(42.68,46.62,a,b,round((b-a)/5),3,1.)
+for a,b in court_beds:bed(42.68,46.62,a,b,round((b-a)/5),3,1.)
 # A single narrow verge fits between lane eight and the east boundary.
 # Break it at each floodlight, leaving the whole approach from the washroom clear.
 for i in range(6):
@@ -59,7 +60,15 @@ def plant_beds():
             scale=rng.uniform(.912,1.076)*size
             tx=x+(t*w if along else rng.uniform(-.183,.183))
             ty=y+(t*d if not along else rng.uniform(-.183,.183))
-            tree(tx,ty,scale,kind if j%4!=1 or kind==8 else 0,.16)
+            if kind==8:
+                # In the aerial view each bank reads as a connected yellow
+                # canopy. Its crown flares out above a straight clear stem.
+                yaw=rng.uniform(0,2*pi)
+                tall=scale*rng.uniform(.888,1.039)
+                verge_instance('金叶' if (j+(x<0))%2 else '金叶乙',
+                               '体育馆侧门 · 黄绿树列',tx,ty,.166,yaw,scale,scale,tall)
+            else:
+                tree(tx,ty,scale,kind if j%4!=1 else 0,.16)
         if not hedge:continue
         # Low clipped planting is kept inside the kerb. Breaks correspond to crossing paths.
         n=max(2,round(length/1.139))

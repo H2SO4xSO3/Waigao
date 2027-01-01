@@ -46,7 +46,7 @@ with (wd/'world.bin').open('wb') as out:
                 if slot.name=='needles':continue
                 if not label.startswith('乔木') or slot.name not in {'615142','6D5540','665440','E0E0D3','6C5744'}:
                     pal[mi,3]=12
-        if label.startswith('园艺 ｜ 花木 · 立德楼平剪'):
+        if label.startswith(('园艺 ｜ 花木 · 立德楼平剪','园艺 ｜ 花木 · 平剪冬青')):
             pal[:,3]=29  # dense clipped holly, retain the solid hedge core
         p=np.zeros((len(t),3,20),np.uint8)
         p[:,:,:12]=v.view(np.uint8)
@@ -71,6 +71,10 @@ with (wd/'world.bin').open('wb') as out:
         if foliage.any():
             # Shape the diffuse lobes around the crown instead of lighting each
             # coarse triangle as a flat plate. The silhouette stays unchanged.
+            # Glass occupancy and leaf accents are disjoint. Share the
+            # signed normal's spare byte without changing the mesh layout.
+            if label.startswith(('乔木样本 · 运动区金叶','乔木样本 · 运动区紫叶')):
+                p[foliage,:,15]=127
             verts_leaf = v[foliage]
             extent = np.ptp(verts_leaf, axis=(0,1))
             offset = verts_leaf-(verts_leaf.min(axis=(0,1))+.5*extent)

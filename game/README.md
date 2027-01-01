@@ -2,6 +2,16 @@
 
 游戏成品在 [outputs/外高](../outputs/外高/)。程序运行时只需要 `外高.exe`。操作和范围见 [操作说明](../outputs/外高/操作说明.txt)。
 
+## v0.8.3 体育馆四周与西看台绿化
+
+[环馆四面](../outputs/外高/校园实景/左旧右新%2012%20体育馆四面绿化.png)　·　[西网内外](../outputs/外高/校园实景/左旧右新%2013%20西网内外.png)　·　[树影夜景](../outputs/外高/校园实景/左旧右新%2014%20树影夜景.png)
+
+- `src/sports_verges.py` 生成场馆四面和西网内外的种植带。东西两列树在侧门处留出前场，北墙的树冠向道路一侧偏斜，南面绿篱跟随弯道。共用网格的树木和地被使用独立的随机序列，调整某处种植时不改变远处的树列。
+- `src/sports.py` 定义西网、三处网门和四个灯杆的位置。内侧六段树池随这些位置分段。网外路边和看台后方的花池与宿舍前路、停车位分开。
+- `game/check_layout.py` 检查实例变换后的树干、树冠和地被顶点，核对外墙、低枝、网门、灯杆和跑道。Blender 中的 `src/verify_corridor.py` 复测六段树池、三条砖路和北侧出口。全量游戏验证另含 24 段贴近花池、道路边缘和最外道的往返测试。
+- 从项目根目录运行 `.\outputs\外高\外高.exe --test --grove --high` 以固定机位复查 40 张上午、28 张下午及 16 张夜景。三批图片从 `work/play/screen1501.bmp`、`screen1551.bmp`、`screen1601.bmp` 开始，后两批只取部分机位。用 `python -X utf8 game/movie.py release district` 录制环馆至西看台的 60 秒路线。
+- `--online`、`--family` 和 `--reference`、`--lights` 有一部分截图编号重合。比较全部画面时先做联机和角色测试，最后生成光照测试与 4∶3 画面，或分别使用独立测试目录。
+
 ## v0.8.2 一层连廊、宿舍门前与田径场围网
 
 [四处入口](../outputs/外高/校园实景/四处入口.png)　·　[同机位日景](../outputs/外高/校园实景/左旧右新%2009%20连廊空地宿舍和围网.png)　·　[同机位夜景](../outputs/外高/校园实景/左旧右新%2011%20四处夜景.png)
@@ -11,7 +21,7 @@
 - `src/north.py` 按每个门廊到校道的实际模型间距布置地面分界。白线分成砖地、路缘立面和校道三段。檐灯照到门前地坪。石材和小砖的材质在 Blender 与游戏中分别实现。
 - `src/sports.py` 用同一个函数制作球场和田径场的菱形围网。南边共用已有围网，两处双扇网门保留。西侧设三个带横梁的通行口，另有一个南口对着公厕前路。网格没有横穿看台楼梯。
 - `game/check_layout.py` 读取导出文件验证围栏连续性、门洞净空、铺地材质和种植边界。`src/verify_corridor.py` 在 Blender 内逐级测量石阶，检查两楼间的上空、四个门廊和网门。`game/verify.h` 用角色碰撞从两个横向位置双向穿行，并检查从围网前跳起的结果。
-- `.\outputs\外高\外高.exe --test --grounds --high` 按 `game/grounds_verify.h` 的固定机位输出 48 张日景及 29 张夜景。文件在 `work/play`，第一张日景是 `screen1401.bmp`，同一机位夜景编号加 50。用 `--district` 复查其余区域。运行 `python -X utf8 game/movie.py release district` 录制本版 60 秒路线。
+- `.\outputs\外高\外高.exe --test --grounds --high` 按 `game/grounds_verify.h` 的固定机位输出 48 张日景及 29 张夜景。文件在 `work/play`，第一张日景是 `screen1401.bmp`，同一机位夜景编号加 50。用 `--district` 复查其余区域。
 
 ## v0.8.1 体育馆两侧与田径场
 
@@ -189,13 +199,11 @@ blender --factory-startup --disable-autoexec -b --python-exit-code 1 --python ga
 
 - `--test --frog --high` 输出角色转面、动作、第一人称和校门。`--test --gates --high` 只输出 260、261 号画面。对照页采用同一个渲染器，载入两个版本的校园数据。把旧版、新版截图文件夹路径分别作为 `game/gate_compare.py` 的两个参数即可重新生成。
 - `--test --bench --1440` 在均衡档测第一人称。可追加 `--third` 测第三人称，或追加 `--fast` 测流畅档。测试完一轮先保留日志，下一轮会重写 `work/play/test.txt`。
-- 上一版游戏和文档保留在 [v0.3](../outputs/外高漫游v0.3/)。上一版脚本、校园模型及导出数据在 `work/rollback_03`，恢复时按相对路径取回需要的文件。
-
 ## v0.3 场景和测试
 
 校园仍以 Blender 工程为准。西侧连廊和楼梯的尺寸在 `src/west_link.py`，主楼弧坡在 `src/curved_entry.py`，四个内院和立面分见 `src/courtyard.py`、`src/school_facade.py`，体育馆与广场见 `src/sports_garden.py` 和 `src/square_west.py`。新增通道、上下楼和弧坡的实际移动测试在 `game/west_verify.h`。
 
-[对照页](../outputs/外高漫游v0.3/修改前后对照.html)有 14 组固定机位，内嵌两版的 WebP 图片。先在该版本项目目录中运行带 `--test --photos --high` 参数的程序，存好两套生成的 screen201 至 screen216 系列 BMP 图，再生成页面。已有的成品对照页可以独立打开。查看上一轮接缝回放请打开 [v0.2 对照页](../outputs/外高漫游/修改前后对照.html)。
+旧对照工具使用两组固定机位。分别在要比较的版本运行 `--test --photos --high`，将两套 screen201 至 screen216 系列 BMP 图保存在独立的临时目录，再用 `game/compare.py` 生成内嵌 WebP 图片的对照页。
 
 ```powershell
 python -X utf8 game/compare.py 'work/edition03/before/work/play' 'work/edition03/iterationC/work/play' 'work/edition03/复核对照.html'
@@ -203,8 +211,8 @@ python -X utf8 game/compare.py 'work/edition03/before/work/play' 'work/edition03
 
 性能测试路线见 `game/benchmark.h`。使用 `--test --bench` 运行 1920×1080 均衡档，可追加 `--1440`、`--fast` 或 `--high`。测试在隐藏窗口中运行，关闭垂直同步，走六段路线，每段预热 26 帧后测 150 帧。每轮结束保存 `work/play/test.txt` 再开始下一轮。不要用渲染用时的倒数代替实际显示帧率。
 
-[v0.3 数据](../outputs/外高漫游v0.3/帧耗时实测.csv)的 gate、court、turn、bridge、gym、shade 分别代表入口中轴、教学楼内院、快速转向、西侧教学区、体育馆前和宿舍树荫。total 汇总六段的 900 帧。普通运行时在游戏设置中开启「显示帧率与耗时」查看实际帧间隔。模型和渲染效果详见[还原与测试](../outputs/外高漫游v0.3/还原与测试.md)。
+v0.3 性能记录的 gate、court、turn、bridge、gym、shade 分别代表入口中轴、教学楼内院、快速转向、西侧教学区、体育馆前和宿舍树荫。total 汇总六段的 900 帧。普通运行时在游戏设置中开启「显示帧率与耗时」查看实际帧间隔。
 
-## 旧版
+## 查找历史版本
 
-[v0.2](../outputs/外高漫游/外高漫游.exe)可以直接运行。v0.3 更新前的文件位于 `work/rollback_02`，初版文件位于 `work/rollback_01`。如需恢复，先另存当前改动，再按相对路径取回旧工程和相应脚本。
+在 [GitHub Releases](https://github.com/H2SO4xSO3/Waigao/releases) 查看已发布的客户端和好友包。源代码和模型按 Git 历史保存。本机旧版目录、旧安装包和测试缓存会在新版校验通过后清理，早期未发布的程序不保证能下载。

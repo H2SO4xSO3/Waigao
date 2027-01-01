@@ -341,7 +341,7 @@ void main(){
   float area=mix(sprig.a,detail.a,.278);
   if(area<(.315+.248*grazing)*clip)discard;
   float green=dot(base,vec3(.253,.675,.072));
-  base=mix(base,vec3(green)*vec3(.957,1.033,.787),.52);
+  base=mix(base,vec3(green)*vec3(.957,1.033,.787),mix(.52,.114,pane));
   float mottling=fbm(uv*.79);
   base*=.713+(.266*mottling)+clip*(sprig.b+.497*detail.b-.789)*.856;
   vec3 leaf=vec3(sprig.rg-.5,detail.r-.5);

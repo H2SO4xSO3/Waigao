@@ -126,12 +126,12 @@ def district_paving():
         for i in (-2,-1,0,1,2):
             box(x,167+i*3.4,.052,12.765,.029,.007,'8D918C')
     # Small low beds either side of each north exit, no hedge in front of the doors.
-    for a,b in ((-32.5,-26.74),(-19.28,-8.71),(-1.29,9.22),(16.81,22.36)):
+    for a,b in north_beds:
         bed_edge(a,b,199.34,201.417,.597)
         for j in range(round((b-a)/1.05)):
             hedge(a+.68+j*1.009,200.181,.68,.667,.534,3)
     bed_edge(-41.137,25.227,208.49,215.426,2.424)
-    avenue(-40.74,24.731,210.499,4.529,.989,1)
+    avenue(-40.74,24.731,210.914,4.529,.989,1)
     for j in range(18):
         x=-38.983+3.649*j
         # Maintain the gap at the centre of the long dormitory facade.
@@ -142,11 +142,9 @@ def district_paving():
         lantern(x,208.806,-pi/2)
         drain(x+1.27,208.05)
     for x in (-38.28,-15.38,6.25,24.13):drain(x,201.924)
-    # A clipped hedge behind the lamps follows the entire north walk.
-    # Vary the top by a few centimetres to keep its continuous silhouette.
-    for j in range(68):
-        x=-39.337+j*.931
-        hedge(x,209.213,.681,.581,.581+.02*cos(j*1.72),2)
+    # The former row used 68 independent shrub rotations at this point.
+    # Reserve its slots so replanting the hall leaves distant courts intact.
+    district_shrubs.extend([None]*68)
     # Return the west and east corners of the broad paved path.
     for y in (201.725,208.107):
         box(-8.09,y,.04,64.686,.117,.006,'B6B5AC')
@@ -186,7 +184,7 @@ def district_paving():
             box(x,y,.063,.129,3.971,.034,'685851')
             for i in range(29):
                 box(x,y+(i-14)*.134,.082,.123,.04,.009,'95877D')
-    for a,b in ((210.31,228.394),(292.464,306.72),(310.661,336.38)):
+    for a,b in outer_beds:
         bed_edge(34.134+TRACK_DX,43.815+TRACK_DX,a,b,1.964)
         n=round((b-a)/4.)
         for i in range(n):
@@ -197,11 +195,13 @@ def district_paving():
             y=a+.967+k*1.122
             hedge(35.192+TRACK_DX,y,.582,.782,.462)
             hedge(42.018+TRACK_DX,y,.788,.89,.655,3)
-    for y in (236.797,241.65,254.796,260.81,267.611,275.38,281.207,284.155):
-        # One pit per trunk on the stadium side, outside the dorm portico.
-        bed_edge(33.524+TRACK_DX,35.63+TRACK_DX,y-1.185,y+1.185,.398)
-        district_trees.append((34.18+TRACK_DX,y,.626+.018*cos(y),4 if 250<y<271 else 3))
-        for t in (-1,1):hedge(34.496+TRACK_DX,y+t*.657,.49,.477,.307)
+    # Keep the entrance to the dormitory open. Two narrow planted strips
+    # shade the path behind the stands without covering the crosswalk.
+    for a,b in ((235.526,243.331),(253.27,285.158)):
+        bed_edge(41.703,44.848,a,b,1.097)
+    for y in (236.797,241.65,254.796,260.81,267.611,275.38,281.207,283.85):
+        district_trees.append((43.186+.127*sin(y),y,.712+.023*cos(y),1 if 250<y<271 else 3))
+        for t in (-1,1):hedge(43.863,y+t*.657,.517,.615,.447)
     for a,b in ((216.785,241.125),(255.213,278.634)):
         bed_edge(25.958,29.666,a,b,1.127)
         for i in range(22):hedge(28.831,a+.624+1.048*i,.654,.677,.486,3)
@@ -528,6 +528,7 @@ def district_paving():
     for y in (89.394,97.683):
         box(-53.498,y,.033,3.885,.129,.005,'C5BEAC')
     flush()
+    sports_verges(bed_edge,slab)
 
 
 def plant_district():
@@ -535,5 +536,7 @@ def plant_district():
     rng.seed(861729)
     section('07G  校道 ｜ 运动区与东院的树列')
     for x,y,size,kind in district_trees:tree(x,y,size,kind,.129)
-    for item in district_shrubs:plant_hedge(*item)
+    for item in district_shrubs:
+        if item is None:rng.random()
+        else:plant_hedge(*item)
     rng.setstate(state)

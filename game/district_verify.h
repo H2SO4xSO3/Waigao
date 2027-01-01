@@ -218,30 +218,29 @@ void districtMovie(){
   }
   check(glGetError()==GL_NO_ERROR,"district travelling shot");
  };
- auto& view=districtViews;
- auto& ground=groundViews;
- // Follow the crossings into the residential district and onto the track.
- // The night sequence returns to the same pedestrian viewpoints.
- cut(517,{{145,122,54},{-9,122,7.56f},34},{{127,129,48},{-1,124,6.9f},35});
- cut(522,{{49,86.9f,1.74f},{53.2f,93.35f,2.55f},60},ground[4]);
- cut(528,{{69.05f,90.74f,2.48f},{68.65f,69.51f,1.76f},52},ground[5]);
- cut(537,ground[0],{{-50.57f,99,1.74f},{-55.68f,93.35f,1.91f},58});
- cut(544,ground[35],{{-52.35f,93.87f,1.74f},{-61.45f,93.22f,1.78f},55});
- cut(549,ground[46],{{-57.77f,92.53f,2.43f},{-45.4f,93.36f,1.74f},56});
- cut(561,ground[28],{{-49.81f,168.85f,25.6f},{-60.16f,144.24f,1.64f},51});
- cut(569,ground[8],{{-51.84f,133.04f,1.77f},{-62.42f,130.53f,2.19f},58});
- cut(579,ground[11],{{-48.42f,151.36f,13.23f},{-62.65f,149.75f,1.05f},62});
- cut(586,ground[9],{{-52.4f,160.9f,1.79f},{-64.9f,164.65f,2.28f},53});
- cut(612,{{-1.4f,197,119},{-1.4f,215,0},39},view[8]);
- cut(625,ground[15],{{-48.73f,226.03f,1.74f},{-58.21f,225.85f,2.07f},59});
- cut(642,ground[12],{{33.42f,249.31f,1.87f},{24.6f,248.15f,1.87f},58});
- cut(673,ground[18],ground[45]);
- cut(708,ground[19],{{48.43f,232.33f,1.73f},{61.7f,232.18f,1.76f},57});
- cut(765,ground[25],{{76,173,72},{102,275,2},57});
- cut(808,ground[22],{{144.63f,181.31f,1.77f},{144.63f,229,2.56f},47});
- cut(1151,ground[1],{{-51.58f,92.17f,1.75f},{-61.7f,93.2f,1.8f},55});
- cut(1175,ground[12],{{35.25f,249.12f,1.78f},{24.75f,248.07f,2.16f},55});
- cut(1199,{{82.25f,247,5.3f},{49.25f,256.4f,2.6f},34},view[9]);
+ auto& garden=groveViews;
+ // Approach the south garden, turn round the hall, then follow the
+ // public path and come back inside the track. Each shot lasts 3 seconds.
+ cut(515,{{65,115,98},{-3,163,.42f},49},garden[16]);
+ cut(523,garden[0],{{28.71f,118.9f,1.73f},{12.44f,131.05f,2.87f},57});
+ cut(527,garden[2],{{19.81f,121.88f,1.7f},{9,128.55f,2.48f},53});
+ cut(531,{{4.11f,110.93f,1.88f},{-3.28f,136.5f,4.7f},55},garden[1]);
+ cut(538,{{-56.44f,129.72f,1.73f},{-40.12f,147.7f,3.58f},56},garden[14]);
+ cut(544,garden[13],{{-50.48f,166.52f,1.71f},{-34,167,4.42f},57});
+ cut(552,garden[11],{{-43.49f,197.28f,1.74f},{-39.84f,177.24f,3.18f},57});
+ cut(557,garden[10],{{-32.27f,204.79f,1.72f},{-4.08f,205.46f,2.75f},55});
+ cut(569,{{34.01f,215.8f,24.87f},{-10,198,1},46},garden[7]);
+ cut(573,garden[5],{{51,159,14.45f},{24,167,6.17f},57});
+ cut(582,garden[3],{{37.25f,131.95f,1.73f},{32.9f,162.2f,3.71f},56});
+ cut(595,garden[4],{{37.34f,167.56f,1.74f},{22,167,4.9f},62});
+ cut(607,garden[18],{{37.22f,180.05f,1.73f},{41.2f,212,3.51f},54});
+ cut(629,{{66.11f,244.63f,35.18f},{48,211,1},46},garden[33]);
+ cut(643,garden[19],{{37.22f,215.36f,1.74f},{43.62f,236.42f,2.58f},56});
+ cut(812,garden[20],{{48.21f,232.13f,1.72f},{60.23f,232.19f,1.88f},58});
+ cut(969,garden[21],{{58.88f,233.49f,1.71f},{54.11f,217.26f,2.88f},54});
+ cut(983,garden[27],{{58.48f,289.78f,1.72f},{54.41f,311.05f,2.91f},54});
+ cut(1178,garden[8],{{17.68f,204.88f,1.73f},{-16.35f,204.91f,2.67f},53});
+ cut(1199,{{67.81f,230.62f,1.78f},{54.19f,235.28f,3.45f},55},garden[38]);
  check(count==3600,"60 seconds of the updated campus approaches");
  ready=active=false;
 }

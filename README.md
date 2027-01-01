@@ -2,6 +2,20 @@
 
 三门峡市外国语高级中学商贸路校区的 Windows 3D 漫游游戏。可离线单人探索，也能邀请朋友一起逛校园。
 
+## v0.8.3 · 体育馆四周与西看台绿化
+
+[下载 Windows 版和好友包](https://github.com/H2SO4xSO3/Waigao/releases/tag/v0.8.3)　·　[操作说明](outputs/外高/操作说明.txt)　·　[实机九景](outputs/外高/校园实景/环馆与看台九景.png)
+
+![体育馆南面花带、东门树列、北路与田径场西侧](outputs/外高/校园实景/体育馆与西侧绿带.png)
+
+| 在哪里看 | 路线 | 左旧右新的对照图 |
+| --- | --- | --- |
+| **6** 体育馆前 | 顺着宣传栏前的花带向东绕，经过两侧大门前的黄绿树列。走到馆后，靠宿舍这一侧能看见一长排冬青，另一侧的树池在出口处断开。 | [环馆四面](outputs/外高/校园实景/左旧右新%2012%20体育馆四面绿化.png) |
+| **7** 田径场 | 沿第八道经过西看台。围网内是刷白下段树干的窄冠树，网外是较宽的乔木和灌丛。穿过网门，花池在宿舍入口让出通道。 | [西网内外](outputs/外高/校园实景/左旧右新%2013%20西网内外.png) |
+| **O** 校园时间 | 把时间停在 16:09 看树影，或调到 19:38 看北路的灯光和跑道外侧的树冠。 | [夜景](outputs/外高/校园实景/左旧右新%2014%20树影夜景.png) |
+
+单人和多人使用同一份模型。联机时请一起更新客户端，服务器沿用 v0.6.0。此次只改室外，树种、数量、株距与花池尺寸根据航拍和地面影像估计。
+
 ## v0.8.2 · 从主楼连廊走到看台
 
 [下载 Windows 版和好友包](https://github.com/H2SO4xSO3/Waigao/releases/tag/v0.8.2)　·　[操作说明](outputs/外高/操作说明.txt)　·　[同机位对照，左旧右新](outputs/外高/校园实景/左旧右新%2009%20连廊空地宿舍和围网.png)　·　[夜间对照](outputs/外高/校园实景/左旧右新%2011%20四处夜景.png)
@@ -81,7 +95,7 @@ v0.8.1 中操场、看台、球门和灯杆整体向东平移了 9.25 米。保�
 
 ## 和朋友一起玩
 
-从 [Releases](https://github.com/H2SO4xSO3/Waigao/releases) 下载 Windows x64 程序。v0.8.2 客户端沿用 v0.6.0 服务器。单人或加入朋友的房间只需游戏客户端，房主另需独立服务器。启动后点击画面即可选择模式。
+从 [Releases](https://github.com/H2SO4xSO3/Waigao/releases) 下载 Windows x64 程序。v0.8.3 客户端沿用 v0.6.0 服务器。单人或加入朋友的房间只需游戏客户端，房主另需独立服务器。启动后点击画面即可选择模式。
 
 1. 房主打开服务器，开启公网房间。等状态就绪，点「复制邀请」，私发给朋友。房主电脑需要已有 cloudflared。
 2. 双方进入「多人游戏」，输入不同昵称，再从奶蛙、奶蛋、小奶蛙、奶鼠和奶豆中选择一个。房主点「本机房间」，朋友复制邀请后点「粘贴邀请加入」。
@@ -122,7 +136,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Model restore failed' }
 ```powershell
 python -X utf8 game/check_layout.py
 $exe = (Get-Item -LiteralPath 'outputs/外高/外高.exe').FullName
-foreach ($test in @('--cloud-check --high','--cloud-check','--cloud-check --fast','--clouds --high','--lights --high','--reference --high','--street --high','--stress','--ui','--family --high')) {
+foreach ($test in @('--grove --high','--grounds --high','--district --high','--cloud-check --high','--cloud-check','--cloud-check --fast','--clouds --high','--lights --high','--reference --high','--street --high','--stress','--ui','--family --high')) {
     $p = Start-Process -FilePath $exe -WorkingDirectory (Get-Location).Path -ArgumentList "--test $test" -WindowStyle Hidden -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "Failed $test" }
     Get-Content -LiteralPath work/play/test.txt -Tail 2
@@ -131,4 +145,4 @@ foreach ($test in @('--cloud-check --high','--cloud-check','--cloud-check --fast
 
 [游戏代码与构建说明](game/README.md) · [界面规范](DESIGN.md) · [校园生成脚本](src/campus.py) · [商贸路与校门](src/approach.py)
 
-`game/README.md` 里提到的历史视频、旧版本对照和工作目录由本地保留。仓库只包含项目文件和选定的实机画面。
+仓库包含项目文件和选定的实机画面。[历史发布](https://github.com/H2SO4xSO3/Waigao/releases)保留已上传的程序与好友包。旧构建缓存和测试帧不随仓库分发。

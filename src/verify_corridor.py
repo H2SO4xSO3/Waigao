@@ -73,6 +73,18 @@ for x,y,dx,dy in [(54.06,216.,1,0),(54.06,337.,1,0),(150.27,261.,1,0),(114.4,361
  z,obj=hit(x-dx*.5,y-dy*.5,1.7685,dx,dy,0,1)
  assert obj and obj.startswith('田径场围网'),(x,y,obj)
 print('TRACK: four through gates, lintels, adjoining panels, east and north perimeter')
+# Shoot from just above the turf so the ray hits the soil, not a crown.
+for y in (186.58,208.41,216.31,294.28,311.42,342.17):
+ z,obj=hit(55.289,y,.153)
+ assert obj and obj.startswith('运动区 ｜ 西网内侧树池') and abs(z-.129)<.002,(z,obj)
+for y in (204.91,232.16,288.64):
+ for x in (42.11,51.15,54.81,56.05):
+  z,obj=hit(x,y,.315)
+  assert z is not None and abs(z-.068)<.002,(x,y,z,obj)
+for x in (-23.,-5.,13.):
+ for dx in (-2.,0.,2.):
+  assert not hit(x+dx,201.74,1.75,0,-1,0,2.22)[1],(x,dx)
+print('VERGES: six inner beds, three brick paths, clear north exit aprons')
 for o in tables:
  x,y,z=o.location
  assert abs(hit(x+.2,y+.7,1.3)[0]-z-.76)<.001

@@ -259,6 +259,13 @@ void motionCheck(bool stress=false){
   }
   for(float y:{204.91f,232.16f,288.64f})
    both({37.25f,y+side},{59.08f,y+side},"west track gate from through road");
+  // Sweep the edges of the planting, not only the centre of each road.
+  // Walk to the three north doors and back, then along the outer running lane.
+  for(float x:{-23.f,-5.f,13.f})
+   both({x+side*2,207.67f},{x+side*2,199.92f},"north exit between the two planters");
+  both({-43.82f,204.91f+side*3},{33.37f,204.91f+side*3},"both verges of the north road");
+  both({37.25f+side*3.2f,126.25f},{37.25f+side*3.2f,342.43f},"edge of road behind stand");
+  both({57.64f+side,211.87f},{57.64f+side,337.61f},"outer running lane by poplars");
   both({-59.37f+side,122.67f},{-59.37f+side,178.09f},"continuous forecourt past both shops");
   both({-53.16f+side,117.52f},{-53.16f+side,218.39f},"west lane from bridge to dormitory");
   both({-43.52f+side,203.12f},{-43.52f+side,257.06f},"east side of dormitory median");

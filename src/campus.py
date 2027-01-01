@@ -39,6 +39,7 @@ sys.path.insert(0,str(src))
 from surfaces import load_surfaces, surface_nodes, FIR_UV
 load_surfaces(src/'surfaces')
 mats={}
+backlit_leaves=set()
 # IDs 15..17 are reserved for playable characters. Distinguish fixtures
 # from white masonry so only the actual light sources emit after dusk.
 special={
@@ -160,6 +161,21 @@ def material(key):
   links.new(leaf.outputs[0],bump.inputs['Height'])
   links.new(bump.outputs[0],bs.inputs['Normal'])
   bs.inputs['Roughness'].default_value=.576
+  if key in backlit_leaves:
+   # Pruned and flowering crowns transmit some sun through the leaf.
+   # Cut small gaps into the edge instead of a solid faceted silhouette.
+   gaps=nodes.new('ShaderNodeMath');gaps.location=(-300,-526)
+   gaps.operation='LESS_THAN';gaps.inputs[1].default_value=.659
+   links.new(smalltex.outputs['Distance'],gaps.inputs[0])
+   links.new(gaps.outputs[0],bs.inputs['Alpha'])
+   thin=nodes.new('ShaderNodeBsdfTranslucent');thin.location=(12,535)
+   links.new(ramp.outputs['Color'],thin.inputs['Color'])
+   links.new(bump.outputs[0],thin.inputs['Normal'])
+   mix=nodes.new('ShaderNodeMixShader');mix.location=(391,366)
+   mix.inputs[0].default_value=.244
+   links.new(bs.outputs[0],mix.inputs[1]);links.new(thin.outputs[0],mix.inputs[2])
+   out=nodes.get('Material Output');out.location=(658,366)
+   links.new(mix.outputs[0],out.inputs['Surface'])
  if key in ('BBCECF','A2BFC0'):
   bs.inputs['Emission Color'].default_value=rgb+(1.,)
   bs.inputs['Emission Strength'].default_value=.724
@@ -560,12 +576,14 @@ exec(compile((src/'plantings.py').read_text(encoding='utf-8-sig'),'plantings','e
 
 plant_approach()
 plant_north()
+verge_meshes=verge_species()
 plant_beds()
 plant_district()
 courtyard_plants()
 plant_sports()
 square_plants()
 plant_edges()
+plant_verges()
 section('08  镜头 · 日光')
 exec((src/'shots.py').read_text(encoding='utf-8-sig'),globals())
 sun=add('清晨 · 主光',bpy.data.lights.new('阳光','SUN'));sun.data.energy=3.81

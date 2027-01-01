@@ -8,6 +8,8 @@ TRACK_RADIUS,TRACK_LANE=36.5,1.22
 TRACK_X=SHELTER_AXIS-TRACK_RADIUS-4*TRACK_LANE
 COURT_ENTRY=75.75+1.5*18.82
 TRACK_GATES=(204.91,232.16,288.64)
+TRACK_WEST=TRACK_X-49.19
+WEST_POLES=(211.,227.89,304.,335.)
 TRACK_DX=TRACK_X-94.  # local origin used by the stand and its painted apron
 
 
@@ -298,10 +300,9 @@ def build_sports():
 
     group('运动区｜田径场 · 两侧白色投光灯')
     for sx in (-1,1):
-        for offset in (-62.,-31.,0.,31.,62.):
-            a, b = x+sx*48., y+offset
-            if sx<0 and offset==0:continue  # 中部看台的上场通道净空
-            if sx<0 and offset==-31.:b=227.89  # clear the southern gate, its approach and the end stair
+        positions=WEST_POLES if sx<0 else (211.,242.,273.,304.,335.)
+        for b in positions:
+            a=x+sx*48.
             box(a,b,.32,1.32,1.32,.58,'ABAB9E')
             rod((a,b,.55),(a,b,9.8),.15,white,10)
             rod((a,b,9.8),(a,b,14.9),.114,white,10)
@@ -424,7 +425,7 @@ def build_sports():
     # Return the mesh into their *sides*, never across their lower stairs.
     # The existing north fence of the basketball courts forms the south
     # boundary. Share it instead of drawing two nets against each other.
-    W,E=x-49.19,x+47.02
+    W,E=TRACK_WEST,x+47.02
     group('田径场围网 ｜ 看台南北、体育馆北侧的通行门')
     cursor=183.78
     for ymid in TRACK_GATES:
