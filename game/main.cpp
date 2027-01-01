@@ -105,6 +105,7 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR cmd,int){
   else if(test(L"--district"))districtCheck();
   else if(test(L"--grounds"))groundCheck();
   else if(test(L"--grove"))groveCheck();
+  else if(test(L"--west"))westCheck();
   else if(test(L"--clouds"))cloudViews();
   else if(test(L"--cloud-check"))cloudCheck();
   else if(test(L"--sky-bench"))cloudBenchmark();

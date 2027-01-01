@@ -1,4 +1,12 @@
 """生活区与西北侧。以校门中轴为原点，北向为正。边界和建筑平面源于外观影像估算。"""
+# Recesses between the ends of the paired dormitories and the through
+# road, read from south to north. End walls alternate west/east. Positive
+# side means that the crown is trained eastward, away from a west wall.
+gable_beds=((-54.465,-52.055,192.82,210.10,1),
+            (-43.945,-41.535,216.73,233.86,-1),
+            (-54.465,-52.055,241.46,258.61,1),
+            (-43.945,-41.535,262.32,279.45,-1))
+
 north_yards=[('西院',-88.,201.7,250.),('东院',-8.,225.4,270.9)]
 north_blocks=[(name+end,x,y) for name,x,a,b in north_yards for end,y in [('南楼',a),('北楼',b)]]
 north_back=[('西北折楼',-80.35,291.45),('北侧折楼',-3.86,315.05)]
@@ -628,7 +636,7 @@ def yard_paving():
         flush()
     group('宿舍区校道 ｜ 浅灰路缘 · 林荫带和步行口')
     # Shallow edging bands join each gateway without closing the east-west footpaths.
-    for x,lo,hi,width in [(-134,110,272,17.722),(-48.45,183,279,3.978),(-44.09,284,310,3.24)]:
+    for x,lo,hi,width in [(-134,110,272,17.722),(-44.09,284,310,3.24)]:
         spans=[]
         for _,_,a,b in north_yards:
             if x<-100 and a>210:continue
@@ -642,7 +650,7 @@ def yard_paving():
             rounded(x,(a+b)/2,width,b-a,.987,.044,'B9B7AE')
             rounded(x,(a+b)/2,width-.458,b-a-.458,.891,.066,'grass')
         for side in (-1,1):
-            top=.055 if x==-48.45 else .0415
+            top=.0415
             box(x+side*(width/2+1.081),(lo+hi)/2,top*.5,1.516,hi-lo,top,'walk')
             for a,b in zip(bounds[::2],bounds[1::2]):
                 box(x+side*(width/2+.064),(a+b)/2,.056,.129,b-a,.091,'BFBDB3')
@@ -660,9 +668,9 @@ def yard_paving():
             X=x+u*(width/2+2.818) if w>10 else x
             rounded(X,y,width+.246,d+.243,min(d/2-.031,1.17),.072,'CECCBF')
             rounded(X,y,width-.126,d-.112,min(d/2-.156,.95),.081,'grass')
-    for x,y0,y1 in [(-127,114,269),(-50.12,186,279),(-46.76,195,279),(-43.37,281,300)]:
+    for x,y0,y1 in [(-127,114,269),(-43.37,281,300)]:
         for y in range(y0,y1,18):
-            if min(abs(y-225.85),abs(y-248.15))<5 or (x==-43.37 and 201<y<209):continue
+            if min(abs(y-225.85),abs(y-248.15))<5:continue
             lantern(x,y)
     # The four porticoes all have the same relationship between the dark
     # covered floor, the brick forecourt and the slightly lower concrete.
@@ -678,7 +686,7 @@ def yard_paving():
             edge=41.648 if east else 37.073 if west else 38.396 if s<0 else 37.498
             kerb=.155
             road=.057 if east else .063
-            # West gate and both approaches to the median: drop the old
+            # West gate and both approaches to the through road: drop the old
             # through kerb where people actually cross into the next lane.
             if not east:
                 pad(edge,55.04 if west else 45.03,0,10.752,.004,road,'plaza_lane')
@@ -878,14 +886,31 @@ def plant_north():
         tree(x,267.09,rng.uniform(.853,1.258),1)
     for x in range(-32,18,6):
         tree(x,291.08,rng.uniform(1.1,1.323),rng.choice((0,1)),.081)
-    for x,lo,hi in [(-48.45,185,283),(-44.09,286,310)]:
-        for j,y in enumerate(range(lo,hi,6)):
-            if abs(y-248)<7 or abs(y-225)<7:continue
-            # Keep the lower branches of the first two trees inside
-            # the brick verge at the northwest corner of the gym.
-            tree(x+(.698 if y<=191 else 0),y,rng.uniform(.894,1.318),rng.choice((1,2,3,4)))
-            for i in range(3):
-                hedge(x+rng.uniform(-.933,.933),y+(i-1)*1.614,rng.uniform(.71,.98),3)
+    # Keep the tree at the end of the lawn by the shop, then follow
+    # the four staggered gables instead of planting the middle of the road.
+    tree(-59.23,185.181,rng.uniform(.894,1.318),rng.choice((1,2,3,4)),.081)
+    for i in (-1,0,1):
+        hedge(-59.23+rng.uniform(-.933,.933),185.181+i*1.614,rng.uniform(.71,.98),3)
+    for x0,x1,lo,hi,side in gable_beds:
+        x=(x0+x1)/2+side*.041
+        for j in range(3):
+            y=lo+(j+.5)*(hi-lo)/3
+            # High branches can shade the walk while the stems, bases
+            # and understory all remain behind the kerb.
+            width=rng.uniform(.793,.896)
+            tone=rng.choice((2,3,3,3))
+            lean=-side*pi/2+rng.uniform(-.039,.039)
+            height=rng.uniform(.944,1.076)
+            crown='山墙甲' if (j+side)%3 else '山墙乙'
+            verge_instance(crown,'宿舍山墙 · 行道树',x,y,.129,lean,width,.963,height)
+            for i in (-1,0,1):
+                dx=side*(.177 if not i else -.115)+rng.uniform(-.068,.068)
+                r=rng.uniform(.524,.652)
+                plant_hedge(x+dx,y+i*1.658,.129+r*.62,tone,r,r*.74,.956)
+    for y in range(286,310,6):
+        tree(-44.09,y,rng.uniform(.894,1.318),rng.choice((1,2,3,4)))
+        for i in (-1,0,1):
+            hedge(-44.09+rng.uniform(-.933,.933),y+i*1.614,rng.uniform(.71,.98),3)
     for j in range(16):
         x=-119.43-j%2*3.291
         tree(x,275.711+j*1.442,rng.uniform(.858,1.359),rng.choice((1,3)))

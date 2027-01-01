@@ -118,7 +118,7 @@ def district_paving():
 
     group('体育馆北 ｜ 东西向校道、转角与宿舍前林带')
     # The roadway follows the north wall and turns past the eastern dorm gate.
-    slab(-45.86,33.72,201.58,208.245,.039,'gym_paving')
+    slab(-41.904,33.72,201.58,208.245,.039,'gym_paving')
     slab(-44.162,33.89,198.92,201.58,.027,'side_lane')
     for x in (-39.34,29.34):
         slab(x-6.772,x+6.772,128.368,198.91,.032,'side_lane')
@@ -377,8 +377,7 @@ def district_paving():
         n=round((b-a)/4.384)
         for k in range(1,n):box(axis,a+(b-a)*k/n,.042,brick-kerb-.037,.017,.005,'8D918D')
         box(axis,(a+b)/2,.042,.022,b-a,.005,'81857F')
-    # The edge is low enough to cross at any point. The paving below
-    # the trees reaches a fork at the median of the dormitory lane.
+    # The shop-side edge is low enough to cross at any point.
     def terrace(x0,y0,y1):
         slab(x0,kerb,y0,y1,.154,'walk_stone')
         n=round((y1-y0)/.914)
@@ -403,12 +402,49 @@ def district_paving():
     for u,v in (((kerb,178.694,.154),(-56.687,181.873,.042)),
                 ((-68.465,181.873,.042),(-68.465,178.694,.154))):
         face([(*u[:2],.008),(*v[:2],.008),v,u],'89857C')
-    ribbon(kerb,brick,-56.687,-50.632,178.694,181.873,.041,.041,'gym_paving')
-    ribbon(-56.687,-50.632,-55.106,-50.632,181.873,187.921,.041,.045,'gym_paving')
-    ribbon(-55.106,-50.632,-54.465,-50.632,187.921,191.754,.045,.045,'gym_paving')
-    # Continue on both sides of the median through the two staggered
-    # dormitory entrances. The taller entry surfaces carry their own lines.
-    slab(-54.465,-50.632,191.754,266.773,.045,'gym_paving')
+    # The shop side follows the existing terrace, then the brick edge
+    # sweeps toward the gym to leave room for the dormitory wall planting.
+    # Carry each joint, border and surface through the same stations.
+    west,return_x=-54.465,-41.904
+    verge=-45.36
+    turn=((178.694,kerb,brick,.041,.062),(181.873,-56.687,-49.14,.041,.062),
+          (187.921,-55.106,-48.44,.045,.062),(191.754,west,-48.105,.045,.062),
+          (197.64,west,-48.105,.045,.062),(198.92,west,-48.105,.045,.045))
+    for (a,x,y,h,t),(b,u,v,k,s) in zip(turn,turn[1:]):
+        ribbon(x,y,u,v,a,b,h,k,'gym_paving')
+        ribbon(y,return_x,v,return_x,a,b,t,s,'avenue_brick')
+        ribbon((x+y)/2-.011,(x+y)/2+.011,(u+v)/2-.011,(u+v)/2+.011,
+               a,b,h+.003,k+.003,'81857F')
+        ribbon(y,y+.186,v,v+.186,a,b,t+.0085,s+.0085,'BBB4A8')
+        if b<198.92:box((u+v)/2,b,k+.001,v-u-.037,.018,.005,'8D918D')
+    # A flush T junction joins the north road. One continuous, undivided
+    # stretch of concrete passes the two staggered dormitory doorways.
+    ribbon(west,return_x,west,return_x,198.92,201.58,.045,.039,'gym_paving')
+    slab(west,return_x,201.58,208.245,.039,'gym_paving')
+    ribbon(west,return_x,west,return_x,208.245,211.82,.039,.045,'gym_paving')
+    slab(west,-41.48,211.82,279.55,.045,'gym_paving')
+    for x in (-50.654,-45.987):
+        box(x,204.913,.040,.019,6.296,.005,'888983')
+    for y in (201.725,208.107):
+        box(-41.159,y,.04,1.556,.117,.006,'B6B5AC')
+    # Set the four planting beds back from the assembly markings.
+    # Round the ends so both porches can open onto the full width.
+    for x0,x1,lo,hi,side in gable_beds:
+        bed_edge(x0,x1,lo,hi,1.098)
+        for j in (1,2):
+            y=lo+(hi-lo)*j/3
+            lantern((x0+x1)/2+side*.654,y,0 if side==1 else pi)
+    for a,b in ((211.82,220.41),(231.417,242.637),(253.672,279.51)):
+        n=round((b-a)/4.15)
+        box(-48.,(a+b)/2,.046,.02,b-a,.005,'858884')
+        for k in range(n):
+            y=a+(b-a)*(k+.5)/n
+            left=west if y<241.46 or y>=258.61 else -52.107
+            right=return_x if y<216.73 or 233.86<=y<262.32 else -43.997
+            box((left+right)/2,y,.046,right-left-.039,.018,.006,'848885')
+    for y in (218.74,233.024,241.623,255.08,267.35):
+        drain(-51.65,y,pi/2)
+        drain(-44.376,y,pi/2)
     y0,y1=150.612,155.926
     a,b=-69.926,-68.465
     face([(a,y0,.044),(b,y0,.154),(b,y1,.154),(a,y1,.044)],'walk_stone')
@@ -420,47 +456,61 @@ def district_paving():
         for s in (-1,1):
             y=centre+s*w*.5
             slab(x,x+1.537,y-.104,y+.104,.16,'B4AEA2')
-    # Small warm pressed bricks enclose individual trees on the gym side.
-    # Leave the full width of the way across to the sports hall in the middle.
-    slab(brick,-46.112,116.34,178.694,.062,'avenue_brick')
-    ribbon(brick,-46.112,-50.632,-46.112,178.694,181.873,.062,.062,'avenue_brick')
-    slab(-50.632,-46.112,181.873,182.984,.062,'avenue_brick')
-    for a,b in ((128.368,158.259),(175.741,182.984)):
-        slab(-46.112,-41.904,a,b,.062,'avenue_brick')
-    slab(-46.308,-41.904,182.984,198.92,.062,'avenue_brick')
-    slab(-46.308,-41.904,198.92,279.,.046,'gym_paving')
-    for start,end in ((193.35,201.34),(208.415,220.41),(231.417,242.637),(253.672,266.283)):
-        n=round((end-start)/4.)
-        for k in range(n):
-            y=start+(end-start)*(k+.5)/n
-            box(-53.359,y,.045,2.126,.018,.006,'848885')
-            if y>=199.:box(-43.291,y,.046,2.682,.018,.006,'848885')
-    for y in (218.74,233.024,241.623,255.08):
-        drain(-52.525,y,pi/2)
-        drain(-44.376,y,pi/2)
-    for a,b in ((116.34,150.612),(155.926,178.694)):
-        box(brick+.106,(a+b)*.5,.055,.212,b-a,.031,'BBB4A8')
+    # Keep the full width of brick walk coming off the S bend, then
+    # widen it toward the gym. The cross paths meet it without a step.
+    path=-46.112
+    ribbon(brick,path,brick,verge,116.34,122.64,.062,.062,'avenue_brick')
+    slab(brick,verge,122.64,178.694,.062,'avenue_brick')
+    # Follow the same stations along the eastern edge of the S curve.
+    approach=[station(j/16,3) for j in range(12,17)]
+    approach.append((verge,122.64,.062))
+    corner=[(-43.,join(gym_edge(-43)-.52,gym_edge(-43)+7.65,i/4),.014) for i in range(5)]
+    corner.append((return_x,122.64,.062))
+    for j in range(5):
+        face([approach[j],corner[j],corner[j+1],approach[j+1]],'gym_paving')
+    for a,b in ((122.64,158.259),(175.741,178.694)):
+        slab(verge,return_x,a,b,.062,'avenue_brick')
+    # Low, flush stone edge. Break both borders at the two broad
+    # crossings and the west doors, including the former tree-pit sites.
+    for a,b in ((116.34,128.368),(132.814,150.612),(155.926,158.259),(175.741,178.694)):
+        box(brick+.093,(a+b)*.5,.055,.186,b-a,.031,'BBB4A8')
+    for a,b in ((122.64,128.368),(132.814,150.612),(175.741,197.64)):
+        box(verge-.078,(a+b)*.5,.057,.156,b-a,.023,'BDB7AD')
     for x,y in ((-53.221,124.53),(-52.018,142.194),(-52.731,129.884),(-51.91,130.935)):
         rod((x,y,.042),(x,y,.053),.421,'70716F',36)
         rod((x,y,.053),(x,y,.057),.382,'93958D',36)
         for j in range(-4,5):
             box(x+j*.073,y,.058,.017,2*sqrt(.357**2-(j*.073)**2),.006,'787D78')
         for j in (-1,1):box(x+j*.253,y,.061,.038,.143,.006,'414747')
-    for j,y in enumerate((125.894,135.814,142.185,148.073,158.862,177.247)):
-        x=-47.736
-        bed_edge(x-1.113,x+1.113,y-1.103,y+1.103,.244)
-        district_trees.append((x,y,.952+.088*sin(y),1 if j%3 else 3))
-        for side in (-1,1):
-            for j in range(4):hedge(x+side*.732,y-.64+j*.43,.346,.327,.257,3)
-    # Two bins set back from the crosswalk against the return of the tree pit.
+    # The trees now share three recessed beds along the building-side
+    # hedge. Their root offsets are measured from the edge of the walk.
+    beds=((123.44,128.06,.94), (133.20,147.51,1.08), (176.50,199.32,1.18))
+    for lo,hi,r in beds:
+        bed_edge(verge,return_x,lo,hi,r)
+    groups=((0,125.83,1.94,.716),(1,136.47,2.214,.592),(1,143.82,2.194,.646),
+            (2,179.66,2.101,.688),(2,187.47,2.13,.789),(2,195.64,2.193,.636))
+    for j,(idx,y,offset,size) in enumerate(groups):
+        x=verge+offset
+        lo,hi,r=beds[idx]
+        assert lo+1.82<y<hi-1.82 and verge+1.8<x<return_x-1.2
+        district_trees.append((x,y,size,1 if j%3 else 3))
+        # Vary the depth and leave the whitewashed bases visible.
+        for k in range(8):
+            t=(k+.5)*pi/4
+            hedge(x+1.04*cos(t),y+1.18*sin(t),.486,.521,.279+.068*cos(t*3),3 if k%3 else 2)
+    # A level service bay next to the last southern bed, away from the
+    # entrance and cross path. Bin fronts face the pedestrian lane.
+    slab(verge,return_x,147.51,150.34,.077,'walk_stone')
     for i,col in enumerate(('3C6351','465A6D')):
-        u=-48.856+i*.642
-        box(u,146.344,.575,.548,.598,.916,col)
-        box(u,146.344,1.054,.593,.644,.091,col)
-        box(u-.279,146.344,.723,.024,.327,.194,'DCD9C6')
-        for k in (-1,1):rod((u-.12,146.344+k*.308,.174),(u-.12,146.344+k*.344,.174),.108,'363A39',12)
+        u=verge+1.178
+        y=148.516+i*.798
+        box(u,y,.589,.548,.598,.916,col)
+        box(u,y,1.068,.593,.644,.091,col)
+        box(u-.279,y,.737,.024,.327,.194,'DCD9C6')
+        for k in (-1,1):rod((u-.12,y+k*.308,.188),(u-.12,y+k*.344,.188),.108,'363A39',12)
+    for y in (183.84,197.91):lantern(verge+.828,y,pi)
     for y in (121.243,140.938,161.357,177.225):
-        x=-56.25
+        x=-56.62
         lantern(x,y,0)
         # Back-to-back printed banners. Use simple school colours.
         for z in (2.226,3.511):box(x+.387,y,z,.88,.071,.049,'B4BDBA')
@@ -495,9 +545,15 @@ def district_paving():
         district_trees.append((x,y,r,k))
     for sign in (-1,1):
         for lo,hi in ((75.103,90.716),(95.981,102.86)):
+            # Shorten only the west return: the first curved course of
+            # brick starts at 102.08, just past the bridge.
+            count=round(hi-lo)-1
+            bend=sign<0 and lo>95
+            if bend:hi=101.94
             bed_edge(*sorted((sign*40.872,sign*45.139)),lo,hi,.882)
-            for j in range(round(hi-lo)-1):
-                hedge(sign*44.445,lo+.96+j,.633,.682,.483,3)
+            for j in range(count):
+                y=lo+.844+j*.852 if bend else lo+.96+j
+                hedge(sign*44.445,y,.633,.682,.483,3)
             n=round((hi-lo)/5.)
             for j in range(n):
                 district_trees.append((sign*43.138,lo+(hi-lo)*(j+.5)/n,.765 if j%2==0 else .684,8 if j%2 else 3))

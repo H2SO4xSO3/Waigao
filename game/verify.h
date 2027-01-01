@@ -267,9 +267,20 @@ void motionCheck(bool stress=false){
   both({37.25f+side*3.2f,126.25f},{37.25f+side*3.2f,342.43f},"edge of road behind stand");
   both({57.64f+side,211.87f},{57.64f+side,337.61f},"outer running lane by poplars");
   both({-59.37f+side,122.67f},{-59.37f+side,178.09f},"continuous forecourt past both shops");
-  both({-53.16f+side,117.52f},{-53.16f+side,218.39f},"west lane from bridge to dormitory");
-  both({-43.52f+side,203.12f},{-43.52f+side,257.06f},"east side of dormitory median");
-  both({-53.16f+side,231.49f},{-53.16f+side,258.49f},"west side of dormitory median");
+  both({-53.16f+side,117.52f},{-53.16f+side,188.f},"western kerb to the dormitory bend");
+  both({-50.57f+side,117.52f},{-50.57f+side,266.40f},"through road between shops and dormitories");
+  // Follow the old tree-pit axis and both sides of the brick pavement.
+  // The north junction used to be split by a tree, two shrubs and a lamp.
+  both({-47.736f+side*1.4f,116.55f},{-47.736f+side*1.4f,209.65f},"west brick path to north junction");
+  both({-52.45f+side*3.28f,117.1f},{-52.45f+side*3.28f,178.24f},"both kerbs of the west road");
+  both({-51.62f,204.91f+side*3.07f},{-38.3f,204.91f+side*3.07f},"north intersection across former median");
+  both({-61.09f,130.515f+side*1.8f},{-42.27f,130.515f+side*1.8f},"canteen approach to west path");
+  both({-68.04f,153.269f+side*2.59f},{-42.27f,153.269f+side*2.59f},"cross path between canteen and shop");
+  both({-65.67f,163.714f+side*2.22f},{-37.52f,163.714f+side*2.22f},"shop across the walk to gym west doors");
+  both({-52.45f,167.f+side*9.38f},{-37.52f,167.f+side*9.38f},"west door apron edge to edge");
+  both({-48.f+side*4.38f,199.37f},{-48.f+side*4.38f,279.05f},"outer edges past all four dorm gables");
+  both({-48.f+side*1.39f,198.76f},{-48.f+side*1.39f,279.05f},"centre of former dormitory median");
+  both({-45.53f+side*.50f,102.58f},{-47.74f+side*.50f,116.68f},"brick bend from west gallery");
   both({-48.1f+side,96.f},{-52.04f+side,124.f},"bend from main bridge to canteen");
   for(int i=0;i<5;i++){
    float d=(i+.5f)*.354f,expected=.185f+.15f*i;
@@ -278,6 +289,10 @@ void motionCheck(bool stress=false){
     check(tread(s*(45.28f-d),93.35f+side)&&tread(s*(55.48f+d),93.35f+side),"five granite risers on each approach");
    check(tread(68.65f+side,72.41f-d)&&tread(68.65f+side,79.32f+d),"return gallery granite risers");
   }
+ }
+ for(float sign:{-1.f,1.f}){
+  traverse({-47.736f,198.f-81.f*sign},{-47.736f,198.f+81.f*sign},"former tree centres across full brick walk");
+  traverse({-44.5f-7.f*sign,204.74f},{-44.5f+7.f*sign,204.74f},"unbroken turn at gym northwest corner");
  }
  for(float y:{214.62f,223.17f,295.83f,326.6f}){
   V stop=walk({56.33f,y},-Pi*.5f,.88f);

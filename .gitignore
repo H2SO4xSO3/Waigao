@@ -118,6 +118,15 @@ __pycache__/
 !/outputs/外高/校园实景/左旧右新 14 树影夜景.png
 !/outputs/外高/校园实景/环馆与看台九景.png
 
+!/outputs/外高/校园实景/105 二餐旁的砖道.png
+!/outputs/外高/校园实景/110 北路西口.png
+!/outputs/外高/校园实景/111 西路全景.png
+!/outputs/外高/校园实景/114 宿舍间校道.png
+!/outputs/外高/校园实景/119 宿舍山墙夜灯.png
+!/outputs/外高/校园实景/左旧右新 15 体育馆西路.png
+!/outputs/外高/校园实景/左旧右新 16 西北路口.png
+!/outputs/外高/校园实景/西路与宿舍六景.png
+
 # Machine-local room data must never be committed.
 room-v1.txt
 server.lock

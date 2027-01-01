@@ -212,6 +212,27 @@ for x in (-60.152,-58.916,-57.358):
  for y in range(124,178,3):
   z,ob=hit(x,y,18.,dist=20.)
   assert abs(z-.154)<.004,(x,y,z,ob)
+# The old tree pits, bins and centre divider all used to pass the single
+# carriageway ray. Trace both kerbs, the middle of the walk and the
+# junction over the full 3D model, including objects with no game collision.
+for x in (-51.58,-49.88,-48.711,-47.736,-46.481):
+ for h in (.36,1.72,2.44):
+  z,ob=hit(x,116.55,h,0,1,0,162.53)
+  assert ob is None,(x,h,z,ob)
+for y in (128.71,130.51,132.32,150.96,153.27,155.75,162.08,164.9,167.,174.9):
+ for h in (.32,1.71,2.43):
+  z,ob=hit(-61.02,y,h,1,0,0,18.91)
+  assert ob is None,(y,h,z,ob)
+for y in (201.83,204.91,207.93):
+ for h in (.31,1.67,2.43):
+  z,ob=hit(-51.81,y,h,1,0,0,85.03)
+  assert ob is None,(y,h,z,ob)
+for x in (-48.93,-47.736,-46.43):
+ for j in range(325):
+  y=116.64+.5*j
+  z,ob=hit(x,y,2.44)
+  assert z is not None and .035<=z<.081,(x,y,z,ob)
+print('WEST: bridge, brick footway, T junction and staggered dorm approaches clear')
 for x,y,dy in ((37.25,119.,227.),(144.63,119.,213.)):
  for lateral in (-.9,0.,.9):
   z,ob=hit(x+lateral,y,1.7,0,1,0,dy)

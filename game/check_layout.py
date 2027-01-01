@@ -25,6 +25,43 @@ if len(sys.argv)==1:assert grounds,'missing athletics perimeter'
 verges=any(name.startswith('运动区 ｜ 西网内侧树池') for name,*_ in meta['meshes'])
 if len(sys.argv)==1:assert verges,'missing track planters'
 verge_samples=0
+
+# The concrete and the warm brick walk form one unobstructed corridor.
+# Guard the whole width, not only the line taken by a walking player.
+west_paths=(
+    ('west road and footway',-55.60,-46.112,116.34,122.64),
+    ('west brick edge',-55.60,-45.36,122.64,178.694),
+    ('west approach to dorm',-54.465,-45.36,178.694,192.82),
+    ('dorm frontage by hall',-52.055,-45.36,192.82,198.92),
+    ('canteen crossing',-61.3,-41.9,128.368,132.814),
+    ('between shops',-68.42,-41.9,150.612,155.926),
+    ('supermarket crossing',-66.21,-45.36,161.86,165.56),
+    ('west door landing to step',-55.6,-36.18,158.259,175.741),
+    ('north road junction',-52.055,-36.91,201.58,208.245),
+    ('west dorm through route',-52.055,-43.945,198.92,279.45),
+    # Stop at the outer faces of the existing porch rails.
+    ('west porch landing',-53.60,-52.055,210.10,241.46),
+    ('east porch landing',-43.945,-42.39,233.86,262.32),
+)
+def west_clear(name,xyz,plant):
+    x,y,z=xyz.T
+    region=(x>-69)&(x<-33)&(y>102.08)&(y<279.45)&(z<2.45)
+    if not plant:region&=z>.19   # exclude walkable paving and the terrace step
+    if not region.any():return
+    pts=xyz[region]
+    x,y,z=pts.T
+    for label,x0,x1,y0,y1 in west_paths:
+        hit=(x>x0)&(x<x1)&(y>y0)&(y<y1)
+        if hit.any():raise AssertionError((label,name,pts[hit][0].round(3)))
+    # The remaining sliver is the short taper just beyond the S turn.
+    hit=(y>=116.34)&(y<122.64)&(x>-46.113)&(x<-46.112+.752*(y-116.34)/6.3)
+    if hit.any():raise AssertionError(('west brick flare',name,pts[hit][0].round(3)))
+    # The south S turn consists of sixteen straight segments in the export.
+    t=np.linspace(0,1,17)
+    f=np.interp((y-102.08)/14.26,t,t*t*(3-2*t))
+    hit=(y<116.34)&(x>-51.506-4.094*f)&(x<-44.063-2.049*f)
+    if hit.any():raise AssertionError(('west S bend',name,pts[hit][0].round(3)))
+
 def check_crown(name,xyz):
     # Verify real leaf, bark and ground-cover vertices after instancing.
     # A root-only test cannot see a low branch obstructing a doorway.
@@ -32,11 +69,14 @@ def check_crown(name,xyz):
     def clear(area,label):
         if area.any():
             raise AssertionError((label,name,xyz[area][0].round(3)))
+    west_clear(name,xyz,True)
     low=z<2.45
     clear((x>-33.18)&(x<23.18)&(y>=134.86)&(y<199.29)&(z<15.98),'gym wall')
     clear((abs(x+5)>28)&(abs(x+5)<39)&(abs(y-167)<8.01)&(z<3.1),'gym side door')
     clear((x>-46)&(x<33.8)&(y>201.71)&(y<208.175)&low,'north road')
-    clear((x>-55.915)&(x<-50.78)&(y>117)&(y<201)&low,'west walk')
+    clear((x>-55.915)&(x<-50.78)&(y>117)&(y<192.82)&low,'west walk')
+    clear((x>-54.465)&(x<-52.055)&(y>210.1)&(y<241.46)&low,'west porch vegetation')
+    clear((x>-43.945)&(x<-41.904)&(y>233.86)&(y<262.32)&low,'east porch vegetation')
     clear((x>33.81)&(x<40.69)&(y>124)&(y<346)&low,'east road')
     for cx in (-23,-5,13):
         clear((abs(x-cx)<3.15)&(y>199.2)&(y<201.58)&(z<4.35),'north exit')
@@ -77,7 +117,7 @@ with (wd/'world.bin').open('rb') as fp:
                 assert flags&2 and np.all(v[v[:,19]==12,15]==(127 if accents else 0))
             for M in m:
                 x,y,z=M[:,3]
-                if (-64<x<76 and 107<y<360) or (k==1 and x==0):
+                if (-74<x<76 and 92<y<360) or (k==1 and x==0):
                     verge_samples+=check_crown(name,pos@M[:,:3].T+M[:,3])
         if '十六块透光篮板' in name:
             assert flags&1 and len(v)==16*6 and np.all(v[:,19]==22) and k==1
@@ -117,6 +157,7 @@ with (wd/'world.bin').open('rb') as fp:
         if flags&4:continue
         for M in m:
             xyz=pos@M[:,:3].T+M[:,3]
+            if verges:west_clear(name,xyz,False)
             geometry.append((name,xyz.reshape(-1,3,3)))
     assert not fp.read(1)
 if verges:
@@ -188,8 +229,28 @@ if grounds:
                   ('east ground gallery',40.43,70.4,91.6,95.1),
                   ('pavilion return',66.9,70.4,64.,93.35),
                   ('shared terrace',-61.41,-55.65,122.45,178.66),
-                  ('west dorm lane',-54.45,-50.63,192.,258.78),
-                  ('east dorm lane',-46.31,-41.92,199.4,277.12)])
+                  ('west dorm lane',-52.055,-50.63,192.,258.78),
+                  ('east dorm lane',-46.31,-43.945,199.4,277.12)])
+if verges:
+    roads.extend(west_paths)
+    # All six replacement trunks must be on the gym side inside a planted
+    # bed, including the returns. A treeless replacement must also fail.
+    strip=p[is_tree&(p[:,0]>-45.36)&(p[:,0]<-41.904)&(p[:,1]>122.64)&(p[:,1]<198.92)]
+    assert len(strip)==6,strip
+    for x,y in strip:
+        assert -44.78<x<-42.48 and any(a+.6<y<b-.6 for a,b in
+            ((123.44,128.06),(133.20,147.51),(176.5,199.32))),(x,y)
+    # Ask the actual planter mesh for ground under every new trunk.
+    mesh_west=next(g for title,g in geometry if title.startswith('体育馆西 ｜ 二餐和超市'))
+    lawns=mesh_west[(abs(mesh_west[:,:,2]-.129)<.0001).all(axis=1)]
+    assert all(contains(lawns,x,y).any() for x,y in strip)
+    # Keep both sides planted. No tree may remain between the porches.
+    for x0,x1,lo,hi in ((-54.465,-52.055,192.82,210.10),(-43.945,-41.535,216.73,233.86),
+                        (-54.465,-52.055,241.46,258.61),(-43.945,-41.535,262.32,279.45)):
+        line=p[is_tree&(p[:,0]>x0)&(p[:,0]<x1)&(p[:,1]>lo)&(p[:,1]<hi)]
+        assert len(line)==3 and np.min(np.diff(np.sort(line[:,1])))>5.,line
+        assert all(contains(lawns,x,y).any() for x,y in line)
+    print('West walk, S bend, doorways and junction clear. Six hall trees and four planted gables.')
 if any('西区连廊' in n for n,g in geometry):
     roads.extend([('western link',-78.12,-73.86,90.7,120),('under gallery',-86.47,-65.8,108.18,112.32)])
     for k in (-1,1):

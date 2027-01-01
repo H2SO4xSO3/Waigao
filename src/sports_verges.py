@@ -64,7 +64,7 @@ def verge_species():
     def take(name):
         ob=flush()
         forms[name]=ob.data
-        if name in tones or name=='金叶乙':
+        if name in tones or name in ('金叶乙','山墙甲','山墙乙'):
             # Only smooth leaf clusters. Branches retain their bark facets.
             leaf=[m.name in backlit_leaves for m in ob.data.materials]
             for polygon in ob.data.polygons:
@@ -81,17 +81,22 @@ def verge_species():
         solid([tuple(p+radius*d) for p,radius in ((u,r0),(v,r1)) for d in ring],
               [tuple(reversed(range(n))),tuple(range(n,2*n))]+
               [(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],color)
-    for idx,name in enumerate(('金叶','绿荫','紫叶','窄冠','金叶乙')):
+    for idx,name in enumerate(('金叶','绿荫','紫叶','窄冠','金叶乙','山墙甲','山墙乙')):
+        gable=name.startswith('山墙')
+        if name=='山墙甲':before_gables=rng.getstate()
         gold=idx in (0,4)
         slim=idx==3
         group('乔木样本 · 运动区'+name)
-        leaves=tones['金叶' if gold else name]
+        palette={'金叶乙':'金叶','山墙甲':'绿荫','山墙乙':'窄冠'}.get(name,name)
+        leaves=tones[palette]
         # Fork the slim trees above the top rail to keep the wire visible.
         fork=3.74 if slim else (1.48 if idx==2 else 2.18+.162*sin(idx*2.08))
         r=.122 if slim or idx==2 else .183
         H=9.62 if slim else (4.61 if idx==2 else 8.91)
         R=1.28 if slim else (1.62 if idx==2 else 3.47)
-        bark='E0E0D3' if idx!=2 else '615142'
+        if gable:
+            fork,H,R=(2.71,6.74,2.84) if idx==5 else (2.87,7.48,2.656)
+        bark='C4C0AB' if gable else ('E0E0D3' if idx!=2 else '615142')
         limb((0,0,-.012),(.018,0,1.14),r*1.15,r*.981,bark,9)
         limb((.018,0,1.116),(0,0,fork+.147),r,r*.819,'615142',9)
         limb((0,0,fork),(.065,-.022,H*.87),r*.789,r*.23,'6C5744',7)
@@ -120,6 +125,15 @@ def verge_species():
                     sprig(x1+.276*v,y1+.252*u,z1+.534*h,.473,.484,.418,
                           tones['嫩黄'],5,1,12)
         take(name)
+        if gable:
+            # Keep the bole plumb. Prune the back of each crown close to
+            # the gable, allowing the outer limbs to shade the paving.
+            for vert in forms[name].vertices:
+                p=vert.co
+                if p.y<-.21:p.y=-.21+.186*(p.y+.21)
+                elif p.y>.21:p.y=.21+.825*(p.y-.21)
+            forms[name].update()
+    rng.setstate(before_gables)
     # These trees have their lower limbs pruned over the road. Keep the
     # stem behind the hedge and lean gradually out from the wall above 2 m.
     elm=forms['绿荫'].copy()
@@ -341,4 +355,19 @@ def plant_verges():
     for a,b in ((236.141,242.642),(254.11,282.566)):
         clipped(42.427,a+.416,42.427,b-.416,.922,.849)
     flush()
+    section('07L  西路 ｜ 宿舍端墙下的绿带')
+    # The two lamp bases sit between the three trunks in each bed.
+    # A low margin of liriope leaves the stone edges and drains exposed.
+    for x0,x1,lo,hi,side in gable_beds:
+        axis=(x0+x1)/2
+        for i in range(32):
+            t=(i+.5)/32
+            y=lo+1.04+(hi-lo-2.08)*t
+            if min(abs(y-(lo+(hi-lo)*j/3)) for j in (1,2))<.51:continue
+            tuft(axis+side*(.821+.036*sin(i*3.24)),y,.129,i%11==3)
+    for a,b in ((133.2,147.51),(176.50,199.32)):
+        for i in range(round(b-a)):
+            y=a+1.148+i*.876
+            if min(abs(y-183.84),abs(y-197.91))>.84:
+                tuft(-44.824+.107*sin(i*1.97),y,.129,i%8==4)
     rng.setstate(state)
