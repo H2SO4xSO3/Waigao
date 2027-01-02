@@ -33,15 +33,12 @@ def sports_verges(edge,slab):
     # bed. The two short breaks correspond to the ball-court passages.
     for a,b in court_beds:
         edge(46.98,51.28,a,b,1.29)
-    # Rounded islands turn into the east road and border the southwest walk.
-    group('运动区 ｜ 体育馆四角花池与墙根绿化')
-    for side in (-1,1):
-        def strip(d0,d1,y0,y1,r):
-            edge(*sorted((-5+side*d0,-5+side*d1)),y0,y1,r)
-        for a,b in ((135.5,156.96),(177.04,198.737)):
-            strip(28.61,30.57,a,b,.736)
-        strip(31.85,36.72,125.111,132.814,1.77)
-        strip(28.21,31.48,199.413,201.403,.748)
+    group('运动区 ｜ 体育馆东门花池与两处北角')
+    for a,b in ((135.5,156.96),(177.04,198.737)):
+        edge(23.61,25.57,a,b,.736)
+    edge(26.85,31.72,125.111,132.814,1.77)
+    edge(23.21,26.48,199.413,201.403,.748)
+    edge(-36.48,-33.21,199.413,201.403,.748)
     flush()
 
 
@@ -64,9 +61,9 @@ def verge_species():
     def take(name):
         ob=flush()
         forms[name]=ob.data
-        if name in tones or name in ('金叶乙','山墙甲','山墙乙'):
+        if name in tones or name.startswith('西路高枝') or name in ('金叶乙','山墙甲','山墙乙'):
             # Only smooth leaf clusters. Branches retain their bark facets.
-            leaf=[m.name in backlit_leaves for m in ob.data.materials]
+            leaf=[m.name in backlit_leaves or m.name.startswith('west_bark') for m in ob.data.materials]
             for polygon in ob.data.polygons:
                 polygon.use_smooth=leaf[polygon.material_index]
         bpy.data.objects.remove(ob,do_unlink=True)
@@ -168,6 +165,7 @@ def verge_species():
                     face([(x,y,h),(x+u-v*.485,y+v+u*.485,h+.068),
                           (x+u+v*.485,y+v-u*.485,h+.066)],'A89BD5' if k%2 else '7B64AE')
         take('花穗' if bloom else '麦冬')
+    west_crowns(take,limb)
     rng.setstate(state)
     return forms
 
@@ -229,44 +227,46 @@ def plant_verges():
 
     section('07H  体育馆 ｜ 四角绿岛和门前花木')
     group('园艺 ｜ 花木 · 平剪冬青 · 馆前与两翼')
-    for side in (-1,1):
-        def at(d):return -5+side*d
-        # The two access aprons stop the beds short of the side canopies.
-        for lo,hi in hall_beds:
-            clipped(at(35.826),lo+.81,at(35.826),hi-.81,1.039,1.033,.166)
-            for i in range(7):
-                t=(i+.5)/7
-                y=lo+(hi-lo)*t
-                bush(at(34.75+.22*cos(i*3.07)),y,.723+.12*cos(i),3 if i%3 else 2,1.135,.69,.166)
-                if i%2:
-                    for j in range(5):tuft(at(35.019+.119*j),y+.773+j*.227,.168)
-            for y in (lo+.902,hi-.902):
-                bush(at(33.878),y,.815,3,1.,.86,.166)
-                bush(at(32.831),y,.579,2,1.,.75,.166)
-        # Narrow evergreen understory beside the windows and a paved gap
-        # between it and the tall, yellow-green crowns.
-        for a,b in ((135.5,156.96),(177.04,198.737)):
-            for i in range(12):
-                y=a+(b-a)*(i+.5)/12
-                bush(at(29.622+.143*sin(i)),y,.742+.172*sin(i*1.72),3,1.14,.95)
-                if i in (0,5,10):
-                    tree(at(29.704),y,.562+.056*sin(i),4,.128)
-            for i in range(17):tuft(at(30.254),a+.759+i*1.21)
-        # The transition beside the signboard is lower and more open than
-        # the side alleys. A purple crown marks the bend in the path.
-        x=at(34.147)
-        woody('紫叶','馆前转角 · 紫叶树',x,129.495,1.238)
-        bush(at(35.214),131.444,.941,2)
-        bush(at(33.274),131.77,.716,3)
-        bush(at(32.983),127.81,.896,3)
+    # Resume the established east/track sequence at its original MT19937
+    # offset. West plantings now use an independent seed in gym_west.py.
+    rng.getrandbits(5075*32)
+    def east(d):return -5+d
+    # The two access aprons stop the beds short of the side canopies.
+    for lo,hi in hall_beds:
+        clipped(east(35.826),lo+.81,east(35.826),hi-.81,1.039,1.033,.166)
+        for i in range(7):
+            t=(i+.5)/7
+            y=lo+(hi-lo)*t
+            bush(east(34.75+.22*cos(i*3.07)),y,.723+.12*cos(i),3 if i%3 else 2,1.135,.69,.166)
+            if i%2:
+                for j in range(5):tuft(east(35.019+.119*j),y+.773+j*.227,.168)
+        for y in (lo+.902,hi-.902):
+            bush(east(33.878),y,.815,3,1.,.86,.166)
+            bush(east(32.831),y,.579,2,1.,.75,.166)
+    # Narrow evergreen understory beside the windows and a paved gap
+    # between it and the tall, yellow-green crowns.
+    for a,b in ((135.5,156.96),(177.04,198.737)):
         for i in range(12):
-            t=i*pi/11
-            bush(x+1.776*cos(t),127.852-2.026*sin(t),.535+.094*cos(3*t),2)
-        for i in range(28):
-            tuft(x+1.44*cos(i*.652),126.876+.528*sin(i*2.66),.13,i%3==0)
-        # Step down at the end of each north wing.
-        bush(at(29.35),200.217,.799,3)
-        bush(at(30.522),200.435,.698,2)
+            y=a+(b-a)*(i+.5)/12
+            bush(east(29.622+.143*sin(i)),y,.742+.172*sin(i*1.72),3,1.14,.95)
+            if i in (0,5,10):
+                tree(east(29.704),y,.562+.056*sin(i),4,.128)
+        for i in range(17):tuft(east(30.254),a+.759+i*1.21)
+    # The transition beside the signboard is lower and more open than
+    # the side alleys. A purple crown marks the bend in the path.
+    x=east(34.147)
+    woody('紫叶','馆前转角 · 紫叶树',x,129.495,1.238)
+    bush(east(35.214),131.444,.941,2)
+    bush(east(33.274),131.77,.716,3)
+    bush(east(32.983),127.81,.896,3)
+    for i in range(12):
+        t=i*pi/11
+        bush(x+1.776*cos(t),127.852-2.026*sin(t),.535+.094*cos(3*t),2)
+    for i in range(28):
+        tuft(x+1.44*cos(i*.652),126.876+.528*sin(i*2.66),.13,i%3==0)
+    # Step down at the end of each north wing.
+    bush(east(29.35),200.217,.799,3)
+    bush(east(30.522),200.435,.698,2)
     # Curve around the posters without masking the displays or stone.
     for a,b in ((-31.912,-14.535),(6.446,22.104)):
         clipped(a,0,b,0,.943,.881,.103,lambda x:gym_upper(x)+.917)
@@ -365,9 +365,5 @@ def plant_verges():
             y=lo+1.04+(hi-lo-2.08)*t
             if min(abs(y-(lo+(hi-lo)*j/3)) for j in (1,2))<.51:continue
             tuft(axis+side*(.821+.036*sin(i*3.24)),y,.129,i%11==3)
-    for a,b in ((133.2,147.51),(176.50,199.32)):
-        for i in range(round(b-a)):
-            y=a+1.148+i*.876
-            if min(abs(y-183.84),abs(y-197.91))>.84:
-                tuft(-44.824+.107*sin(i*1.97),y,.129,i%8==4)
+    west_plants(clipped,bush,tuft)
     rng.setstate(state)

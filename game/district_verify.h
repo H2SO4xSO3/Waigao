@@ -199,51 +199,62 @@ void districtCheck(){
  check(glGetError()==GL_NO_ERROR,"district geometry views");
 }
 
+// Follow the visible return route in a single shot. Coordinates are measured
+// along the walk. The angle is unwrapped so looking across to the shops does
+// not cause a full turn. Times are relative to the start of the demonstration.
+struct WestStep { float seconds,x,y,bearing; };
+constexpr WestStep westWalk[]={
+ { 0,-27.22f,204.79f,-90}, { 4,-33.68f,204.73f,-103},
+ { 7,-37.41f,202.24f,-160}, {10,-37.71f,197.31f,-177},
+ {15,-37.69f,188.94f,-170}, {20,-37.72f,180.97f,-183},
+ {25,-38.23f,172.82f,-188}, {29,-38.36f,166.29f,-170},
+ {33,-39.04f,159.82f,-159}, {35,-40.83f,157.12f,-139},
+ {39,-46.35f,153.46f,-145}, {43,-50.58f,148.50f,-169},
+ {47,-51.14f,141.97f,-183}, {53,-51.28f,132.09f,-178},
+ {57,-51.58f,125.48f,-185}, {60,-51.61f,120.59f,-191}
+};
+LightShot westWalkView(float t){
+ int i=0,last=int(std::size(westWalk))-1;
+ while(i<last-1&&westWalk[i+1].seconds<t)i++;
+ auto point=[](int j){
+  auto& k=westWalk[j];
+  return V{k.x,k.y,k.bearing};
+ };
+ int a=max(0,i-1),b=min(last,i+2);
+ float dt=westWalk[i+1].seconds-westWalk[i].seconds;
+ float u=sat((t-westWalk[i].seconds)/dt);
+ V p=point(i),q=point(i+1);
+ V m=(q-point(a))*(dt/(westWalk[i+1].seconds-westWalk[a].seconds));
+ V n=(point(b)-p)*(dt/(westWalk[b].seconds-westWalk[i].seconds));
+ V pose=mix(p,q,ease(u))+m*(u*sq(1-u))-n*(sq(u)*(1-u));
+ float yaw=pose.z*(Pi/180);
+ V eye=pose.xy()+up*(1.735f+.008f*sinf(10.42f*t));
+ V aim=eye+face(yaw)*12+up*(.18f-.92f*ease(1-fabsf(t-33)/5.f));
+ return {eye,aim,58.f};
+}
 void districtMovie(){
  ready=active=true;muted=true;firstPerson=true;hideHud=true;
  changeMode(Mode::Walk);helpLeft=noticeLeft=0;
  vector<u8> pixels(4*width*height);
  HANDLE stream=GetStdHandle(STD_OUTPUT_HANDLE);
- int count=0;
- auto cut=[&](int minute,LightShot start,LightShot end){
-  constexpr int frames=180;
-  campusTime.set(minute);
-  for(int i=0;i<frames;i++){
-   float t=float(i)/(frames-1);
-   float u=.47f*t+.53f*ease(t);
-   campusTime.minute=minute+.5*t;
-   player.clock+=1.f/60;
-   lightShot({mix(start.eye,end.eye,u),mix(start.aim,end.aim,u),mix(start.fov,end.fov,u)});
-   sendFrame(pixels,stream);count++;
-  }
-  check(glGetError()==GL_NO_ERROR,"district travelling shot");
- };
- auto& west=westViews;
- // Three seconds per shot. Follow the brick line from the bridge to
- // the gym, then turn across the junction and walk between both porches.
- cut(511,{{-53.42f,107.56f,37.78f},{-49.12f,161.51f,1.37f},50},
-         {{-51.43f,125.51f,30.68f},{-48.27f,169.51f,1.37f},51});
- cut(521,west[0],{{-51.42f,111.45f,1.74f},{-51.98f,128.4f,1.82f},57});
- cut(526,west[1],{{-52.46f,125.27f,1.73f},{-50.26f,154.79f,2.68f},56});
- cut(530,west[2],{{-47.736f,127.47f,1.74f},{-47.736f,151.09f,1.96f},57});
- cut(535,west[3],{{-56.37f,132.62f,1.83f},{-41.48f,141.38f,2.38f},56});
- cut(541,west[4],{{-47.736f,138.78f,1.74f},{-47.736f,159,1.96f},56});
- cut(545,{{-52.38f,144.8f,2.94f},{-44.3f,148.1f,1.07f},53},
-         {{-52.38f,149.1f,2.33f},{-44.3f,152.4f,1.36f},53});
- cut(550,west[7],{{-58.03f,153.37f,1.83f},{-37.71f,153.37f,2.23f},54});
- cut(555,west[8],{{-59.27f,166.42f,1.83f},{-36.94f,166.83f,4.28f},55});
- cut(561,west[9],{{-43.23f,166.32f,1.79f},{-62.92f,163.77f,3.41f},56});
- cut(568,west[10],{{-47.736f,175.39f,1.74f},{-47.736f,206.8f,1.95f},57});
- cut(578,west[12],{{-47.736f,190.23f,1.74f},{-47.736f,216.08f,1.84f},57});
- cut(585,west[14],{{-40.32f,204.74f,1.73f},{-53.6f,204.74f,2.57f},55});
- cut(602,{{-46.96f,204.74f,1.73f},{-18.01f,204.74f,2.67f},55},
-         {{-40.96f,204.74f,1.73f},{-12.01f,204.74f,2.67f},55});
- cut(626,west[24],{{-47.736f,211.68f,1.73f},{-47.88f,246.97f,1.94f},57});
- cut(651,west[25],{{-48.15f,225.42f,1.73f},{-47.94f,263.45f,1.69f},55});
- cut(943,west[26],{{-48.77f,244.36f,1.73f},{-48.33f,201.95f,1.74f},55});
- cut(965,west[18],{{-47.6f,207.22f,22.67f},{-47.84f,172.72f,1.3f},52});
- cut(1178,west[20],{{-48.45f,201.84f,1.73f},{-48.76f,163.68f,1.82f},56});
- cut(1202,west[6],{{-47.736f,148.75f,1.74f},{-47.736f,124.22f,1.86f},56});
- check(count==3600,"60 seconds of the updated campus approaches");
+ campusTime.set(582);
+ V prior=westWalkView(0).eye;
+ float drift=0,travel=0,maxStep=0;
+ for(int i=0;i<3600;i++){
+  float t=i/60.f;
+  auto shot=westWalkView(t);
+  V delta=(shot.eye-prior).xy();
+  V ground=prior.xy()+up*terrain.floorZ(prior,.32f);
+  drift=max(drift,(terrain.slide(ground,delta,.345f)-delta).len());
+  travel+=delta.len();maxStep=max(maxStep,delta.len());
+  campusTime.minute=582+t/60;
+  player.clock+=1.f/60;
+  lightShot(shot);
+  sendFrame(pixels,stream);
+  prior=shot.eye;
+ }
+ logline("West route %.2f metres, max step %.5f, collision drift %.6f",travel,maxStep,drift);
+ check(travel>94&&travel<110&&maxStep<.04f&&drift<.0001f,"continuous one-minute west walk with real collisions");
+ check(glGetError()==GL_NO_ERROR,"west walk frames");
  ready=active=false;
 }

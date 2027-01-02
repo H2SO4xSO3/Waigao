@@ -181,7 +181,7 @@ void motionCheck(bool stress=false){
   traverse({-46.13f,163.71f+edge},{-66.86f,163.71f+edge},"supermarket entry");
   traverse({61.87f+edge,212.5f},{61.87f+edge,337.6f},"full western sprint run-out");
   traverse({80.64f+edge,209.09f},{80.64f+edge,217.83f},"throwing circle to jumping runway");
-  traverse({-45,130.515f+edge},{-62.55f,130.515f+edge},"approach to second canteen");
+  traverse({-47.64f,130.515f+edge},{-62.55f,130.515f+edge},"approach to second canteen");
   traverse({54,109.84f+edge},{144.42f,109.84f+edge},"table tennis avenue to east lane");
   traverse({144.6f+edge,109.85f},{144.6f+edge,186},"walkway in front of shelter and washroom");
   traverse({edge,119.51f},{edge,101.2f},"north door steps clear of planters");
@@ -269,15 +269,21 @@ void motionCheck(bool stress=false){
   both({-59.37f+side,122.67f},{-59.37f+side,178.09f},"continuous forecourt past both shops");
   both({-53.16f+side,117.52f},{-53.16f+side,188.f},"western kerb to the dormitory bend");
   both({-50.57f+side,117.52f},{-50.57f+side,266.40f},"through road between shops and dormitories");
-  // Follow the old tree-pit axis and both sides of the brick pavement.
-  // The north junction used to be split by a tree, two shrubs and a lamp.
-  both({-47.736f+side*1.4f,116.55f},{-47.736f+side*1.4f,209.65f},"west brick path to north junction");
+  // The return walk is along the wall, inside the trees. Check both
+  // edges through the old window planters and past the projecting steps.
+  both({-38.02f+side*1.27f,123.4f},{-38.02f+side*1.27f,204.65f},"inner pavement through the former planters");
+  both({-35.91f+side*1.54f,135.2f},{-35.91f+side*1.54f,156.82f},"south windows to west apron");
+  both({-35.91f+side*1.54f,177.4f},{-35.91f+side*1.54f,198.86f},"north windows to west apron");
+  both({-51.42f+side*4.6f,116.55f},{-51.42f+side*4.6f,192.2f},"west concrete between both kerbs");
+  both({-46.02f+side*.43f,146.54f},{-46.02f+side*.43f,208.8f},"outside shoulder from bins to north road");
+  both({-37.95f+side*.63f,157.81f},{-51.4f+side*.63f,147.24f},"diagonal exit from the shaded walk");
   both({-52.45f+side*3.28f,117.1f},{-52.45f+side*3.28f,178.24f},"both kerbs of the west road");
   both({-51.62f,204.91f+side*3.07f},{-38.3f,204.91f+side*3.07f},"north intersection across former median");
-  both({-61.09f,130.515f+side*1.8f},{-42.27f,130.515f+side*1.8f},"canteen approach to west path");
-  both({-68.04f,153.269f+side*2.59f},{-42.27f,153.269f+side*2.59f},"cross path between canteen and shop");
+  both({-61.09f,130.515f+side*1.8f},{-47.65f,130.515f+side*1.8f},"canteen across the concrete to the hedge");
+  both({-68.04f,153.269f+side*2.59f},{-36.97f,153.269f+side*2.59f},"cross path between canteen and shop");
   both({-65.67f,163.714f+side*2.22f},{-37.52f,163.714f+side*2.22f},"shop across the walk to gym west doors");
-  both({-52.45f,167.f+side*9.38f},{-37.52f,167.f+side*9.38f},"west door apron edge to edge");
+  for(float y:{157.74f,161.23f,172.86f,176.67f})
+   both({-52.45f,y+side*.53f},{-37.52f,y+side*.53f},"west door across both sides of the square wells");
   both({-48.f+side*4.38f,199.37f},{-48.f+side*4.38f,279.05f},"outer edges past all four dorm gables");
   both({-48.f+side*1.39f,198.76f},{-48.f+side*1.39f,279.05f},"centre of former dormitory median");
   both({-45.53f+side*.50f,102.58f},{-47.74f+side*.50f,116.68f},"brick bend from west gallery");
@@ -291,8 +297,23 @@ void motionCheck(bool stress=false){
   }
  }
  for(float sign:{-1.f,1.f}){
-  traverse({-47.736f,198.f-81.f*sign},{-47.736f,198.f+81.f*sign},"former tree centres across full brick walk");
+  traverse({-47.736f,198.f-81.f*sign},{-47.736f,198.f+81.f*sign},"former tree centres along the full west road");
   traverse({-44.5f-7.f*sign,204.74f},{-44.5f+7.f*sign,204.74f},"unbroken turn at gym northwest corner");
+ }
+ for(V tree:{V{-41.25f,159.61f},V{-41.53f,174.48f}}){
+  // Measure closest approach throughout a sprint. A player can slide off
+  // either side after contact, so the final position alone is ambiguous.
+  for(int k=0;k<8;k++){
+   Player runner;
+   runner.yaw=runner.facing=k*Pi/4;
+   runner.p=tree-face(runner.yaw)*1.4f+up*.062f;
+   float nearest=2.f;
+   for(int step=0;step<96;step++){
+    runner.update({true,false,false,false,true},1.f/120);
+    nearest=min(nearest,(runner.p.xy()-tree).len());
+   }
+   check(nearest>.449f&&nearest<.519f,"tree contact within collar at eight approach angles");
+  }
  }
  for(float y:{214.62f,223.17f,295.83f,326.6f}){
   V stop=walk({56.33f,y},-Pi*.5f,.88f);

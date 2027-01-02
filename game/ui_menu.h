@@ -130,7 +130,7 @@ void pausePage(){
   float end=side()-tilt*.5f;
   building(end-menuW*.79f,bottom+unit,menuW*.68f);
  }
- wstring footer=L"外高   /   v0.8.4";
+ wstring footer=L"外高   /   v0.8.5";
  if(multiplayer){
   footer=std::to_wstring(online::room.count())+L" / "+std::to_wstring(online::room.limit)+L" 人在线";
   if(online::room.ping>=0)footer+=L"    "+std::to_wstring(online::room.ping)+L" ms";

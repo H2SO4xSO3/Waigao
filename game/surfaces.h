@@ -47,3 +47,50 @@ struct SurfaceArray {
   glActiveTexture(GL_TEXTURE0);
  }
 };
+
+// Indirect sky visibility below the mature roadside trees. Bake the ground
+// footprint once from the placed instances, separately from the moving sun
+// and electric lights. A broad crown term and a narrow contact term share
+// one R8 map. The outermost texels stay white for clamp-to-edge sampling.
+struct CanopyShade {
+ GLuint tex=0;
+ V domain{};
+ int count=0;
+ void init(const vector<Mesh>& meshes){
+  constexpr int w=512,h=1024;
+  vector<V> stems;
+  Bounds box;
+  for(const auto& m:meshes)if(m.flags&16){
+   for(size_t i=0;i<m.transforms.size();++i){
+    V p=m.transforms[i]*V{};
+    float radius=.68f*(m.bounds[i].hi.z-p.z);
+    stems.push_back({p.x,p.y,radius});
+    box.grow(p-V{radius,radius,0});box.grow(p+V{radius,radius,0});
+   }
+  }
+  count=int(stems.size());
+  Bytes pixels(w*h,255);
+  if(count){
+   float span=max(box.hi.x-box.lo.x,(box.hi.y-box.lo.y)*.5f)+2;
+   V center=(box.hi+box.lo)*.5f;
+   domain={center.x-.5f*span,center.y-span,1.f/span};
+   float step=span/w;
+   for(V p:stems){
+    float x=(p.x-domain.x)/step-.5f,y=(p.y-domain.y)/step-.5f;
+    float r=p.z/step;
+    for(int j=max(0,int(y-r));j<=min(h-1,int(y+r));++j){
+     for(int i=max(0,int(x-r));i<=min(w-1,int(x+r));++i){
+      float d2=sq(x-i)+sq(y-j);
+      float crown=ease(1.f-d2/(r*r));
+      float contact=ease(1.f-d2*sq(step)/1.61f);
+      float sky=(1.f-.312f*crown)*(1.f-.403f*sq(contact));
+      auto& a=pixels[j*w+i];
+      a=u8(max(54.f,roundf(a*sky)));
+     }
+    }
+   }
+  }
+  tex=texture(w,h,GL_R8,GL_RED,pixels.data());
+  logline("West canopy visibility: %d crowns, %dx%d ground map",count,w,h);
+ }
+};

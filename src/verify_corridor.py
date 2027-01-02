@@ -196,7 +196,7 @@ assert {k for k in names if k.startswith('西侧低楼')}=={'西侧低楼 ｜ �
 for y in (150.98,153.27,155.56):
  for x in range(-122,-45,2):
   z,ob=hit(x,y,18.,dist=20.)
-  level=.044 if x<=-70 else .154 if x<=-56 else .041 if x<=-50 else .062
+  level=.044 if x<=-70 else .154 if x<=-56 else .041 if x<=-48 else .062
   assert z is not None and abs(level-z)<.009,(x,y,z,ob)
 for x in (-54.7,-54.,-52.45,-51.85):
  for y in range(123,181,2):
@@ -215,24 +215,51 @@ for x in (-60.152,-58.916,-57.358):
 # The old tree pits, bins and centre divider all used to pass the single
 # carriageway ray. Trace both kerbs, the middle of the walk and the
 # junction over the full 3D model, including objects with no game collision.
-for x in (-51.58,-49.88,-48.711,-47.736,-46.481):
+for x in (-51.58,-49.88,-48.711,-47.736,-47.34):
  for h in (.36,1.72,2.44):
   z,ob=hit(x,116.55,h,0,1,0,162.53)
   assert ob is None,(x,h,z,ob)
-for y in (128.71,130.51,132.32,150.96,153.27,155.75,162.08,164.9,167.,174.9):
+for y in (128.71,130.51,132.32,150.96,153.27,155.75,162.08,164.9,167.,172.9):
  for h in (.32,1.71,2.43):
-  z,ob=hit(-61.02,y,h,1,0,0,18.91)
+  z,ob=hit(-61.02,y,h,1,0,0,13.72 if y<140 else 24.23)
   assert ob is None,(y,h,z,ob)
 for y in (201.83,204.91,207.93):
  for h in (.31,1.67,2.43):
   z,ob=hit(-51.81,y,h,1,0,0,85.03)
   assert ob is None,(y,h,z,ob)
-for x in (-48.93,-47.736,-46.43):
+for x in (-48.93,-47.736,-47.34):
  for j in range(325):
   y=116.64+.5*j
   z,ob=hit(x,y,2.44)
   assert z is not None and .035<=z<.081,(x,y,z,ob)
-print('WEST: bridge, brick footway, T junction and staggered dorm approaches clear')
+# Check the route the camera actually takes. Walking clearance along the
+# wall, an unobstructed eye line under the northern trees, a clipped edge to
+# the south, and two flush stone collars in the otherwise open apron.
+for h in (.28,1.71,2.43):
+ for x in (-43.8,-42.26):
+  assert hit(x,102.12,h,0,1,0,10.61)[1] is None,(x,h)
+ assert hit(-43.8,103.32,h,1,0,0,9.1)[1] is None,h
+for x in (-39.29,-38.75,-37.41,-36.84):
+ for h in (.233,1.685,2.74):
+  assert hit(x,123.1,h,0,1,0,81.2)[1] is None,(x,h)
+ for j in range(305):
+  y=123.+j*.25
+  assert abs(hit(x,y,2.44)[0]-.062)<.001,(x,y)
+for y in (179.53,184.65,191.51,194.73,197.72):
+ # The last two views terminate at the existing western dormitory.
+ ob=hit(-36.1,y,1.66,-1,0,0,19.2)[1]
+ assert (ob is None if y<192 else ob and ob.startswith('西院南楼')),(y,ob)
+for j in range(50):
+ y=124.4+j*.373
+ z,ob=hit(-46.502,y,1.15)
+ assert ob and '冬青' in ob and .61<z<.852,(y,z,ob)
+for x,y in ((-41.25,159.61),(-41.53,174.48)):
+ assert hit(x-.55,y,1.29,1,0,0,1.1)[1].startswith('西门 · 方树穴')
+ for u,v in ((1,0),(0,1),(-1,0),(0,-1)):
+  for r,level in ((.673,.069),(.82,.062)):
+   z,ob=hit(x+u*r,y+v*r,.264)
+   assert z is not None and abs(z-level)<.002,(x,y,r,z,ob)
+print('WEST: concrete, inner path, square wells, canopy sightlines, canteen hedge and dorm junction clear')
 for x,y,dy in ((37.25,119.,227.),(144.63,119.,213.)):
  for lateral in (-.9,0.,.9):
   z,ob=hit(x+lateral,y,1.7,0,1,0,dy)

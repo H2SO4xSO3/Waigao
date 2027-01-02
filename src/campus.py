@@ -80,6 +80,10 @@ special={
  'needles':('344B34',26),
  'plaza_lane':('A8A7A2',27),
  'gym_paving':('979995',27),
+ 'west_paver':('818482',36), 'west_skirt':('A2A49F',27),
+ 'west_ground':('535C3A',3), 'west_soil':('544A39',3),
+ 'west_bark':('5F554A',39), 'west_bark_mid':('6A6053',39), 'west_bark_lit':('726959',39),
+ 'hall_base':('595D60',9),
  'landing':('AAA59F',28), 'rose_granite':('AD8F8C',28),
  'track_oxide':('AE5749',30), 'track_russet':('AC5243',30),
  'track_infield':('A34F41',30), 'sport_court':('AD605B',30),
@@ -176,6 +180,27 @@ def material(key):
    links.new(bs.outputs[0],mix.inputs[1]);links.new(thin.outputs[0],mix.inputs[2])
    out=nodes.get('Material Output');out.location=(658,366)
    links.new(mix.outputs[0],out.inputs['Surface'])
+ if typ==39:
+  # Fine longitudinal grain with irregular lighter bark scales.
+  nodes,links=mat.node_tree.nodes,mat.node_tree.links
+  uv=nodes.new('ShaderNodeTexCoord');uv.location=(-1190,0)
+  scale=nodes.new('ShaderNodeVectorMath');scale.operation='MULTIPLY';scale.location=(-984,0)
+  scale.inputs[1].default_value=(2.36,2.36,.672)
+  links.new(uv.outputs['Object'],scale.inputs[0])
+  tex=nodes.new('ShaderNodeTexNoise');tex.location=(-751,0)
+  tex.inputs['Scale'].default_value=7.3
+  tex.inputs['Detail'].default_value=5.
+  tex.inputs['Distortion'].default_value=.327
+  links.new(scale.outputs[0],tex.inputs[0])
+  ramp=nodes.new('ShaderNodeValToRGB');ramp.location=(-501,0)
+  for v,position,ratio in ((0,.375,.498),(1,.635,1.61)):
+   pt=ramp.color_ramp.elements[v];pt.position=position
+   pt.color=tuple(x*ratio for x in rgb)+(1.,)
+  links.new(tex.outputs[0],ramp.inputs[0]);links.new(ramp.outputs[0],bs.inputs[0])
+  bump=nodes.new('ShaderNodeBump');bump.location=(-241,-322)
+  bump.inputs['Distance'].default_value=.018
+  bump.inputs['Strength'].default_value=.69
+  links.new(tex.outputs[0],bump.inputs['Height']);links.new(bump.outputs[0],bs.inputs['Normal'])
  if key in ('BBCECF','A2BFC0'):
   bs.inputs['Emission Color'].default_value=rgb+(1.,)
   bs.inputs['Emission Strength'].default_value=.724

@@ -27,10 +27,9 @@ sports_forecourt()
 exec(compile((src/'square_west.py').read_text(encoding='utf-8-sig'),'square_west','exec'),globals())
 square_west()
 exec(compile((src/'sports_verges.py').read_text(encoding='utf-8-sig'),'sports_verges','exec'),globals())
-group('体育馆 ｜ 侧门行道树池')
-# Both side portals share the y=167 axis. Keep their full width clear.
-for x in (-39.34,29.34):
-    for lo,hi in hall_beds:bed(x-2.42,x+2.42,lo,hi,5,8,1.092)
+exec(compile((src/'gym_west.py').read_text(encoding='utf-8-sig'),'gym_west','exec'),globals())
+group('体育馆 ｜ 东门行道树池')
+for lo,hi in hall_beds:bed(26.92,31.76,lo,hi,5,8,1.092)
 # Trees along the table area stop outside the ends of the rows. Clear the whole court.
 group('球场 ｜ 场外树池和通道')
 bed(123.05,126.21,78.33,104.27,5,1,.771)
@@ -53,6 +52,11 @@ def plant_beds():
     state=rng.getstate()
     rng.seed(535028)
     for x,y,w,d,count,kind,size,hedge in bed_lines:
+        if kind==8 and y<167:
+            # Preserve the east bank and the playing fields when the two
+            # former west beds move into their own planting sequence.
+            for lo,hi in hall_beds:
+                for _ in range(5*4+round((hi-lo)/1.139)):rng.random()
         along=w>=d
         length=max(w,d)
         for j in range(count):
@@ -65,7 +69,7 @@ def plant_beds():
                 # canopy. Its crown flares out above a straight clear stem.
                 yaw=rng.uniform(0,2*pi)
                 tall=scale*rng.uniform(.888,1.039)
-                verge_instance('金叶' if (j+(x<0))%2 else '金叶乙',
+                verge_instance('金叶' if j%2 else '金叶乙',
                                '体育馆侧门 · 黄绿树列',tx,ty,.166,yaw,scale,scale,tall)
             else:
                 tree(tx,ty,scale,kind if j%4!=1 else 0,.16)

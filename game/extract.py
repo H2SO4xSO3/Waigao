@@ -43,7 +43,7 @@ with (wd/'world.bin').open('wb') as out:
             # Botanical palettes are created after the general material table.
             # Only leaves, never the whitewashed bark or timber, use foliage shading.
             for mi,slot in enumerate(me.materials):
-                if slot.name=='needles':continue
+                if slot.name=='needles' or slot.name.startswith('west_bark'):continue
                 if not label.startswith('乔木') or slot.name not in {'615142','6D5540','665440','E0E0D3','6C5744'}:
                     pal[mi,3]=12
         if label.startswith(('园艺 ｜ 花木 · 立德楼平剪','园艺 ｜ 花木 · 平剪冬青')):
@@ -61,12 +61,12 @@ with (wd/'world.bin').open('wb') as out:
             if '车辆' in label:seed[:]=127
             p[glass,:,15]=seed[:,None]
         p[:,:,16:]=pal[mat,None,:]
-        spheres=pal[mat,3]==23
-        if spheres.any():
+        rounded=np.isin(pal[mat,3],(23,39))
+        if rounded.any():
             normals=np.empty_like(verts)
             me.vertices.foreach_get('normal',normals)
             corners=normals.reshape(-1,3)[idx].reshape(-1,3,3)
-            p[spheres,:,12:15]=np.rint(corners[spheres]*127).astype(np.int8).view(np.uint8)
+            p[rounded,:,12:15]=np.rint(corners[rounded]*127).astype(np.int8).view(np.uint8)
         foliage=pal[mat,3]==12
         if foliage.any():
             # Shape the diffuse lobes around the crown instead of lighting each
@@ -75,6 +75,8 @@ with (wd/'world.bin').open('wb') as out:
             # signed normal's spare byte without changing the mesh layout.
             if label.startswith(('乔木样本 · 运动区金叶','乔木样本 · 运动区紫叶')):
                 p[foliage,:,15]=127
+            elif label.startswith('乔木样本 · 西路高枝2'):
+                p[foliage,:,15]=86
             verts_leaf = v[foliage]
             extent = np.ptp(verts_leaf, axis=(0,1))
             offset = verts_leaf-(verts_leaf.min(axis=(0,1))+.5*extent)
@@ -97,6 +99,7 @@ with (wd/'world.bin').open('wb') as out:
         assert np.isfinite(v).all() and np.isfinite(tf).all()
         flags=(1 if (pal[mat[0],3] in (10,22)) else 0) | (2 if label.startswith('乔木样本') else 0) | (4 if label.startswith(('灌丛样本','门前庭荫','园艺 ｜ 花木')) else 0)
         if needles.any():flags|=8
+        if label.startswith('乔木样本 · 西路高枝'):flags|=16
         if '伸缩门' in label or '入口防撞短柱' in label or '样本' in label:print(label,flags)
         out.write(struct.pack('<III',len(v)*3,len(tf),flags))
         out.write(p.tobytes())

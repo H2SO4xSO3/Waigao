@@ -26,8 +26,12 @@ struct Terrain{
   if(flags&4)return; // Soft hedges and flower beds
   if(flags&2){
    V p=m*V{},r=m*V{.177f,0,0}-p;
-   for(int i=0;i<8;i++){
-    V a=p+rotate(r,Pi*i/4),b=p+rotate(r,Pi*(i+1)/4);
+   // The broad unpainted trunks have a thicker bole. A finer circular
+   // proxy keeps tangential contacts independent of the crown rotation.
+   int sides=(flags&16)?16:8;
+   if(flags&16)r={r.len()*(.217f/.177f),0,0};
+   for(int i=0;i<sides;i++){
+    V a=p+rotate(r,Tau*i/sides),b=p+rotate(r,Tau*(i+1)/sides);
     add(a,b,a+up*4,0);add(b,b+up*4,a+up*4,0);
    }
    return;

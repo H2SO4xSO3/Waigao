@@ -15,6 +15,8 @@ uniform vec3 solar;
 uniform vec3 ambientTint,keyTint,horizon,zenith;
 uniform vec3 phase; // daylight, electric lights, warm twilight
 uniform sampler2D campusLights;
+uniform sampler2D canopyMap;
+uniform vec3 canopyDomain;
 uniform sampler2DArray materials;
 uniform mat4 plazaLight;
 uniform sampler2DShadow plazaDepth;
@@ -398,6 +400,20 @@ void main(){
   base*=.798+.345*fbm(uv*3.7)+fine*(.219*(fleck-.5)+.135*(noise(uv*55.)-.5));
   base+=fine*vec3(.038,.048,.018)*smoothstep(.53,.92,fleck);
   base+=vec3(.041,.052,.006)*smoothstep(.87,1.,dot(-dir,sun))*phase.x*visibility;
+ }else if(kind==39){
+  // Two oblique planes prevent long streaks on a cylindrical bole. The
+  // larger peeling patches and fine fibre texture fade independently.
+  vec2 bark=vec2(dot(P.xy,vec2(.821,.572)),P.z);
+  vec2 crossGrain=vec2(dot(P.xy,vec2(-.572,.821)),P.z);
+  float warp=fbm(bark*vec2(5.2,1.9))-.5;
+  vec2 patchUV=bark*vec2(8.6,3.9)+warp*.78;
+  float mask=fbm(patchUV)*.58+.42*fbm(crossGrain*vec2(9.5,3.7));
+  float scale=1.-smoothstep(7.,29.,dist);
+  float fleck=smoothstep(.505,.593,mask)-.49*smoothstep(.425,.501,mask);
+  float grain=noise(bark*vec2(91.,13.)+warp*4.)*.63+.37*noise(crossGrain*vec2(87.,12.));
+  base=mix(base,vec3(.634,.611,.514),scale*max(0.,fleck)*.834);
+  base*=.854+.266*mask+scale*((grain-.5)*.391-.137*(1.-smoothstep(.377,.421,mask)));
+  base*=.694+.306*smoothstep(.04,.64,P.z);
  }else if(kind==13){
   vec2 stone=vec2(P.x+.79*P.y,P.z+.17*P.y);
   float detail=1.-smoothstep(8.,30.,dist);
@@ -522,6 +538,12 @@ void main(){
  }
  float hemi=.53+.47*N.z;
  vec3 ambient=ambientTint*mix(.666,.951,hemi);
+ vec2 canopyUV=(P.xy-canopyDomain.xy)*canopyDomain.z*vec2(1.,.5);
+ if(P.z<4.2 && all(lessThan(abs(canopyUV-.5),vec2(.5)))){
+  float visible=textureLod(canopyMap,canopyUV,0.).r;
+  float nearGround=1.-smoothstep(.14,4.2,P.z);
+  ambient*=1.-(1.-visible)*nearGround*(kind==39?.483:1.);
+ }
  vec3 key=keyTint*lit*pow(diff,.732);
  vec3 electric=localLights(P,N);
  vec3 c=base*(ambient+key+electric);

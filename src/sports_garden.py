@@ -114,7 +114,7 @@ def sports_forecourt():
         def corner(x,v):return (x,gym_edge(x)+v)
         level_poly([corner(x0,-.52),corner(x1,-.52),corner(x1,7.65),corner(x0,7.65)],.014,'gym_paving')
     # Foreground belt and the smaller beds at each side of the stepped entry.
-    for a,b in ((-39.1,-10.316),(4.062,35.74)):
+    for a,b in ((-42.11,-10.316),(4.062,35.74)):
         gym_plot(a,b,lambda x:103.632,gym_edge,3.066)
     # A clear apron at the back door merges into the existing curved road.
     level_poly([(-10.54,103.286),(4.101,103.286),(4.101,119.17),(-10.54,119.17)],.012,'side_lane')

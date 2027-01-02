@@ -12,6 +12,7 @@ struct Scene{
  Target wide,close,actor,map,screen,forecourt,halo,scratch;
  LightGrid lamps;
  SurfaceArray surfaces;
+ CanopyShade canopies;
  CloudField clouds;
  Program foliage,leafShadow;
  Mat plazaLight;
@@ -114,6 +115,7 @@ void main(){
    total+=n*k/3;
   }
   if(r.n)fail("Data length mismatch");
+  canopies.init(meshes);
   avatar::upload(shaders.at("naiwa.mesh"));shaders.erase("naiwa.mesh");
   avatar::uploadFamily(shaders.at("family.mesh"));shaders.erase("family.mesh");
   logline("Game geometry: %u meshes, %zu triangles, %zu collision faces",count,total,terrain.tris.size());
@@ -260,10 +262,11 @@ void main(){
     if(member.visible&&member.id!=online::room.me)
      projectName(member.id,member.skin,member.pose.p,cam,xs);
   }
-  bind(1,wide.z);bind(2,close.z);bind(3,noise);bind(4,actor.z);bind(5,lamps.data);bind(6,forecourt.z);
+  bind(1,wide.z);bind(2,close.z);bind(3,noise);bind(4,actor.z);bind(5,lamps.data);bind(6,forecourt.z);bind(12,canopies.tex);
   glEnable(GL_DEPTH_TEST);
   auto surface=[&](Program& material){
    material.use();day.set(material);clouds.set(material);
+   material.set("canopyMap",12);material.set("canopyDomain",canopies.domain);
    material.set("materials",7);material.set("campusLights",5);material.set("plazaDepth",6);material.set("plazaLight",plazaLight);
    material.set("noiseTex",3);material.set("avatarDepth",4);material.set("avatarLight",body);
    material.set("light",large);material.set("closer",detail);material.set("depth",1);material.set("detail",2);
