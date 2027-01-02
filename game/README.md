@@ -172,6 +172,21 @@ python game/movie.py release
 
 测试生成 `work/play/screen01.bmp` 等帧，覆盖各出发点、地图、暂停与第三人称。测试退出码应为 0。录制需要本机的 FFmpeg 和 libx264。录制与测试共用诊断日志，请依次运行。成品程序在普通模式下不写日志。独立启动测试脚本 `game/smoke.py` 仅对放在 `work/play/独立运行测试` 下的程序副本运行，向自己的隐藏窗口投递按键消息并正常退出。
 
+### 晨昏校园穿越
+
+在 Windows 上用与当前源码配套的 `outputs/外高/外高.exe` 录制。需要 Zig、Python、FFmpeg（含 libx264）和 ffprobe。可用 `--zig` 和 `--game` 指定本机文件路径。
+
+```powershell
+python -X utf8 game/flight.py --width 960 --samples 1 --output 'work/play/试飞.mp4'
+python -X utf8 game/flight.py --width 3840 --samples 16
+```
+
+第二条命令生成 `outputs/外高/全景穿越·晨昏校园.mp4`，时长 60 秒，每秒 60 帧，只有一条 H.264 视频轨。录制会保留已有文件，重拍时请用 `--output` 换一个文件名。
+
+[flight.py](flight.py) 中的 `POSITION`、`LENS`、`CLOCK` 分别控制航线、镜头和校园时间。清晨 5 点 52 分从校门出发，穿过西教学楼门廊和二餐、超市之间的通道，沿体育馆西路爬升至宿舍上空。随后俯冲到田径场，掠过球场和东连廊，晚上 8 点 20 分回望校门。
+
+[fpv.cpp](fpv.cpp) 在临时目录中编译录制程序，沿用游戏渲染器和成品程序内的资源包。镜头使用高画质，隐藏角色、角色投影和界面。每帧按固定时间采样，在近景加密采样，再把画面直接送给 FFmpeg。录制不修改游戏程序、模型、设置或存档。
+
 ## 复核模型
 
 在工程根目录执行下列命令。第一条读取游戏实际使用的三角形和实例坐标，需要 NumPy。其余命令在 Blender 后台分别检查建筑通道和两个场景的摄影机轨迹。
